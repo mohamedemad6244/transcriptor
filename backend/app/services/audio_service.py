@@ -1,8 +1,11 @@
 import shutil
+import logging
 import subprocess
 from pathlib import Path
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class AudioService:
@@ -80,6 +83,8 @@ class AudioService:
             if result.returncode != 0:
                 raise RuntimeError("ffmpeg failed: " + result.stderr[-300:])
             chunks.append((start, out_path))
+            logger.info("split chunk %d/%d ready (%.0fs - %.0fs)", index + 1, len(points),
+                        start, end if end is not None else duration)
         return chunks
 
     def clip(self, path: Path, start: float, seconds: float, out_path: Path) -> Path:

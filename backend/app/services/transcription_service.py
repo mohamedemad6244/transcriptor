@@ -5,6 +5,7 @@ import httpx
 
 from app.core.config import settings
 from app.services.observability_service import observability
+from app.utils.logger import logger
 
 API_URL = "https://api.openai.com/v1/audio/transcriptions"
 
@@ -123,5 +124,8 @@ class TranscriptionService:
             except (httpx.TimeoutException, httpx.TransportError) as error:
                 last_error = error
             if attempt < MAX_ATTEMPTS:
-                time.sleep(min(2 ** attempt, 30))
+                wait = min(2 ** attempt, 30)
+                logger.warning("transcription attempt %d/%d failed (%s); retrying in %ds",
+                               attempt, MAX_ATTEMPTS, str(last_error)[:200], wait)
+                time.sleep(wait)
         raise RuntimeError(f"Audio upload failed after {MAX_ATTEMPTS} attempts: {last_error}")

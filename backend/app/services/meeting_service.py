@@ -1,5 +1,6 @@
 import shutil
-from concurrent.futures import ThreadPoolExecutor
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from app.core.config import settings
@@ -43,7 +44,14 @@ class MeetingService:
                     MeetingRepository.update_meeting(db, meeting_id, {
                         **base_updates, "status": "transcribing", "progress_total": 1, "progress_done": 0,
                     })
-                    segments = self._diarize(single, meeting.context or "")
+                    progress = {"total": 1, "done": 0}
+
+                    def on_chunk(done: int, total: int) -> None:
+                        progress.update(done=done, total=total)
+                        MeetingRepository.update_meeting(
+                            db, meeting_id, {"progress_total": total, "progress_done": done})
+
+                    segments = self._diarize(single, meeting.context or "", on_chunk)
                     MeetingRepository.update_meeting(db, meeting_id, {
                         **base_updates, "segments": segments, "status": "transcribed",
                         "error": None, "progress_done": 1,
@@ -82,12 +90,17 @@ class MeetingService:
     DIARIZE_CHUNK_MAX = 1300.0
     MAX_KNOWN_SPEAKERS = 4
 
-    def _diarize(self, single_file: Path, context: str) -> list[dict]:
+    def _diarize(self, single_file: Path, context: str, on_progress=None) -> list[dict]:
         duration = self.audio_service.probe(single_file)["duration"] or 0
         if not duration or duration <= self.DIARIZE_SINGLE_MAX:
             try:
+                started = time.monotonic()
                 segments = self.transcription_service.transcribe_file_diarized(single_file, context)
+                logger.info("diarized single file (%.0fs audio) in %.0fs",
+                            duration, time.monotonic() - started)
                 self._normalize_speakers(segments)
+                if on_progress:
+                    on_progress(1, 1)
                 return segments
             except RuntimeError as error:
                 if duration or "longer than" not in str(error):
@@ -96,21 +109,68 @@ class MeetingService:
 
         chunks = self.audio_service.split_diarize(
             single_file, single_file.parent / "dchunks", self.DIARIZE_CHUNK_MAX)
+        logger.info("diarizing %.0fs of audio in %d chunks", duration, len(chunks))
         if len(chunks) == 1:
             segments = self.transcription_service.transcribe_file_diarized(chunks[0][1], context)
             self._normalize_speakers(segments)
+            if on_progress:
+                on_progress(1, 1)
             return segments
 
-        references: list[tuple[str, str]] = []
-        all_segments: list[dict] = []
-        for index, (offset, chunk_path) in enumerate(chunks):
-            segments = self.transcription_service.transcribe_file_diarized(
-                chunk_path, context, known_speakers=references or None)
-            if index == 0:
-                self._normalize_speakers(segments)
-                references = self._build_references(chunk_path, segments)
-            else:
-                self._map_chunk_speakers(segments, references)
+        done = 0
+        if on_progress:
+            on_progress(done, len(chunks))
+
+        # Chunk 1 goes first alone: its speakers become the voice references for the rest.
+        started = time.monotonic()
+        first = self.transcription_service.transcribe_file_diarized(chunks[0][1], context)
+        logger.info("diarized chunk 1/%d in %.0fs", len(chunks), time.monotonic() - started)
+        self._normalize_speakers(first)
+        references = self._build_references(chunks[0][1], first)
+        done += 1
+        if on_progress:
+            on_progress(done, len(chunks))
+
+        # Remaining chunks run in parallel; they share the same voice references, so
+        # they do not depend on each other.
+        rest: dict[int, list[dict]] = {}
+        if len(chunks) > 2:
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                futures = {
+                    pool.submit(self.transcription_service.transcribe_file_diarized,
+                                chunk_path, context, references): index
+                    for index, (_, chunk_path) in enumerate(chunks) if index > 0
+                }
+                started = time.monotonic()
+                for future in as_completed(futures):
+                    index = futures[future]
+                    rest[index] = future.result()
+                    logger.info("diarized chunk %d/%d (%.0fs after the parallel chunks started)",
+                                index + 1, len(chunks), time.monotonic() - started)
+                    done += 1
+                    if on_progress:
+                        on_progress(done, len(chunks))
+        elif len(chunks) == 2:
+            started = time.monotonic()
+            rest[1] = self.transcription_service.transcribe_file_diarized(
+                chunks[1][1], context, known_speakers=references)
+            logger.info("diarized chunk 2/2 in %.0fs", time.monotonic() - started)
+            done += 1
+            if on_progress:
+                on_progress(done, len(chunks))
+
+        # Speaker labels are mapped in chunk order with one shared mapping, so a raw
+        # label keeps the same friendly name in every chunk it appears in.
+        speaker_state = {
+            "known": {name for name, _ in references},
+            "mapping": {},
+            "next": len(references) + 1,
+        }
+        all_segments: list[dict] = list(first)
+        for index in sorted(rest):
+            segments = rest[index]
+            self._map_chunk_speakers(segments, speaker_state)
+            offset = chunks[index][0]
             for segment in segments:
                 segment["start"] += offset
                 segment["end"] += offset
@@ -158,22 +218,21 @@ class MeetingService:
     REF_CLIP_SECONDS = 8.0
 
     @staticmethod
-    def _map_chunk_speakers(segments: list[dict], references: list[tuple[str, str]]) -> None:
-        """After chunk 1, speakers matched via references already carry friendly names.
-        Map any leftover raw labels to the next unused friendly numbers."""
-        known_names = {name for name, _ in references}
-        next_index = len(known_names) + 1
-        mapping: dict[str, str] = {}
+    def _map_chunk_speakers(segments: list[dict], state: dict) -> None:
+        """Speakers matched via references already carry friendly names. Map leftover raw
+        labels to friendly numbers using the shared state, so a raw label keeps the same
+        name in every later chunk."""
         for segment in segments:
             raw = segment.get("speaker") or ""
-            if raw in known_names:
+            if raw in state["known"]:
                 continue
-            if raw not in mapping:
-                while f"Speaker {next_index}" in known_names:
-                    next_index += 1
-                mapping[raw] = f"Speaker {next_index}"
-                next_index += 1
-            segment["speaker"] = mapping[raw]
+            if raw not in state["mapping"]:
+                while f"Speaker {state['next']}" in state["known"]:
+                    state["next"] += 1
+                state["mapping"][raw] = f"Speaker {state['next']}"
+                state["known"].add(state["mapping"][raw])
+                state["next"] += 1
+            segment["speaker"] = state["mapping"][raw]
 
     # ---------- plain chunked path ----------
 
