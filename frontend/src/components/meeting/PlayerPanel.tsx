@@ -13,7 +13,7 @@ const PlayerPanel = forwardRef<HTMLVideoElement, PlayerPanelProps>(function Play
   ref,
 ) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
+    <div className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-900 dark:border-neutral-800">
       <video
         ref={ref}
         src={apiService.mediaUrl(meetingId)}

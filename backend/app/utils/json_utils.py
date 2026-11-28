@@ -10,4 +10,4 @@ def parse_json(text: str) -> dict:
         match = re.search(r"\{.*\}", text, re.S)
         if match:
             return json.loads(match.group(0))
-        raise RuntimeError("النموذج مرجّعش JSON صالح")
+        raise RuntimeError("The model did not return valid JSON")

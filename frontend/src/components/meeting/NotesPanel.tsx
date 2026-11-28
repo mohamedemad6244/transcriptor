@@ -33,20 +33,25 @@ export default function NotesPanel({ savedNotes, currentTime, onSave, saving }: 
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <button onClick={insertTime} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50">
-          <Clock className="h-3.5 w-3.5" /> أضف وقت التشغيل الحالي ({formatTime(currentTime)})
+        <button onClick={insertTime} className="btn-secondary !py-1.5 text-xs">
+          <Clock className="h-3.5 w-3.5" /> Insert current time ({formatTime(currentTime)})
         </button>
-        <span className="text-xs text-slate-400">{dirty ? 'لسه بيتحفظ...' : saving ? 'بيتحفظ...' : 'اتحفظ'}</span>
+        <span className="text-xs text-neutral-400 dark:text-neutral-500">
+          {dirty ? 'Saving...' : saving ? 'Saving...' : 'Saved'}
+        </span>
       </div>
       <textarea
         ref={area}
         value={text}
         onChange={(e) => { setText(e.target.value); setDirty(true); }}
         rows={16}
-        placeholder="اكتب ملاحظاتك هنا: قرارات، مخاوف، حاجات تتابعها..."
-        className="w-full rounded-xl border border-slate-300 bg-white p-4 text-sm leading-8 outline-none focus:border-indigo-500"
+        placeholder="Write your notes here: decisions, concerns, things to follow up on..."
+        dir="auto"
+        className="input !rounded-xl !p-4 leading-7"
       />
-      <p className="mt-2 text-xs text-slate-400">الملاحظات بتتحفظ لوحدها وبتدخل في الملخص وتحليل المتطلبات والأسئلة.</p>
+      <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+        Notes save automatically and are included in the summary, requirements analysis, and answers.
+      </p>
     </div>
   );
 }

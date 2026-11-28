@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Languages, Loader2, Search } from 'lucide-react';
+import { Languages, Loader2, Pencil, Search, Users } from 'lucide-react';
 import { Segment } from '../../types';
 import { formatTime } from '../../utils/time';
 
@@ -10,11 +10,13 @@ interface TranscriptPanelProps {
   translateError?: string | null;
   translating: boolean;
   onTranslate: () => void;
+  renaming: boolean;
+  onRenameSpeakers: (renames: Record<string, string>) => void;
   currentTime: number;
   onSeek: (seconds: number) => void;
 }
 
-type LangMode = 'ar' | 'en' | 'both';
+type LangMode = 'original' | 'en' | 'both';
 
 function highlight(text: string, query: string) {
   if (!query) return text;
@@ -25,7 +27,7 @@ function highlight(text: string, query: string) {
   let at = lower.indexOf(q);
   while (at !== -1) {
     out.push(text.slice(from, at));
-    out.push(<mark key={at} className="rounded bg-yellow-200 px-0.5">{text.slice(at, at + q.length)}</mark>);
+    out.push(<mark key={at} className="rounded bg-yellow-200 px-0.5 dark:bg-yellow-500/40">{text.slice(at, at + q.length)}</mark>);
     from = at + q.length;
     at = lower.indexOf(q, from);
   }
@@ -33,17 +35,28 @@ function highlight(text: string, query: string) {
   return out;
 }
 
-const langLabels: Record<LangMode, string> = { ar: 'العربية', en: 'English', both: 'الاتنين' };
+const langLabels: Record<LangMode, string> = { original: 'Original', en: 'English', both: 'Both' };
 
 export default function TranscriptPanel({
-  segments, segmentsEn, translateStatus, translateError, translating, onTranslate, currentTime, onSeek,
+  segments, segmentsEn, translateStatus, translateError, translating, onTranslate,
+  renaming, onRenameSpeakers, currentTime, onSeek,
 }: TranscriptPanelProps) {
   const [query, setQuery] = useState('');
   const [follow, setFollow] = useState(true);
-  const [lang, setLang] = useState<LangMode>('ar');
+  const [lang, setLang] = useState<LangMode>('original');
+  const [editingSpeaker, setEditingSpeaker] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState('');
   const activeRef = useRef<HTMLButtonElement | null>(null);
 
   const hasEnglish = translateStatus === 'done' && !!segmentsEn?.length;
+
+  const speakers = useMemo(() => {
+    const order: string[] = [];
+    for (const s of segments) {
+      if (s.speaker && !order.includes(s.speaker)) order.push(s.speaker);
+    }
+    return order;
+  }, [segments]);
 
   const activeIndex = useMemo(() => {
     let found = -1;
@@ -63,27 +76,38 @@ export default function TranscriptPanel({
     if (follow && !query) activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [activeIndex, follow, query]);
 
+  const commitRename = () => {
+    if (editingSpeaker && draftName.trim() && draftName.trim() !== editingSpeaker) {
+      onRenameSpeakers({ [editingSpeaker]: draftName.trim() });
+    }
+    setEditingSpeaker(null);
+  };
+
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-neutral-400" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث في النص"
-            className="w-full rounded-lg border border-slate-300 py-2 pe-3 ps-9 text-sm outline-none focus:border-indigo-500"
+            placeholder="Search the transcript"
+            className="input !pl-9"
           />
         </div>
-        {query && <span className="text-xs text-slate-500">{matches} نتيجة</span>}
+        {query && <span className="text-xs text-neutral-500 dark:text-neutral-400">{matches} result{matches === 1 ? '' : 's'}</span>}
 
         {hasEnglish ? (
-          <div className="flex overflow-hidden rounded-lg border border-slate-300 text-xs">
-            {(['ar', 'en', 'both'] as LangMode[]).map((mode) => (
+          <div className="flex overflow-hidden rounded-lg border border-neutral-300 text-xs dark:border-neutral-700">
+            {(['original', 'en', 'both'] as LangMode[]).map((mode) => (
               <button
                 key={mode}
                 onClick={() => setLang(mode)}
-                className={`px-3 py-2 ${lang === mode ? 'bg-indigo-600 font-semibold text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
+                className={`px-3 py-2 ${
+                  lang === mode
+                    ? 'bg-indigo-600 font-semibold text-white'
+                    : 'bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                }`}
               >
                 {langLabels[mode]}
               </button>
@@ -93,47 +117,102 @@ export default function TranscriptPanel({
           <button
             onClick={onTranslate}
             disabled={translating || translateStatus === 'translating'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+            className="btn border border-indigo-300 bg-indigo-50 !py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
           >
-            {translateStatus === 'translating' || translating
-              ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> بيترجم...</>
-              : <><Languages className="h-3.5 w-3.5" /> ترجم للإنجليزي</>}
+            {translating || translateStatus === 'translating' ? (
+              <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Translating...</>
+            ) : (
+              <><Languages className="h-3.5 w-3.5" /> Translate to English</>
+            )}
           </button>
         )}
       </div>
 
       {translateStatus === 'failed' && (
-        <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">الترجمة فشلت: {translateError}</p>
+        <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+          Translation failed: {translateError}
+        </p>
       )}
 
-      <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-slate-200 bg-white">
+      {speakers.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 text-neutral-400">
+            <Users className="h-3.5 w-3.5" /> Speakers:
+          </span>
+          {speakers.map((speaker) =>
+            editingSpeaker === speaker ? (
+              <span key={speaker} className="inline-flex items-center gap-1">
+                <input
+                  autoFocus
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitRename();
+                    if (e.key === 'Escape') setEditingSpeaker(null);
+                  }}
+                  onBlur={commitRename}
+                  className="w-32 rounded-lg border border-indigo-400 px-2 py-1 text-xs outline-none dark:bg-neutral-900"
+                  placeholder="Speaker name"
+                />
+              </span>
+            ) : (
+              <button
+                key={speaker}
+                onClick={() => { setEditingSpeaker(speaker); setDraftName(speaker); }}
+                disabled={renaming}
+                title="Rename speaker"
+                className="chip bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
+              >
+                {speaker} <Pencil className="h-3 w-3 opacity-50" />
+              </button>
+            ),
+          )}
+        </div>
+      )}
+
+      <div className="card max-h-[60vh] divide-y divide-neutral-100 overflow-y-auto dark:divide-neutral-800">
         {segments.map((segment, index) => {
           if (!matchesQuery(index)) return null;
           const active = index === activeIndex;
           const en = segmentsEn?.[index]?.text || '';
+          const showSpeaker = segment.speaker && (index === 0 || segments[index - 1].speaker !== segment.speaker);
           return (
             <button
               key={segment.start}
               ref={active ? activeRef : undefined}
               onClick={() => onSeek(segment.start)}
-              className={`flex w-full gap-3 border-b border-slate-100 px-4 py-3 text-start hover:bg-slate-50 ${active ? 'tr-seg-active' : ''}`}
+              className={`block w-full px-4 py-3 text-left transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/60 ${active ? 'tr-seg-active' : ''}`}
             >
-              <span dir="ltr" className="mt-1 h-fit shrink-0 rounded bg-slate-100 px-1.5 text-xs font-semibold text-slate-600">
-                {formatTime(segment.start)}
-              </span>
-              <span className="flex-1">
-                {lang !== 'en' && <span className="block text-sm leading-8">{highlight(segment.text, query)}</span>}
-                {lang !== 'ar' && hasEnglish && (
-                  <span dir="ltr" className={`block text-left text-sm leading-7 ${lang === 'both' ? 'text-slate-500' : ''}`}>
-                    {highlight(en, query)}
-                  </span>
-                )}
+              <span className="flex items-start gap-3">
+                <span dir="ltr" className="mt-0.5 h-fit shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                  {formatTime(segment.start)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  {showSpeaker && (
+                    <span className="mb-0.5 block text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                      {segment.speaker}
+                    </span>
+                  )}
+                  {lang !== 'en' && (
+                    <span dir="auto" className="block text-start text-sm leading-7 text-neutral-800 dark:text-neutral-200">
+                      {highlight(segment.text, query)}
+                    </span>
+                  )}
+                  {lang !== 'original' && hasEnglish && (
+                    <span dir="ltr" className={`block text-left text-sm leading-7 ${lang === 'both' ? 'text-neutral-500 dark:text-neutral-400' : 'text-neutral-800 dark:text-neutral-200'}`}>
+                      {highlight(en, query)}
+                    </span>
+                  )}
+                </span>
               </span>
             </button>
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-slate-400">دوس على أي جملة عشان المشغّل يروح لنفس اللحظة. التوقيت تقريبي (كل {segments.length > 1 ? Math.round(segments[1].start - segments[0].start) : 60} ثانية تقريباً).</p>
+      <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+        Click any line to jump the player to that moment. Click a speaker name above to rename them everywhere,
+        including the summary and tasks.
+      </p>
     </div>
   );
 }

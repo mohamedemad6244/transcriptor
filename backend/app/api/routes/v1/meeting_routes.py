@@ -12,7 +12,7 @@ from app.schemas.meeting_schema import (AskRequestSchema, AskResponseSchema,
                                         MeetingDeleteResponseSchema,
                                         MeetingListResponseSchema,
                                         MeetingResponseSchema,
-                                        NotesUpdateSchema)
+                                        NotesUpdateSchema, SpeakersUpdateSchema)
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
@@ -34,7 +34,7 @@ def ai_error(error: Exception):
 
 def require_transcript(meeting):
     if not meeting.segments:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="التفريغ لسه ما خلصش")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Transcription is not finished yet")
 
 
 # =========================
@@ -53,7 +53,7 @@ def create_meeting(
     if not controller.is_allowed(file.filename):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="صيغة غير مدعومة. المدعوم: flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, webm",
+            detail="Unsupported format. Supported: flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, webm",
         )
 
     meeting = controller.create_meeting(db, file, context)
@@ -86,6 +86,16 @@ def get_media(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_use
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media file not found")
     media_type = mimetypes.guess_type(meeting.media_path)[0] or "application/octet-stream"
     return FileResponse(meeting.media_path, media_type=media_type)
+
+
+# =========================
+# SPEAKERS
+# =========================
+
+@router.put("/{meeting_id}/speakers", response_model=MeetingResponseSchema)
+def rename_speakers(meeting_id: str, body: SpeakersUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
+    get_meeting_or_404(db, meeting_id)
+    return controller.rename_speakers(db, meeting_id, body.renames)
 
 
 # =========================
@@ -123,7 +133,7 @@ def ask_question(meeting_id: str, body: AskRequestSchema, db=Depends(get_db), _u
     meeting = get_meeting_or_404(db, meeting_id)
     require_transcript(meeting)
     if not body.question.strip():
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="السؤال فاضي")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The question is empty")
     try:
         answer, chat = controller.ask(db, meeting, body.question.strip())
     except Exception as error:
@@ -142,7 +152,7 @@ def retry_meeting(meeting_id: str, background_tasks: BackgroundTasks,
                   db=Depends(get_db), _user=Depends(get_current_user)):
     meeting = get_meeting_or_404(db, meeting_id)
     if meeting.status != "failed":
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="المعالجة شغالة أصلاً أو خلصت")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Processing is already running or has finished")
     MeetingRepository.update_meeting(db, meeting_id, {
         "status": "uploaded", "error": None, "progress_done": 0, "progress_total": 0,
     })

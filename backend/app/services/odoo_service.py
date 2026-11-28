@@ -13,7 +13,7 @@ class OdooService:
         self.username = username
         self.api_key = api_key
         if not (self.url and self.db and self.username and self.api_key):
-            raise RuntimeError("كمّل إعدادات Odoo الأول من صفحة الإعدادات (الرابط، القاعدة، المستخدم، API key).")
+            raise RuntimeError("Complete the Odoo settings first on the Settings page (URL, database, user, API key).")
 
     def _common(self):
         return xmlrpc.client.ServerProxy(f"{self.url}/xmlrpc/2/common")
@@ -24,7 +24,7 @@ class OdooService:
     def _uid(self) -> int:
         uid = self._common().authenticate(self.db, self.username, self.api_key, {})
         if not uid:
-            raise RuntimeError("Odoo رفض الدخول. اتأكد من الرابط واسم القاعدة والمستخدم والـ API key.")
+            raise RuntimeError("Odoo rejected the login. Check the URL, database name, user, and API key.")
         return uid
 
     def test_connection(self) -> dict:

@@ -27,17 +27,17 @@ def get_current_user(
 
     payload = decode_token(raw) if raw else None
     if not payload:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="سجّل دخول الأول")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Please sign in first")
 
     user = UserRepository.get_by_id(db, int(payload["sub"]))
     if not user or not user.is_active:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="الحساب غير متاح")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="This account is no longer active")
     return user
 
 
 def require_roles(*roles: str):
     def checker(user=Depends(get_current_user)):
         if user.role not in roles:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="مش عندك صلاحية للعملية دي")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission for this action")
         return user
     return checker

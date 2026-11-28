@@ -23,49 +23,53 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
       authStore.set(session.token);
       onLogin(session);
     } catch (err: any) {
-      setError(err?.message || 'حصلت مشكلة');
+      setError(err?.message || 'Something went wrong');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex flex-col items-center gap-2 text-indigo-700">
-          <AudioLines className="h-10 w-10" />
-          <h1 className="text-xl font-bold">تفريغ الاجتماعات</h1>
-          <p className="text-xs text-slate-400">سجّل دخول عشان تكمل</p>
+    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center">
+          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/25">
+            <AudioLines className="h-6 w-6" />
+          </span>
+          <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">Transcriptor</h1>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Sign in to your workspace</p>
         </div>
 
-        <label className="mb-1 block text-sm text-slate-600">اسم المستخدم</label>
-        <input
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          autoFocus
-          dir="ltr"
-          className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-        />
+        <form onSubmit={submit} className="card p-6">
+          <label className="label">Username</label>
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoFocus
+            autoComplete="username"
+            className="input mb-4"
+          />
 
-        <label className="mb-1 block text-sm text-slate-600">كلمة السر</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          dir="ltr"
-          className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-        />
+          <label className="label">Password</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            className="input mb-4"
+          />
 
-        {error && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          {error && (
+            <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+              {error}
+            </p>
+          )}
 
-        <button
-          type="submit"
-          disabled={busy || !username.trim() || !password}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} دخول
-        </button>
-      </form>
+          <button type="submit" disabled={busy || !username.trim() || !password} className="btn-primary w-full">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} Sign in
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

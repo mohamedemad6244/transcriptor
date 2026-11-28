@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import Navbar, { View } from './components/layout/Navbar';
-import Footer from './components/layout/Footer';
+import { Loader2 } from 'lucide-react';
+import AppShell, { View } from './components/layout/AppShell';
 import MeetingsPage from './pages/Meetings/MeetingsPage';
 import MeetingPage from './pages/Meeting/MeetingPage';
 import TasksPage from './pages/Tasks/TasksPage';
@@ -56,7 +56,11 @@ export default function App() {
   };
 
   if (booting) {
-    return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-400">جاري التحميل...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 text-sm text-neutral-400 dark:bg-neutral-950">
+        <Loader2 className="h-5 w-5 animate-spin" />
+      </div>
+    );
   }
 
   if (!user) {
@@ -75,14 +79,13 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="min-h-screen">
-        <Navbar
-          user={user}
-          view={view}
-          onNavigate={navigate}
-          onBack={selectedId ? () => setSelectedId(null) : undefined}
-          onLogout={() => { authStore.clear(); setUser(null); }}
-        />
+      <AppShell
+        user={user}
+        view={view}
+        onNavigate={navigate}
+        onBack={selectedId ? () => setSelectedId(null) : undefined}
+        onLogout={() => { authStore.clear(); setUser(null); }}
+      >
         {selectedId ? (
           <MeetingPage meetingId={selectedId} addToast={addToast} />
         ) : view === 'meetings' ? (
@@ -96,9 +99,8 @@ export default function App() {
         ) : (
           <MeetingsPage onOpen={setSelectedId} addToast={addToast} />
         )}
-        <Footer />
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-      </div>
+      </AppShell>
+      <ToastContainer toasts={toasts} removeToast={removeToast} />
     </QueryClientProvider>
   );
 }

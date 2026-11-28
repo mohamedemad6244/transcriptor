@@ -18,7 +18,7 @@ SUMMARY_FORMAT = """رجّع JSON فقط بالشكل ده (اترك القائ�
 {"summary": "ملخص تنفيذي من 3 لـ 6 جمل",
  "topics": ["مواضيع الاجتماع"],
  "decisions": ["قرارات اتاخدت فعلاً"],
- "action_items": [{"task": "المهمة", "owner": "المسؤول لو اتذكر وإلا null", "due": "الموعد لو اتذكر وإلا null", "time": "mm:ss"}],
+ "action_items": [{"task": "المهمة", "owner": "اسم المتحدث اللي اتسندتله المهمة زي ما ظاهر في النص، أو null لو مش مذكور", "due": "الموعد لو اتذكر وإلا null", "time": "mm:ss"}],
  "risks": ["مخاطر أو عوائق اتذكرت"],
  "open_questions": ["أسئلة لسه من غير إجابة"],
  "next_steps": ["الخطوات الجاية"]}"""
@@ -42,7 +42,7 @@ class LLMService:
     def _call(self, instructions: str, user_input: str, json_mode: bool = False, trace_name: str = "llm") -> str:
         key = settings.OPENAI_API_KEY
         if not key or key.startswith("put-your"):
-            raise RuntimeError("OPENAI_API_KEY مش موجود في ملف backend/app/.env")
+            raise RuntimeError("OPENAI_API_KEY is missing in backend/app/.env")
 
         body = {"model": settings.LLM_MODEL, "instructions": instructions, "input": user_input}
         if json_mode:
@@ -76,7 +76,10 @@ class LLMService:
 
     @staticmethod
     def build_material(meeting) -> str:
-        lines = [f"[{format_timestamp(s['start'])}] {s['text']}" for s in (meeting.segments or [])]
+        lines = []
+        for s in (meeting.segments or []):
+            speaker = f"{s['speaker']}: " if s.get('speaker') else ""
+            lines.append(f"[{format_timestamp(s['start'])}] {speaker}{s['text']}")
         material = "نص الاجتماع:\n" + "\n".join(lines)
         if meeting.context:
             material = f"موضوع الاجتماع: {meeting.context}\n\n" + material

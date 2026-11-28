@@ -80,8 +80,8 @@ def test_full_flow_with_video(client, admin_headers, tmp_path):
 
     # export
     md = client.get(f"/meetings/{mid}/export", headers=h).text
-    assert "## الملخص" in md and "## المتطلبات" in md and "ملاحظة" in md and "[00:15]" in md
-    assert "## English Transcript" in md
+    assert "## Summary" in md and "## Mentioned requirements" not in md and "ملاحظة" in md and "[00:15]" in md
+    assert "## English transcript" in md
     assert client.get(f"/meetings/{mid}/export?format=txt", headers=h).text.startswith("[00:00]")
 
     # dashboard picks up the summary action items

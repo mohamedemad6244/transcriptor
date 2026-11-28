@@ -3,6 +3,7 @@ import { ClipboardCheck, RefreshCw } from 'lucide-react';
 import { MeetingAnalysis } from '../../types';
 import ListBlock from '../ui/ListBlock';
 import TimeLinks from '../ui/TimeLinks';
+import EmptyState from '../ui/EmptyState';
 
 interface RequirementsPanelProps {
   analysis?: MeetingAnalysis | null;
@@ -12,21 +13,25 @@ interface RequirementsPanelProps {
 }
 
 const priorityStyle: Record<string, string> = {
-  high: 'bg-red-100 text-red-700',
-  medium: 'bg-amber-100 text-amber-700',
-  low: 'bg-slate-100 text-slate-600',
+  high: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
+  medium: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  low: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
 };
-const priorityLabel: Record<string, string> = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة', unknown: 'غير محددة' };
+const priorityLabel: Record<string, string> = { high: 'High', medium: 'Medium', low: 'Low', unknown: 'Unknown' };
 
 export default function RequirementsPanel({ analysis, loading, onGenerate, onSeek }: RequirementsPanelProps) {
   if (!analysis) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-        <p className="mb-4 text-sm text-slate-600">هيطلّع المتطلبات اللي اتذكرت، واللي ناقص، واللي مش واضح، والتعارضات، وأسئلة تتسأل قبل ما تبدأ.</p>
-        <button onClick={onGenerate} disabled={loading} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-          <ClipboardCheck className="h-4 w-4" /> {loading ? 'جاري التحليل...' : 'حلّل المتطلبات'}
-        </button>
-      </div>
+      <EmptyState
+        icon={<ClipboardCheck className="h-5 w-5" />}
+        title="No requirements analysis yet"
+        description="Extract the requirements mentioned, what is missing, what is unclear, any conflicts, and the questions to ask before starting."
+        action={
+          <button onClick={onGenerate} disabled={loading} className="btn-primary mt-4">
+            <ClipboardCheck className="h-4 w-4" /> {loading ? 'Analyzing...' : 'Analyze requirements'}
+          </button>
+        }
+      />
     );
   }
 
@@ -35,64 +40,84 @@ export default function RequirementsPanel({ analysis, loading, onGenerate, onSee
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-bold">تحليل المتطلبات ({requirements.length})</h2>
-        <button onClick={onGenerate} disabled={loading} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50 disabled:opacity-50">
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> {loading ? 'جاري التحديث...' : 'حدّث التحليل'}
+        <h2 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">
+          Requirements analysis <span className="font-normal text-neutral-400">({requirements.length})</span>
+        </h2>
+        <button onClick={onGenerate} disabled={loading} className="btn-secondary !py-1.5 text-xs">
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> {loading ? 'Updating...' : 'Regenerate'}
         </button>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h3 className="mb-2 text-sm font-bold text-slate-700">المتطلبات المذكورة</h3>
-        {requirements.length === 0 ? <p className="text-sm text-slate-400">مفيش متطلبات واضحة في الاجتماع</p> : (
+      <section className="card p-4">
+        <h3 className="mb-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">Mentioned requirements</h3>
+        {requirements.length === 0 ? (
+          <p className="text-sm text-neutral-400 dark:text-neutral-500">No clear requirements in this meeting</p>
+        ) : (
           <ul className="space-y-2">
             {requirements.map((r) => (
-              <li key={r.id} className="rounded-lg border border-slate-100 p-3 text-sm">
+              <li key={r.id} className="rounded-lg border border-neutral-100 p-3 text-sm dark:border-neutral-800">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span dir="ltr" className="font-mono text-xs font-bold text-indigo-700">{r.id}</span>
-                  <span className="text-xs text-slate-500">{r.type}</span>
-                  <span className={`rounded px-1.5 text-xs ${priorityStyle[r.priority ?? ''] ?? 'bg-slate-100 text-slate-600'}`}>
+                  <span dir="ltr" className="font-mono text-xs font-bold text-indigo-700 dark:text-indigo-400">{r.id}</span>
+                  <span className="text-xs text-neutral-500 dark:text-neutral-400">{r.type}</span>
+                  <span className={`chip ${priorityStyle[r.priority ?? ''] ?? 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300'}`}>
                     {priorityLabel[r.priority ?? 'unknown'] ?? r.priority}
                   </span>
-                  {r.clear === false && <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-700">غير واضح</span>}
+                  {r.clear === false && (
+                    <span className="chip bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Unclear</span>
+                  )}
                   {r.time && <TimeLinks text={`[${r.time}]`} onSeek={onSeek} />}
                 </div>
-                <p className="mt-1 leading-7">{r.text}</p>
-                {r.evidence && <p className="mt-1 text-xs text-slate-500">"{r.evidence}"</p>}
+                <p className="mt-1 leading-7" dir="auto" style={{ textAlign: 'start' }}>{r.text}</p>
+                {r.evidence && (
+                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400" dir="auto" style={{ textAlign: 'start' }}>
+                    "{r.evidence}"
+                  </p>
+                )}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <h3 className="mb-2 text-sm font-bold text-slate-700">متطلبات ناقصة</h3>
-        {(analysis.missing ?? []).length === 0 ? <p className="text-sm text-slate-400">لا يوجد</p> : (
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
+        <h3 className="mb-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">Missing requirements</h3>
+        {(analysis.missing ?? []).length === 0 ? (
+          <p className="text-sm text-neutral-400 dark:text-neutral-500">None</p>
+        ) : (
           <ul className="space-y-2 text-sm">
             {analysis.missing!.map((m, i) => (
-              <li key={i}><span className="font-semibold">{m.area}:</span> {m.why}</li>
+              <li key={i} dir="auto" style={{ textAlign: 'start' }}>
+                <span className="font-semibold">{m.area}:</span> {m.why}
+              </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h3 className="mb-2 text-sm font-bold text-slate-700">غير واضح</h3>
-        {(analysis.unclear ?? []).length === 0 ? <p className="text-sm text-slate-400">لا يوجد</p> : (
+      <section className="card p-4">
+        <h3 className="mb-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">Unclear</h3>
+        {(analysis.unclear ?? []).length === 0 ? (
+          <p className="text-sm text-neutral-400 dark:text-neutral-500">None</p>
+        ) : (
           <ul className="space-y-2 text-sm">
             {analysis.unclear!.map((u, i) => (
-              <li key={i}>{u.item} <span className="text-indigo-700">← {u.question}</span></li>
+              <li key={i} dir="auto" style={{ textAlign: 'start' }}>
+                {u.item} <span className="text-indigo-700 dark:text-indigo-400">← {u.question}</span>
+              </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="rounded-xl border border-red-200 bg-red-50 p-4">
-        <h3 className="mb-2 text-sm font-bold text-slate-700">تعارضات</h3>
-        {(analysis.conflicts ?? []).length === 0 ? <p className="text-sm text-slate-400">لا يوجد</p> : (
+      <section className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
+        <h3 className="mb-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">Conflicts</h3>
+        {(analysis.conflicts ?? []).length === 0 ? (
+          <p className="text-sm text-neutral-400 dark:text-neutral-500">None</p>
+        ) : (
           <ul className="space-y-2 text-sm">
             {analysis.conflicts!.map((c, i) => (
-              <li key={i}>
-                {c.a} <span className="font-bold text-red-700">≠</span> {c.b}{' '}
+              <li key={i} dir="auto" style={{ textAlign: 'start' }}>
+                {c.a} <span className="font-bold text-red-700 dark:text-red-400">≠</span> {c.b}{' '}
                 {c.time && <TimeLinks text={`[${c.time}]`} onSeek={onSeek} />}
               </li>
             ))}
@@ -100,7 +125,7 @@ export default function RequirementsPanel({ analysis, loading, onGenerate, onSee
         )}
       </section>
 
-      <ListBlock title="أسئلة تتسأل للعميل أو الفريق" items={analysis.questions_to_ask} />
+      <ListBlock title="Questions to ask the client or team" items={analysis.questions_to_ask} />
     </div>
   );
 }

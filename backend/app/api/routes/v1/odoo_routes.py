@@ -61,7 +61,7 @@ def assign_tasks(meeting_id: str, body: AssignRequestSchema, db=Depends(get_db),
     if not meeting:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
     if not body.items:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="مفيش مهام متعلم عليها")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No tasks selected")
     try:
         return odoo.assign(db, meeting, body, actor)
     except Exception as error:

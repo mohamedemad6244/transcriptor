@@ -24,7 +24,7 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
 
       if (stream.getAudioTracks().length === 0) {
         stream.getTracks().forEach((t) => t.stop());
-        onError('مفيش صوت في اللي اخترته. في تسجيل التاب لازم تعلّم "Share tab audio".');
+        onError('No audio in what you shared. For tab recording, tick "Share tab audio".');
         return;
       }
 
@@ -34,7 +34,7 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
       rec.ondataavailable = (e) => chunks.current.push(e.data);
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
-        const file = new File(chunks.current, `تسجيل-${new Date().toISOString().slice(0, 16)}.webm`, { type: 'audio/webm' });
+        const file = new File(chunks.current, `recording-${new Date().toISOString().slice(0, 16)}.webm`, { type: 'audio/webm' });
         onUpload(file, context);
         setRecording(null);
       };
@@ -42,27 +42,28 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
       recorder.current = rec;
       setRecording(mode);
     } catch (e: any) {
-      onError(e?.message || 'مقدرتش أبدأ التسجيل');
+      onError(e?.message || 'Could not start recording');
     }
   };
 
   const stopRecording = () => recorder.current?.stop();
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="mb-3 text-lg font-bold">اجتماع جديد</h2>
+    <section className="card p-5">
+      <h2 className="mb-3 text-sm font-semibold text-neutral-700 dark:text-neutral-300">New meeting</h2>
 
-      <label className="mb-1 block text-sm text-slate-600">الاجتماع عن إيه؟ (اختياري، بيحسّن التفريغ والتحليل)</label>
+      <label className="label">What is the meeting about? (optional, improves the transcript and analysis)</label>
       <input
         value={context}
         onChange={(e) => setContext(e.target.value)}
-        placeholder="مثال: متطلبات نظام الموارد البشرية مع العميل"
-        className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+        placeholder="e.g. HR system requirements review with the client"
+        className="input mb-4"
+        dir="auto"
       />
 
       <div className="flex flex-wrap gap-2">
-        <label className={`flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 ${busy || recording ? 'pointer-events-none opacity-50' : ''}`}>
-          <Upload className="h-4 w-4" /> ارفع ملف صوت أو فيديو
+        <label className={`btn-primary cursor-pointer ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+          <Upload className="h-4 w-4" /> Upload audio or video
           <input
             type="file"
             accept="audio/*,video/mp4,video/webm"
@@ -76,23 +77,25 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
         </label>
 
         {recording ? (
-          <button onClick={stopRecording} className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white">
-            <Square className="h-4 w-4" /> إيقاف التسجيل
+          <button onClick={stopRecording} className="btn-danger">
+            <Square className="h-4 w-4" /> Stop recording
           </button>
         ) : (
           <>
-            <button disabled={busy} onClick={() => startRecording('mic')} className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">
-              <Mic className="h-4 w-4" /> سجّل من الميكروفون
+            <button disabled={busy} onClick={() => startRecording('mic')} className="btn-secondary">
+              <Mic className="h-4 w-4" /> Record mic
             </button>
-            <button disabled={busy} onClick={() => startRecording('tab')} className="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">
-              <MonitorSpeaker className="h-4 w-4" /> سجّل صوت تاب (Meet / Zoom)
+            <button disabled={busy} onClick={() => startRecording('tab')} className="btn-secondary">
+              <MonitorSpeaker className="h-4 w-4" /> Record tab (Meet / Zoom)
             </button>
           </>
         )}
       </div>
 
-      {recording && <p className="mt-3 text-sm text-red-600">جاري التسجيل... دوس إيقاف لما الاجتماع يخلص.</p>}
-      <p className="mt-3 text-xs text-slate-400">المدعوم: mp3, wav, m4a, ogg, flac, webm, mp4. الملفات الكبيرة بتتقسم لوحدها (محتاج ffmpeg).</p>
+      {recording && <p className="mt-3 text-sm text-red-600 dark:text-red-400">Recording... press Stop when the meeting ends.</p>}
+      <p className="mt-3 text-xs text-neutral-400 dark:text-neutral-500">
+        Supported: mp3, wav, m4a, ogg, flac, webm, mp4. Large files are compressed automatically (needs ffmpeg).
+      </p>
     </section>
   );
 }

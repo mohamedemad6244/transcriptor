@@ -18,7 +18,7 @@ export default function TimeLinks({ text, onSeek }: TimeLinksProps) {
             type="button"
             dir="ltr"
             onClick={() => onSeek(parseTime(part.slice(1, -1)))}
-            className="mx-0.5 rounded bg-indigo-50 px-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+            className="mx-0.5 rounded bg-indigo-50 px-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
           >
             {part.slice(1, -1)}
           </button>

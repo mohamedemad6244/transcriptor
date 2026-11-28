@@ -8,6 +8,7 @@ class SegmentSchema(BaseModel):
     start: float
     end: float
     text: str
+    speaker: Optional[str] = None
 
 
 class ChatMessageSchema(BaseModel):
@@ -74,6 +75,10 @@ class MeetingListResponseSchema(BaseModel):
 
 class NotesUpdateSchema(BaseModel):
     notes: str
+
+
+class SpeakersUpdateSchema(BaseModel):
+    renames: dict[str, str]  # {"Speaker 1": "Ahmed"}
 
 
 class AskRequestSchema(BaseModel):

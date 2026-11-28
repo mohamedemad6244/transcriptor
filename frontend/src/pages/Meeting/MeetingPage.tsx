@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2 } from 'lucide-react';
 import {
-  useAsk, useClearChat, useCreateAnalysis, useCreateSummary, useMeeting, useRetry, useSaveNotes, useTranslate,
+  useAsk, useClearChat, useCreateAnalysis, useCreateSummary, useMeeting, useRenameSpeakers, useRetry, useSaveNotes, useTranslate,
 } from '../../hooks/useApi';
 import { apiService } from '../../services/api';
 import PlayerPanel from '../../components/meeting/PlayerPanel';
@@ -19,11 +19,11 @@ interface MeetingPageProps {
 type Tab = 'transcript' | 'summary' | 'requirements' | 'notes' | 'ask';
 
 const tabs: { key: Tab; label: string }[] = [
-  { key: 'transcript', label: 'النص' },
-  { key: 'summary', label: 'الملخص' },
-  { key: 'requirements', label: 'المتطلبات' },
-  { key: 'notes', label: 'ملاحظاتي' },
-  { key: 'ask', label: 'اسأل' },
+  { key: 'transcript', label: 'Transcript' },
+  { key: 'summary', label: 'Summary' },
+  { key: 'requirements', label: 'Requirements' },
+  { key: 'notes', label: 'My notes' },
+  { key: 'ask', label: 'Ask' },
 ];
 
 export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
@@ -33,6 +33,7 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
   const saveNotes = useSaveNotes(meetingId);
   const translate = useTranslate(meetingId);
   const retry = useRetry(meetingId);
+  const renameSpeakers = useRenameSpeakers(meetingId);
   const ask = useAsk(meetingId);
   const clearChat = useClearChat(meetingId);
 
@@ -48,26 +49,42 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
 
   const onError = (title: string) => (error: Error) => addToast('error', title, error.message);
 
-  if (isLoading) return <p className="p-10 text-center text-slate-400">جاري التحميل...</p>;
-  if (isError || !meeting) return <p className="p-10 text-center text-red-600">الاجتماع مش موجود.</p>;
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-20 text-neutral-400">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+  if (isError || !meeting) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+        This meeting could not be found.
+      </div>
+    );
+  }
 
   const ready = meeting.status === 'transcribed';
   const pct = meeting.progress_total ? Math.round((meeting.progress_done / meeting.progress_total) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold">{meeting.title}</h1>
-          {meeting.context && <p className="mt-1 text-sm text-slate-500">{meeting.context}</p>}
+        <div className="min-w-0">
+          <h1 dir="auto" className="text-left text-xl font-semibold text-neutral-900 dark:text-neutral-100">
+            {meeting.title}
+          </h1>
+          {meeting.context && (
+            <p dir="auto" className="mt-1 text-left text-sm text-neutral-500 dark:text-neutral-400">{meeting.context}</p>
+          )}
         </div>
         {ready && (
           <div className="flex gap-2">
-            <button onClick={() => apiService.downloadExport(meeting.id, 'md').catch(onError('التصدير فشل'))} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs hover:bg-slate-50">
-              <Download className="h-3.5 w-3.5" /> تقرير كامل (Markdown)
+            <button onClick={() => apiService.downloadExport(meeting.id, 'md').catch(onError('Export failed'))} className="btn-secondary !py-1.5 text-xs">
+              <Download className="h-3.5 w-3.5" /> Full report (.md)
             </button>
-            <button onClick={() => apiService.downloadExport(meeting.id, 'txt').catch(onError('التصدير فشل'))} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs hover:bg-slate-50">
-              <Download className="h-3.5 w-3.5" /> النص فقط
+            <button onClick={() => apiService.downloadExport(meeting.id, 'txt').catch(onError('Export failed'))} className="btn-secondary !py-1.5 text-xs">
+              <Download className="h-3.5 w-3.5" /> Transcript (.txt)
             </button>
           </div>
         )}
@@ -76,40 +93,52 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
       <PlayerPanel ref={media} meetingId={meeting.id} hasVideo={meeting.has_video} onTimeUpdate={setCurrentTime} />
 
       {meeting.status === 'failed' && (
-        <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
           <AlertCircle className="h-5 w-5 shrink-0" />
           <div>
-            <p className="font-semibold">التفريغ فشل</p>
-            <p className="mt-1 break-words">{meeting.error}</p>
+            <p className="font-semibold">Transcription failed</p>
+            <p className="mt-1 break-words opacity-90">{meeting.error}</p>
             <button
-              onClick={() => retry.mutate(undefined, { onError: onError('إعادة المحاولة فشلت') })}
+              onClick={() => retry.mutate(undefined, { onError: onError('Retry failed') })}
               disabled={retry.isPending}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              className="btn-danger mt-3 !py-1.5 text-xs"
             >
-              {retry.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} جرّب تاني
+              {retry.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Try again
             </button>
           </div>
         </div>
       )}
 
       {!ready && meeting.status !== 'failed' && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
           <p className="flex items-center gap-2 font-semibold">
-            <Loader2 className="h-4 w-4 animate-spin" /> بيتفرّغ الصوت {meeting.progress_total ? `(${meeting.progress_done} من ${meeting.progress_total} قطعة)` : '...'}
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Transcribing{meeting.progress_total > 1 ? ` (${meeting.progress_done} of ${meeting.progress_total} parts)` : '...'}
           </p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-indigo-100"><div className="h-full bg-indigo-600 transition-all" style={{ width: `${pct}%` }} /></div>
-          <p className="mt-2 text-xs opacity-70">ممكن تقفل الصفحة وترجع، التفريغ بيكمل في الخلفية.</p>
+          {meeting.progress_total > 1 && (
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-500/20">
+              <div className="h-full bg-indigo-600 transition-all dark:bg-indigo-400" style={{ width: `${pct}%` }} />
+            </div>
+          )}
+          <p className="mt-2 text-xs opacity-70">
+            Speaker detection can take a few minutes for long meetings. You can close this page and come back;
+            transcription continues in the background.
+          </p>
         </div>
       )}
 
       {ready && (
         <>
-          <nav className="flex gap-1 overflow-x-auto border-b border-slate-200">
+          <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200 dark:border-neutral-800">
             {tabs.map((t) => (
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold ${tab === t.key ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+                  tab === t.key
+                    ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
+                    : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
+                }`}
               >
                 {t.label}
               </button>
@@ -123,7 +152,14 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
               translateStatus={meeting.translate_status}
               translateError={meeting.translate_error}
               translating={translate.isPending}
-              onTranslate={() => translate.mutate(undefined, { onError: onError('الترجمة فشلت') })}
+              onTranslate={() => translate.mutate(undefined, { onError: onError('Translation failed') })}
+              renaming={renameSpeakers.isPending}
+              onRenameSpeakers={(renames) =>
+                renameSpeakers.mutate(renames, {
+                  onSuccess: () => addToast('success', 'Speakers renamed', 'Transcript and summary updated.'),
+                  onError: onError('Rename failed'),
+                })
+              }
               currentTime={currentTime}
               onSeek={seek}
             />
@@ -133,7 +169,7 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
             <SummaryPanel
               summary={meeting.summary}
               loading={summary.isPending}
-              onGenerate={() => summary.mutate(undefined, { onError: onError('التلخيص فشل') })}
+              onGenerate={() => summary.mutate(undefined, { onError: onError('Summarization failed') })}
               onSeek={seek}
             />
           )}
@@ -142,7 +178,7 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
             <RequirementsPanel
               analysis={meeting.analysis}
               loading={analysis.isPending}
-              onGenerate={() => analysis.mutate(undefined, { onError: onError('التحليل فشل') })}
+              onGenerate={() => analysis.mutate(undefined, { onError: onError('Analysis failed') })}
               onSeek={seek}
             />
           )}
@@ -152,7 +188,7 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
               savedNotes={meeting.notes}
               currentTime={currentTime}
               saving={saveNotes.isPending}
-              onSave={(notes) => saveNotes.mutate(notes, { onError: onError('حفظ الملاحظات فشل') })}
+              onSave={(notes) => saveNotes.mutate(notes, { onError: onError('Saving notes failed') })}
             />
           )}
 
@@ -160,7 +196,7 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
             <AskPanel
               chat={meeting.chat}
               asking={ask.isPending}
-              onAsk={(q) => ask.mutate(q, { onError: onError('السؤال فشل') })}
+              onAsk={(q) => ask.mutate(q, { onError: onError('Question failed') })}
               onClear={() => clearChat.mutate(undefined)}
               onSeek={seek}
             />

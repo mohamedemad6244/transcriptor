@@ -9,9 +9,9 @@ interface UsersPageProps {
 }
 
 const roleLabel: Record<Role, string> = {
-  admin: 'أدمن',
-  manager: 'مدير مشروع',
-  member: 'عضو',
+  admin: 'Admin',
+  manager: 'Manager',
+  member: 'Member',
 };
 
 export default function UsersPage({ me, addToast }: UsersPageProps) {
@@ -30,89 +30,100 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
     createUser.mutate({ username: username.trim(), display_name: displayName.trim(), password, role }, {
       onSuccess: () => {
         setUsername(''); setDisplayName(''); setPassword(''); setRole('member');
-        addToast('success', 'اتضاف المستخدم');
+        addToast('success', 'User added');
       },
-      onError: (err) => addToast('error', 'مشكلة', (err as Error).message),
+      onError: (err) => addToast('error', 'Could not add user', (err as Error).message),
     });
   };
 
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-6">
-      <h1 className="mb-5 flex items-center gap-2 text-xl font-bold"><Users className="h-6 w-6 text-indigo-600" /> المستخدمين</h1>
+  const inputCls = 'input';
+  const selectCls =
+    'rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200';
 
-      <form onSubmit={onCreate} className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-700"><UserPlus className="h-4 w-4" /> مستخدم جديد</h2>
+  return (
+    <div className="max-w-2xl">
+      <header className="mb-6">
+        <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
+          <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> Users
+        </h1>
+        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          Members view and transcribe meetings. Managers can also assign tasks to Odoo. Admins also manage users and
+          settings.
+        </p>
+      </header>
+
+      <form onSubmit={onCreate} className="card mb-6 p-5">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">
+          <UserPlus className="h-4 w-4" /> New user
+        </h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <input dir="ltr" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="username"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
-          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="الاسم (اختياري)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
-          <input dir="ltr" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="كلمة السر (6 حروف على الأقل)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500">
-            <option value="member">عضو</option>
-            <option value="manager">مدير مشروع</option>
-            <option value="admin">أدمن</option>
+          <input dir="ltr" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" className={inputCls} />
+          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Display name (optional)" className={inputCls} />
+          <input dir="ltr" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (min 6 characters)" className={inputCls} />
+          <select value={role} onChange={(e) => setRole(e.target.value as Role)} className="input">
+            <option value="member">Member</option>
+            <option value="manager">Manager</option>
+            <option value="admin">Admin</option>
           </select>
         </div>
-        <button type="submit" disabled={createUser.isPending || username.trim().length < 3 || password.length < 6}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-          {createUser.isPending && <Loader2 className="h-4 w-4 animate-spin" />} أضف
+        <button type="submit" disabled={createUser.isPending || username.trim().length < 3 || password.length < 6} className="btn-primary mt-3">
+          {createUser.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Add user
         </button>
       </form>
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <ul className="divide-y divide-slate-100">
-          {(users.data || []).map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{u.display_name} <span dir="ltr" className="text-xs text-slate-400">@{u.username}</span></p>
-                <p className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
-                  <ShieldCheck className="h-3.5 w-3.5" /> {roleLabel[u.role]}
-                  {!u.is_active && <span className="rounded bg-red-100 px-1.5 text-red-700">متوقف</span>}
-                </p>
+      <section className="card divide-y divide-neutral-100 dark:divide-neutral-800">
+        {(users.data || []).map((u) => (
+          <div key={u.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+              {(u.display_name || u.username).slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                {u.display_name} <span dir="ltr" className="text-xs text-neutral-400">@{u.username}</span>
+              </p>
+              <p className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                <ShieldCheck className="h-3.5 w-3.5" /> {roleLabel[u.role]}
+                {!u.is_active && (
+                  <span className="rounded bg-red-100 px-1.5 text-red-700 dark:bg-red-500/15 dark:text-red-300">Disabled</span>
+                )}
+              </p>
+            </div>
+            {u.id !== me.id && (
+              <div className="flex items-center gap-2">
+                <select
+                  value={u.role}
+                  onChange={(e) => updateUser.mutate({ id: u.id, body: { role: e.target.value as Role } }, {
+                    onError: (err) => addToast('error', 'Update failed', (err as Error).message),
+                  })}
+                  className={selectCls}
+                >
+                  <option value="member">Member</option>
+                  <option value="manager">Manager</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <button
+                  onClick={() => updateUser.mutate({ id: u.id, body: { is_active: !u.is_active } }, {
+                    onError: (err) => addToast('error', 'Update failed', (err as Error).message),
+                  })}
+                  className="btn-secondary !px-2.5 !py-1.5 text-xs"
+                >
+                  {u.is_active ? 'Disable' : 'Enable'}
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm(`Delete ${u.display_name} permanently?`)) {
+                      deleteUser.mutate(u.id, { onError: (err) => addToast('error', 'Delete failed', (err as Error).message) });
+                    }
+                  }}
+                  className="icon-btn hover:text-red-600 dark:hover:text-red-400"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
-              {u.id !== me.id && (
-                <div className="flex items-center gap-2">
-                  <select
-                    value={u.role}
-                    onChange={(e) => updateUser.mutate({ id: u.id, body: { role: e.target.value as Role } }, {
-                      onError: (err) => addToast('error', 'مشكلة', (err as Error).message),
-                    })}
-                    className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                  >
-                    <option value="member">عضو</option>
-                    <option value="manager">مدير مشروع</option>
-                    <option value="admin">أدمن</option>
-                  </select>
-                  <button
-                    onClick={() => updateUser.mutate({ id: u.id, body: { is_active: !u.is_active } }, {
-                      onError: (err) => addToast('error', 'مشكلة', (err as Error).message),
-                    })}
-                    className="rounded-lg border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50"
-                  >
-                    {u.is_active ? 'إيقاف' : 'تشغيل'}
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm(`تمسح ${u.display_name} نهائياً؟`)) {
-                        deleteUser.mutate(u.id, { onError: (err) => addToast('error', 'مشكلة', (err as Error).message) });
-                      }
-                    }}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+            )}
+          </div>
+        ))}
       </section>
-      <p className="mt-3 text-xs text-slate-400">
-        الأدوار: العضو يشوف الاجتماعات ويرفع ويلخّص. مدير المشروع كمان يسند مهام لـ Odoo. الأدمن كمان يدير المستخدمين وإعدادات Odoo.
-      </p>
     </div>
   );
 }

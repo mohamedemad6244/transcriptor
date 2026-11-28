@@ -37,7 +37,7 @@ class MeetingController:
         with media_path.open("wb") as out:
             shutil.copyfileobj(upload_file.file, out)
 
-        title = Path(upload_file.filename).stem or "اجتماع"
+        title = Path(upload_file.filename).stem or "Meeting"
         return MeetingRepository.create_meeting(
             db,
             id=meeting_id,
@@ -68,6 +68,54 @@ class MeetingController:
         meeting = MeetingRepository.delete_meeting(db, meeting_id)
         if meeting:
             shutil.rmtree(Path(meeting.media_path).parent, ignore_errors=True)
+        return meeting
+
+    # ---------- speakers ----------
+
+    def rename_speakers(self, db, meeting_id: str, renames: dict):
+        """Rename speaker labels everywhere they appear: transcript, English
+        transcript, and summary action-item owners (which feed the tasks
+        dashboard and Odoo assignment descriptions)."""
+        meeting = MeetingRepository.get_meeting_by_id(db, meeting_id)
+        if not meeting:
+            return None
+        clean = {
+            str(old).strip(): str(new).strip()
+            for old, new in (renames or {}).items()
+            if str(old).strip() and str(new).strip() and str(old).strip() != str(new).strip()
+        }
+        if not clean:
+            return meeting
+
+        def rename_segments(segments):
+            changed = False
+            for segment in segments or []:
+                if segment.get("speaker") in clean:
+                    segment["speaker"] = clean[segment["speaker"]]
+                    changed = True
+            return changed
+
+        import json
+        updates = {}
+        segments = json.loads(json.dumps(meeting.segments or []))
+        if rename_segments(segments):
+            updates["segments"] = segments
+        if meeting.segments_en:
+            segments_en = json.loads(json.dumps(meeting.segments_en))
+            if rename_segments(segments_en):
+                updates["segments_en"] = segments_en
+        if meeting.summary:
+            summary = json.loads(json.dumps(meeting.summary))
+            summary_changed = False
+            for item in summary.get("action_items") or []:
+                if item.get("owner") in clean:
+                    item["owner"] = clean[item["owner"]]
+                    summary_changed = True
+            if summary_changed:
+                updates["summary"] = summary
+
+        if updates:
+            meeting = MeetingRepository.update_meeting(db, meeting_id, updates)
         return meeting
 
     # ---------- notes + AI ----------
@@ -145,7 +193,7 @@ class MeetingController:
         flush()
 
         return [
-            {"start": s["start"], "end": s["end"], "text": translated.get(i, "")}
+            {"start": s["start"], "end": s["end"], "text": translated.get(i, ""), "speaker": s.get("speaker")}
             for i, s in enumerate(segments)
         ]
 

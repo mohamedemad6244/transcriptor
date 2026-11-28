@@ -54,60 +54,51 @@ export default function AssignModal({ tasks, onClose, onDone, onError }: AssignM
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl" dir="ltr" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-neutral-900/50 p-4 dark:bg-black/60" onClick={onClose}>
+      <div className="card w-full max-w-lg !rounded-2xl p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Assign to Odoo</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+          <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Assign to Odoo</h2>
+          <button onClick={onClose} className="icon-btn"><X className="h-5 w-5" /></button>
         </div>
 
-        <div className="mb-4 max-h-48 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-3">
+        <div className="mb-4 max-h-48 space-y-1 overflow-y-auto rounded-xl border border-neutral-200 p-3 dark:border-neutral-700">
           {tasks.map((t) => (
-            <label key={t.task} className="flex items-center gap-2 text-sm">
+            <label key={t.task} className="flex items-center gap-2 text-sm text-neutral-800 dark:text-neutral-200">
               <input
                 type="checkbox"
                 checked={!!selected[t.task]}
                 onChange={(e) => setSelected({ ...selected, [t.task]: e.target.checked })}
               />
-              <span className="flex-1">{t.task}</span>
-              <span className="text-xs text-slate-400">{t.meeting_title}</span>
+              <span className="flex-1" dir="auto" style={{ textAlign: 'start' }}>{t.task}</span>
+              <span className="text-xs text-neutral-400">{t.meeting_title}</span>
             </label>
           ))}
         </div>
 
-        <label className="mb-1 block text-sm text-slate-600">Project</label>
+        <label className="label">Project</label>
         <select
           value={projectId}
           onChange={(e) => setProjectId(e.target.value === '' ? '' : Number(e.target.value))}
-          className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+          className="input mb-3"
         >
           <option value="">{projects.isLoading ? 'Loading projects...' : 'Choose a project'}</option>
           {(projects.data || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
 
-        <label className="mb-1 block text-sm text-slate-600">Assignee</label>
+        <label className="label">Assignee</label>
         <select
           value={userId}
           onChange={(e) => setUserId(e.target.value === '' ? '' : Number(e.target.value))}
-          className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+          className="input mb-3"
         >
           <option value="">{users.isLoading ? 'Loading people...' : 'Unassigned'}</option>
           {(users.data || []).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.login})</option>)}
         </select>
 
-        <label className="mb-1 block text-sm text-slate-600">Deadline</label>
-        <input
-          type="date"
-          value={due}
-          onChange={(e) => setDue(e.target.value)}
-          className="mb-5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-        />
+        <label className="label">Deadline</label>
+        <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="input mb-5" />
 
-        <button
-          onClick={submit}
-          disabled={assign.isPending || !projectId || chosen.length === 0}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-        >
+        <button onClick={submit} disabled={assign.isPending || !projectId || chosen.length === 0} className="btn-primary w-full">
           {assign.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
           Assign {chosen.length} task{chosen.length === 1 ? '' : 's'}
         </button>
