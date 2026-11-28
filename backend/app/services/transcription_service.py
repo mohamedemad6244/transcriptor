@@ -45,12 +45,15 @@ class TranscriptionService:
         observability.flush()
         return text
 
-    def transcribe_file_diarized(self, path: Path, context: str = "") -> list[dict]:
+    def transcribe_file_diarized(self, path: Path, context: str = "",
+                                 known_speakers: list[tuple[str, str]] | None = None) -> list[dict]:
         """Return [{"start", "end", "text", "speaker"}] for the whole file in one request.
 
-        chunking_strategy="auto" lets the API split long audio internally and keep
-        speaker labels consistent across the file. The diarization model rejects the
-        prompt parameter, so the meeting context cannot be passed here.
+        chunking_strategy="auto" lets the API split long audio internally (the model
+        rejects files longer than ~1400s, so callers split longer audio themselves).
+        The diarization model rejects the prompt parameter, so the meeting context
+        cannot be passed here. known_speakers: [(name, data_url)] voice references
+        (2-10s clips, max 4) that pin speaker labels across chunk requests.
         """
         key = self._key()
         data = {
@@ -59,6 +62,9 @@ class TranscriptionService:
             "response_format": "diarized_json",
             "chunking_strategy": "auto",
         }
+        if known_speakers:
+            data["known_speaker_names[]"] = [name for name, _ in known_speakers]
+            data["known_speaker_references[]"] = [url for _, url in known_speakers]
         audio = path.read_bytes()
 
         with observability.generation("transcribe_diarize", settings.DIARIZE_MODEL,

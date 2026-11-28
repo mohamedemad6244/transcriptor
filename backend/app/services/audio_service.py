@@ -54,6 +54,80 @@ class AudioService:
             return None
         return out_path
 
+    def split_diarize(self, path: Path, out_dir: Path, max_seconds: float) -> list[tuple[float, Path]]:
+        """Split a compressed audio file into chunks of at most max_seconds, cutting at
+        silence points when possible (falling back to a hard cut). Needed because the
+        diarization model rejects audio longer than ~1400s per request."""
+        if not self.has_ffmpeg():
+            raise RuntimeError(
+                "The file is too long for one diarization request (~23 min max) and splitting "
+                "it needs ffmpeg. Install it: winget install Gyan.FFmpeg")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        duration = self.probe(path)["duration"]
+        if not duration:
+            raise RuntimeError("Could not read the audio duration.")
+
+        points = self._cut_points(path, duration, max_seconds)
+        chunks: list[tuple[float, Path]] = []
+        for index, start in enumerate(points):
+            end = points[index + 1] if index + 1 < len(points) else None
+            out_path = out_dir / f"dpart_{index:05d}.mp3"
+            args = ["ffmpeg", "-y", "-ss", f"{start:.3f}", "-i", str(path)]
+            if end is not None:
+                args += ["-t", f"{end - start:.3f}"]
+            args += ["-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", str(out_path)]
+            result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            if result.returncode != 0:
+                raise RuntimeError("ffmpeg failed: " + result.stderr[-300:])
+            chunks.append((start, out_path))
+        return chunks
+
+    def clip(self, path: Path, start: float, seconds: float, out_path: Path) -> Path:
+        """Extract a short mono wav clip, used as a known-speaker voice reference."""
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        result = subprocess.run(
+            ["ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{seconds:.3f}", "-i", str(path),
+             "-vn", "-ac", "1", "-ar", "16000", str(out_path)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        if result.returncode != 0:
+            raise RuntimeError("ffmpeg failed: " + result.stderr[-300:])
+        return out_path
+
+    def _cut_points(self, path: Path, duration: float, max_seconds: float) -> list[float]:
+        """Chunk start offsets: [0.0, cut1, cut2, ...]; every chunk <= max_seconds."""
+        silences = self._silence_points(path)
+        points = [0.0]
+        t = 0.0
+        while duration - t > max_seconds:
+            limit = t + max_seconds
+            window_start = t + max_seconds * 0.5
+            candidates = [s for s in silences if window_start <= s <= limit]
+            cut = max(candidates) if candidates else limit
+            points.append(cut)
+            t = cut
+        return points
+
+    @staticmethod
+    def _silence_points(path: Path) -> list[float]:
+        import re
+        result = subprocess.run(
+            ["ffmpeg", "-i", str(path), "-af", "silencedetect=noise=-35dB:d=0.4", "-f", "null", "-"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        points = []
+        start = None
+        for line in result.stderr.splitlines():
+            m = re.search(r"silence_start: ([\d.]+)", line)
+            if m:
+                start = float(m.group(1))
+                continue
+            m = re.search(r"silence_end: ([\d.]+)", line)
+            if m and start is not None:
+                points.append((start + float(m.group(1))) / 2)
+                start = None
+        return points
+
     def split(self, path: Path, out_dir: Path) -> list[tuple[float, Path]]:
         """Return [(start_seconds, piece_path)]. The -vn flag drops the video track."""
         if not self.has_ffmpeg():
