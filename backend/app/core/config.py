@@ -1,0 +1,52 @@
+import os
+from pydantic_settings import BaseSettings
+
+CORE_DIR = os.path.dirname(os.path.abspath(__file__))
+APP_DIR = os.path.dirname(CORE_DIR)
+ENV_PATH = os.path.join(APP_DIR, ".env")
+
+# Dynamic default paths inside app/
+DB_DIR = os.path.join(APP_DIR, "database")
+DEFAULT_DB_PATH = os.path.join(DB_DIR, "meetings.db")
+DEFAULT_DB_URL = f"sqlite:///{os.path.abspath(DEFAULT_DB_PATH)}"
+DEFAULT_UPLOAD_DIR = os.path.join(APP_DIR, "uploads")
+
+
+class Settings(BaseSettings):
+    DATABASE_URL: str = DEFAULT_DB_URL
+    UPLOAD_DIR: str = DEFAULT_UPLOAD_DIR
+    OPENAI_API_KEY: str = ""
+    TRANSCRIBE_MODEL: str = "gpt-transcribe"
+    LLM_MODEL: str = "gpt-6.2-sol"
+    CHUNK_SECONDS: int = 60
+    MAX_UPLOAD_BYTES: int = 24 * 1024 * 1024  # OpenAI limit is 25 MB per request
+    TRANSCRIBE_WORKERS: int = 4
+    PROJECT_NAME: str = "Arabic Meeting Transcriptor"
+    PROJECT_VERSION: str = "3.0.0"
+
+    # Auth
+    JWT_SECRET: str = "change-me-in-production"
+    JWT_EXPIRE_HOURS: int = 24 * 7
+    ADMIN_USERNAME: str = "admin"
+    ADMIN_PASSWORD: str = "admin123"
+
+    # Translation
+    TRANSLATE_CHUNK_CHARS: int = 3000
+
+    # Langfuse observability (leave empty to disable)
+    LANGFUSE_PUBLIC_KEY: str = ""
+    LANGFUSE_SECRET_KEY: str = ""
+    LANGFUSE_HOST: str = "https://cloud.langfuse.com"
+
+    # Odoo defaults (can be overridden from the Settings page in the UI)
+    ODOO_URL: str = ""
+    ODOO_DB: str = ""
+    ODOO_USERNAME: str = ""
+    ODOO_API_KEY: str = ""
+
+    class Config:
+        env_file = ENV_PATH
+        env_file_encoding = "utf-8"
+
+
+settings = Settings()

@@ -1,0 +1,132 @@
+export type MeetingStatus = 'uploaded' | 'transcribing' | 'transcribed' | 'failed';
+
+export type Role = 'admin' | 'manager' | 'member';
+
+export interface User {
+  id: number;
+  username: string;
+  display_name: string;
+  role: Role;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: User;
+}
+
+export interface Segment {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface ActionItem {
+  task: string;
+  owner?: string | null;
+  due?: string | null;
+  time?: string | null;
+}
+
+export interface MeetingSummary {
+  summary?: string;
+  topics?: string[];
+  decisions?: string[];
+  action_items?: ActionItem[];
+  risks?: string[];
+  open_questions?: string[];
+  next_steps?: string[];
+}
+
+export interface Requirement {
+  id: string;
+  text: string;
+  type?: string;
+  priority?: string;
+  clear?: boolean;
+  time?: string | null;
+  evidence?: string;
+}
+
+export interface MeetingAnalysis {
+  requirements?: Requirement[];
+  missing?: { area: string; why: string }[];
+  unclear?: { item: string; question: string }[];
+  conflicts?: { a: string; b: string; time?: string | null }[];
+  questions_to_ask?: string[];
+}
+
+export interface Assignment {
+  task: string;
+  odoo_task_id: number;
+  odoo_task_url: string;
+  assignee_name: string;
+  assigned_by: string;
+  assigned_at: string;
+}
+
+export interface MeetingListItem {
+  id: string;
+  title: string;
+  filename: string;
+  status: MeetingStatus;
+  error?: string | null;
+  progress_done: number;
+  progress_total: number;
+  duration?: number | null;
+  has_video: boolean;
+  created_at: string;
+}
+
+export interface Meeting extends MeetingListItem {
+  context: string;
+  segments: Segment[];
+  segments_en?: Segment[] | null;
+  translate_status: '' | 'translating' | 'done' | 'failed';
+  translate_error?: string | null;
+  notes: string;
+  summary?: MeetingSummary | null;
+  analysis?: MeetingAnalysis | null;
+  chat: ChatMessage[];
+  assignments: Assignment[];
+}
+
+export interface OdooSettings {
+  url: string;
+  db: string;
+  username: string;
+  api_key_set: boolean;
+  langfuse_configured: boolean;
+}
+
+export interface OdooProject {
+  id: number;
+  name: string;
+}
+
+export interface OdooUser {
+  id: number;
+  name: string;
+  login: string;
+}
+
+export interface DashboardTask {
+  meeting_id: string;
+  meeting_title: string;
+  task: string;
+  owner?: string | null;
+  due?: string | null;
+  time?: string | null;
+  assigned: boolean;
+  odoo_task_id?: number | null;
+  odoo_task_url?: string | null;
+  assignee_name?: string | null;
+  assigned_by?: string | null;
+  assigned_at?: string | null;
+}

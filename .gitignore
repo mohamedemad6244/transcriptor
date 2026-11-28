@@ -1,6 +1,10 @@
 .env
+*.db
+backend/app/uploads/
+backend/app/database/*.db
 __pycache__/
-node_modules/
-backend/data/
-dist/
+*.pyc
+.pytest_cache/
 .venv/
+node_modules/
+dist/
