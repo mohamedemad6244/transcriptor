@@ -49,12 +49,12 @@ class TranscriptionService:
         """Return [{"start", "end", "text", "speaker"}] for the whole file in one request.
 
         chunking_strategy="auto" lets the API split long audio internally and keep
-        speaker labels consistent across the file.
+        speaker labels consistent across the file. The diarization model rejects the
+        prompt parameter, so the meeting context cannot be passed here.
         """
         key = self._key()
         data = {
             "model": settings.DIARIZE_MODEL,
-            "prompt": BASE_PROMPT + (f" موضوع الاجتماع: {context}." if context else ""),
             "language": "ar",
             "response_format": "diarized_json",
             "chunking_strategy": "auto",
