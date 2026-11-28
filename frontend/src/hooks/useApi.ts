@@ -96,6 +96,7 @@ export const useSaveNotes = (id: string) => useMeetingMutation<string>((notes) =
 export const useCreateSummary = (id: string) => useMeetingMutation<void>(() => apiService.createSummary(id));
 export const useCreateAnalysis = (id: string) => useMeetingMutation<void>(() => apiService.createAnalysis(id));
 export const useTranslate = (id: string) => useMeetingMutation<void>(() => apiService.translate(id));
+export const useRetry = (id: string) => useMeetingMutation<void>(() => apiService.retry(id));
 export const useClearChat = (id: string) => useMeetingMutation<void>(() => apiService.clearChat(id));
 
 export function useAsk(id: string) {

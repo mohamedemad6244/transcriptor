@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2 } from 'lucide-react';
 import {
-  useAsk, useClearChat, useCreateAnalysis, useCreateSummary, useMeeting, useSaveNotes, useTranslate,
+  useAsk, useClearChat, useCreateAnalysis, useCreateSummary, useMeeting, useRetry, useSaveNotes, useTranslate,
 } from '../../hooks/useApi';
 import { apiService } from '../../services/api';
 import PlayerPanel from '../../components/meeting/PlayerPanel';
@@ -32,6 +32,7 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
   const analysis = useCreateAnalysis(meetingId);
   const saveNotes = useSaveNotes(meetingId);
   const translate = useTranslate(meetingId);
+  const retry = useRetry(meetingId);
   const ask = useAsk(meetingId);
   const clearChat = useClearChat(meetingId);
 
@@ -80,6 +81,13 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
           <div>
             <p className="font-semibold">التفريغ فشل</p>
             <p className="mt-1 break-words">{meeting.error}</p>
+            <button
+              onClick={() => retry.mutate(undefined, { onError: onError('إعادة المحاولة فشلت') })}
+              disabled={retry.isPending}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              {retry.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} جرّب تاني
+            </button>
           </div>
         </div>
       )}

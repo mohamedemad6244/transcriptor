@@ -137,6 +137,19 @@ def clear_chat(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_us
     return controller.clear_chat(db, meeting_id)
 
 
+@router.post("/{meeting_id}/retry", response_model=MeetingResponseSchema)
+def retry_meeting(meeting_id: str, background_tasks: BackgroundTasks,
+                  db=Depends(get_db), _user=Depends(get_current_user)):
+    meeting = get_meeting_or_404(db, meeting_id)
+    if meeting.status != "failed":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="المعالجة شغالة أصلاً أو خلصت")
+    MeetingRepository.update_meeting(db, meeting_id, {
+        "status": "uploaded", "error": None, "progress_done": 0, "progress_total": 0,
+    })
+    background_tasks.add_task(controller.process_meeting, meeting_id)
+    return controller.get_meeting_by_id(db, meeting_id)
+
+
 # =========================
 # TRANSLATION
 # =========================

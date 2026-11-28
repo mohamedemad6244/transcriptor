@@ -122,6 +122,10 @@ export const apiService = {
     try { return (await api.post(`/meetings/${id}/analysis`)).data; } catch (e) { return fail(e); }
   },
 
+  async retry(id: string): Promise<Meeting> {
+    try { return (await api.post(`/meetings/${id}/retry`)).data; } catch (e) { return fail(e); }
+  },
+
   async translate(id: string): Promise<Meeting> {
     try { return (await api.post(`/meetings/${id}/translate`)).data; } catch (e) { return fail(e); }
   },
