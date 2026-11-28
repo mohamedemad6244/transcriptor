@@ -1,3 +1,8 @@
+import uuid
+from datetime import datetime, timezone
+
+import httpx
+
 from app.core.config import settings
 
 
@@ -12,55 +17,89 @@ class _NullGeneration:
         pass
 
 
+class _LangfuseGeneration:
+    """One generation event, sent to Langfuse's ingestion API when the block exits."""
+
+    def __init__(self, service, name: str, model: str, input_data: dict):
+        self._service = service
+        self._name = name
+        self._model = model
+        self._input = input_data
+        self._output = None
+        self._start = None
+
+    def __enter__(self):
+        self._start = datetime.now(timezone.utc)
+        return self
+
+    def update(self, **kwargs):
+        self._output = kwargs.get("output", self._output)
+
+    def __exit__(self, exc_type, exc, tb):
+        self._service.record_generation(
+            name=self._name,
+            model=self._model,
+            input_data=self._input,
+            output=self._output,
+            start=self._start,
+            end=datetime.now(timezone.utc),
+            error=str(exc) if exc else None,
+        )
+        return False
+
+
 class ObservabilityService:
     """Langfuse tracing for every LLM and transcription call.
 
-    No-op until LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set in .env,
-    so the app works exactly the same without Langfuse.
+    Talks to Langfuse's ingestion REST API directly (no SDK, so nothing extra to
+    install). No-op until LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set in
+    .env, so the app works exactly the same without Langfuse.
     """
-
-    def __init__(self):
-        self._client = None
-        self._checked = False
 
     @property
     def configured(self) -> bool:
         return bool(settings.LANGFUSE_PUBLIC_KEY and settings.LANGFUSE_SECRET_KEY)
 
-    def _get_client(self):
-        if self._checked:
-            return self._client
-        self._checked = True
-        if not self.configured:
-            return None
-        try:
-            import os
-            os.environ.setdefault("LANGFUSE_PUBLIC_KEY", settings.LANGFUSE_PUBLIC_KEY)
-            os.environ.setdefault("LANGFUSE_SECRET_KEY", settings.LANGFUSE_SECRET_KEY)
-            os.environ.setdefault("LANGFUSE_HOST", settings.LANGFUSE_HOST)
-            from langfuse import get_client
-            self._client = get_client()
-        except Exception:
-            self._client = None
-        return self._client
-
     def generation(self, name: str, model: str, input_data: dict):
         """Context manager recording one model call; silently no-ops when disabled."""
-        client = self._get_client()
-        if client is None:
+        if not self.configured:
             return _NullGeneration()
+        return _LangfuseGeneration(self, name, model, input_data)
+
+    def record_generation(self, name: str, model: str, input_data: dict,
+                          output, start, end, error: str | None = None):
+        trace_id = uuid.uuid4().hex
+        now = datetime.now(timezone.utc).isoformat()
+        generation = {
+            "id": uuid.uuid4().hex,
+            "traceId": trace_id,
+            "name": name,
+            "model": model,
+            "input": input_data,
+            "output": output,
+            "startTime": start.isoformat(),
+            "endTime": end.isoformat(),
+        }
+        if error:
+            generation["level"] = "ERROR"
+            generation["statusMessage"] = error[:500]
+        batch = [
+            {"id": uuid.uuid4().hex, "type": "trace-create", "timestamp": now,
+             "body": {"id": trace_id, "name": name, "metadata": {"source": "transcriptor"}}},
+            {"id": uuid.uuid4().hex, "type": "generation-create", "timestamp": now, "body": generation},
+        ]
         try:
-            return client.start_as_current_generation(name=name, model=model, input=input_data)
+            httpx.post(
+                f"{settings.LANGFUSE_HOST.rstrip('/')}/api/public/ingestion",
+                auth=(settings.LANGFUSE_PUBLIC_KEY, settings.LANGFUSE_SECRET_KEY),
+                json={"batch": batch},
+                timeout=10,
+            )
         except Exception:
-            return _NullGeneration()
+            pass  # observability must never break the app
 
     def flush(self):
-        client = self._get_client()
-        if client is not None:
-            try:
-                client.flush()
-            except Exception:
-                pass
+        pass  # events are sent immediately
 
 
 observability = ObservabilityService()
