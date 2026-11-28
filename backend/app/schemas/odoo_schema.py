@@ -1,0 +1,69 @@
+from typing import Optional
+
+from pydantic import BaseModel
+
+
+class OdooSettingsResponseSchema(BaseModel):
+    url: str = ""
+    db: str = ""
+    username: str = ""
+    api_key_set: bool = False
+    langfuse_configured: bool = False
+
+
+class OdooSettingsUpdateSchema(BaseModel):
+    url: str = ""
+    db: str = ""
+    username: str = ""
+    api_key: str = ""  # empty keeps the stored key
+
+
+class OdooTestResponseSchema(BaseModel):
+    ok: bool
+    server_version: str = ""
+    uid: Optional[int] = None
+    error: str = ""
+
+
+class OdooProjectSchema(BaseModel):
+    id: int
+    name: str
+
+
+class OdooUserSchema(BaseModel):
+    id: int
+    name: str
+    login: str = ""
+
+
+class AssignItemSchema(BaseModel):
+    task: str
+    description: str = ""
+    odoo_user_id: Optional[int] = None
+    assignee_name: str = ""
+    due: Optional[str] = None  # YYYY-MM-DD
+
+
+class AssignRequestSchema(BaseModel):
+    project_id: int
+    items: list[AssignItemSchema]
+
+
+class DashboardTaskSchema(BaseModel):
+    meeting_id: str
+    meeting_title: str
+    task: str
+    owner: Optional[str] = None
+    due: Optional[str] = None
+    time: Optional[str] = None
+    assigned: bool = False
+    odoo_task_id: Optional[int] = None
+    odoo_task_url: Optional[str] = None
+    assignee_name: Optional[str] = None
+    assigned_by: Optional[str] = None
+    assigned_at: Optional[str] = None
+
+
+class DashboardTasksResponseSchema(BaseModel):
+    count: int
+    data: list[DashboardTaskSchema]

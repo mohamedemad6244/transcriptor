@@ -1,75 +1,124 @@
-# Arabic Meeting Transcriptor
+# Arabic Meeting Transcriptor (v3)
 
-Arabic (Egyptian dialect + English terms) transcription for recorded meetings.
-Upload a file or record from the browser, get the transcript back.
+تفريغ اجتماعات المتطلبات وتخطيط المشاريع بالعربي (لهجة مصرية + مصطلحات إنجليزي) لمدير المشروع.
 
-Stack: FastAPI backend, React (Vite) frontend, OpenAI `gpt-transcribe`.
-Not in this version: speaker labels (pyannote), summary and action items, meeting bot.
+Upload or record a meeting, get a timed transcript (Arabic + English translation), an LLM summary,
+a requirements gap analysis (missing / unclear / conflicting, open questions, decisions, action
+items with owners), Q&A over the transcript, your own notes, and Markdown / text export.
+Sign-in with roles (admin / manager / member), an English tasks dashboard that assigns action
+items straight into Odoo projects, and Langfuse observability for every AI call.
 
-## Push this to GitHub
+Stack: FastAPI + SQLAlchemy (SQLite), React 19 + Vite + Tailwind v4 + react-query, OpenAI,
+Odoo XML-RPC, Langfuse.
 
-Windows PowerShell (run each line on its own, from the project folder):
+## What's new in v3
 
-```powershell
-git init -b main
-git add .
-git commit -m "Arabic transcription v1"
-git remote add origin https://github.com/mohamedemad6244/transcriptor.git
-git push -u origin main
+- **Login & roles.** Users sign in; roles are admin (users + Odoo settings), manager (assigns
+  tasks to Odoo), member (meetings only). First run creates `admin` / `admin123` from `.env` -
+  change it and create real users from the "المستخدمين" page.
+- **English + Arabic transcript.** "ترجم للإنجليزي" on the transcript tab translates the whole
+  meeting in the background; toggle العربية / English / الاتنين.
+- **Odoo task assignment.** Admin saves the Odoo URL/database/user/API key in "الإعدادات".
+  The English "Tasks" dashboard lists every action item from every meeting summary and assigns
+  selected tasks to an Odoo project with an assignee and deadline.
+- **Langfuse observability.** Set `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` in `.env` and
+  every transcription, summary, analysis, translation and Q&A call is traced.
+
+## Structure
+
+```
+backend/app/
+  api/routes/v1/          meeting, auth, odoo routes
+  controllers/            request handling
+  services/               audio, transcription, llm, export, odoo, observability, meeting
+  repositories/           DB access (SQLAlchemy)
+  models/ schemas/ core/ database/ utils/ test/
+frontend/src/
+  components/{layout,ui,meeting,tasks}  hooks/useApi.ts
+  pages/{Meetings,Meeting,Tasks,Settings,Users,Login}  services/api.ts  types/
 ```
 
-macOS / Linux: the same commands work.
+## Setup (Windows PowerShell, run each line on its own)
 
-## Run (Windows PowerShell)
-
-```powershell
-Copy-Item .env.example .env      # then open .env and put your own OPENAI_API_KEY (never commit it)
-
-cd backend
-python -m venv .venv
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --reload     # http://localhost:8000
-```
-
-Open a second PowerShell window:
-
-```powershell
-cd frontend
-npm install
-npm run dev                       # http://localhost:5173
-```
-
-Tests (no API key needed): `cd backend`, activate the venv, then `pytest`.
-
-### ffmpeg on Windows (only for recordings over 24 MB)
+ffmpeg is needed for big files and videos (it strips the video track and splits the audio):
 
 ```powershell
 winget install Gyan.FFmpeg
 ```
 
-Then close and reopen PowerShell so `ffmpeg` is on PATH. Check with `ffmpeg -version`.
+Close and reopen PowerShell, then check `ffmpeg -version`.
 
-### macOS / Linux
+Backend:
 
-```bash
-cp .env.example .env
-cd backend && python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt && uvicorn app.main:app --reload
-# second terminal: cd frontend && npm install && npm run dev
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r app/requirements.txt
+cd ..
+```
+
+Copy `backend/app/.env.example` to `backend/app/.env` and fill it in (OpenAI key is required;
+Odoo and Langfuse are optional - Odoo can also be set later from the Settings page).
+Keep `.env` private: never send keys in chat and never commit it (`.gitignore` blocks it).
+
+```powershell
+cd backend
+uvicorn app.main:app --reload
+```
+
+Backend runs on http://localhost:8000 (docs at /docs).
+
+Frontend, in a second PowerShell window:
+
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 and sign in with `admin` / `admin123`, then change the password and
+create your team's users.
+
+Tests (no API key needed, OpenAI and Odoo are mocked):
+
+```powershell
+cd backend
+pytest app/test
+```
+
+## Update the existing repo (from the repo root)
+
+```powershell
+git status
+git add -A
+git commit -m "v3: login + roles, Odoo task assignment, bilingual transcript, Langfuse"
+git push
 ```
 
 ## How it works
 
-1. `POST /api/meetings` receives the audio (flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, webm).
-2. Saved under `backend/data/<id>/audio.*` with `meta.json`.
-3. If larger than 24 MB (API limit is 25 MB), ffmpeg splits it into 10 minute mono mp3 pieces. Needs ffmpeg installed.
-4. Each piece goes to `/v1/audio/transcriptions` with model `gpt-transcribe`, language hints `ar` + `en`, and an Egyptian-dialect prompt.
-5. Pieces are joined into `transcript.txt`. Also `GET /api/meetings`, `GET /api/meetings/{id}`, `GET /api/meetings/{id}/transcript.txt`.
+1. `POST /meetings` saves the file and returns at once. A background task does the rest.
+2. ffmpeg removes video (`-vn`) and splits the audio into pieces of `CHUNK_SECONDS` (60 by default), mono 16 kHz mp3.
+3. Pieces go to `/v1/audio/transcriptions` (`TRANSCRIBE_MODEL`, default `gpt-transcribe`) in a thread pool. Each piece gives a time-stamped segment.
+4. The UI polls until the status is `done`. Clicking a timestamp seeks the player.
+5. Summary, gap analysis, translation and Q&A call the Responses API (`LLM_MODEL`, default `gpt-6.2-sol`) on the transcript. With Langfuse keys set, every call shows up as a trace in Langfuse.
+6. "Assign to Odoo" creates `project.task` records over Odoo's XML-RPC API with the chosen project, assignee and deadline.
 
-Change the model with `TRANSCRIBE_MODEL` in `.env`.
+## Roles
 
-## Before claiming accuracy
+| | member | manager | admin |
+|---|---|---|---|
+| Meetings (upload, transcript, summary, translate, export) | ✓ | ✓ | ✓ |
+| Tasks dashboard | view | assign | assign |
+| Odoo settings | | | ✓ |
+| Users | | | ✓ |
 
-Test on a short real Egyptian Arabic + English recording and keep the failure cases.
+## Limits
+
+- Time stamps are per piece (about 60 s), so a cut can fall mid-sentence.
+- Without ffmpeg only files up to 24 MB work, and only audio-compatible formats.
+- Summary and analysis come from the transcript. Review before treating anything as a decision or task.
+- The Odoo API key is stored in the local SQLite database; keep the machine and `.env` private.
+- Check accuracy on a real Egyptian meeting before relying on it.

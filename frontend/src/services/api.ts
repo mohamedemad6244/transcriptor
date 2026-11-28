@@ -1,0 +1,187 @@
+import axios from 'axios';
+import {
+  DashboardTask, LoginResponse, Meeting, MeetingListItem, OdooProject, OdooSettings, OdooUser, Role, User,
+} from '../types';
+
+export const API_URL: string = (import.meta as any).env?.VITE_API_URL || 'http://127.0.0.1:8000';
+
+const TOKEN_KEY = 'tr_token';
+
+export const authStore = {
+  get token(): string | null {
+    return localStorage.getItem(TOKEN_KEY);
+  },
+  set(token: string) {
+    localStorage.setItem(TOKEN_KEY, token);
+  },
+  clear() {
+    localStorage.removeItem(TOKEN_KEY);
+  },
+};
+
+const api = axios.create({ baseURL: API_URL });
+
+api.interceptors.request.use((config) => {
+  const token = authStore.token;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401 && !String(error?.config?.url || '').includes('/auth/login')) {
+      authStore.clear();
+      window.dispatchEvent(new Event('tr:logout'));
+    }
+    return Promise.reject(error);
+  },
+);
+
+// Turn the backend error body into a readable message
+function fail(error: any): never {
+  const detail = error?.response?.data?.detail;
+  throw new Error(typeof detail === 'string' ? detail : error?.message || 'حصلت مشكلة');
+}
+
+export const apiService = {
+  // ---------- auth ----------
+  async login(username: string, password: string): Promise<LoginResponse> {
+    try {
+      return (await api.post('/auth/login', { username, password })).data;
+    } catch (e) { return fail(e); }
+  },
+
+  async me(): Promise<User> {
+    return (await api.get('/auth/me')).data;
+  },
+
+  async changePassword(oldPassword: string, newPassword: string): Promise<User> {
+    try {
+      return (await api.put('/auth/me/password', { old_password: oldPassword, new_password: newPassword })).data;
+    } catch (e) { return fail(e); }
+  },
+
+  async getUsers(): Promise<User[]> {
+    return (await api.get('/auth/users')).data.data;
+  },
+
+  async createUser(body: { username: string; display_name: string; password: string; role: Role }): Promise<User> {
+    try {
+      return (await api.post('/auth/users', body)).data;
+    } catch (e) { return fail(e); }
+  },
+
+  async updateUser(id: number, body: Partial<{ display_name: string; role: Role; is_active: boolean; password: string }>): Promise<User> {
+    try {
+      return (await api.put(`/auth/users/${id}`, body)).data;
+    } catch (e) { return fail(e); }
+  },
+
+  async deleteUser(id: number): Promise<void> {
+    try {
+      await api.delete(`/auth/users/${id}`);
+    } catch (e) { return fail(e); }
+  },
+
+  // ---------- meetings ----------
+  async getMeetings(): Promise<MeetingListItem[]> {
+    const { data } = await api.get('/meetings');
+    return data.data;
+  },
+
+  async getMeeting(id: string): Promise<Meeting> {
+    const { data } = await api.get(`/meetings/${id}`);
+    return data;
+  },
+
+  async uploadMeeting(file: File, context: string): Promise<Meeting> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('context', context);
+    try {
+      const { data } = await api.post('/meetings', form);
+      return data;
+    } catch (e) { return fail(e); }
+  },
+
+  async deleteMeeting(id: string): Promise<void> {
+    await api.delete(`/meetings/${id}`);
+  },
+
+  async saveNotes(id: string, notes: string): Promise<Meeting> {
+    const { data } = await api.put(`/meetings/${id}/notes`, { notes });
+    return data;
+  },
+
+  async createSummary(id: string): Promise<Meeting> {
+    try { return (await api.post(`/meetings/${id}/summary`)).data; } catch (e) { return fail(e); }
+  },
+
+  async createAnalysis(id: string): Promise<Meeting> {
+    try { return (await api.post(`/meetings/${id}/analysis`)).data; } catch (e) { return fail(e); }
+  },
+
+  async translate(id: string): Promise<Meeting> {
+    try { return (await api.post(`/meetings/${id}/translate`)).data; } catch (e) { return fail(e); }
+  },
+
+  async ask(id: string, question: string): Promise<{ answer: string }> {
+    try { return (await api.post(`/meetings/${id}/ask`, { question })).data; } catch (e) { return fail(e); }
+  },
+
+  async clearChat(id: string): Promise<Meeting> {
+    return (await api.delete(`/meetings/${id}/chat`)).data;
+  },
+
+  mediaUrl(id: string): string {
+    // <video> cannot send headers, so the token goes in the query
+    return `${API_URL}/meetings/${id}/media?token=${encodeURIComponent(authStore.token || '')}`;
+  },
+
+  async downloadExport(id: string, format: 'md' | 'txt'): Promise<void> {
+    const { data } = await api.get(`/meetings/${id}/export`, { params: { format }, responseType: 'blob' });
+    const url = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `meeting-${id}.${format}`;
+    link.click();
+    URL.revokeObjectURL(url);
+  },
+
+  // ---------- odoo + dashboard ----------
+  async getOdooSettings(): Promise<OdooSettings> {
+    try { return (await api.get('/odoo/settings')).data; } catch (e) { return fail(e); }
+  },
+
+  async saveOdooSettings(body: { url: string; db: string; username: string; api_key: string }): Promise<OdooSettings> {
+    try { return (await api.put('/odoo/settings', body)).data; } catch (e) { return fail(e); }
+  },
+
+  async testOdoo(): Promise<{ ok: boolean; server_version: string; uid: number }> {
+    try { return (await api.post('/odoo/test')).data; } catch (e) { return fail(e); }
+  },
+
+  async getOdooProjects(): Promise<OdooProject[]> {
+    try { return (await api.get('/odoo/projects')).data.data; } catch (e) { return fail(e); }
+  },
+
+  async getOdooUsers(): Promise<OdooUser[]> {
+    try { return (await api.get('/odoo/users')).data.data; } catch (e) { return fail(e); }
+  },
+
+  async getDashboardTasks(): Promise<DashboardTask[]> {
+    try { return (await api.get('/dashboard/tasks')).data.data; } catch (e) { return fail(e); }
+  },
+
+  async assignTasks(meetingId: string, body: {
+    project_id: number;
+    items: { task: string; description?: string; odoo_user_id?: number | null; assignee_name?: string; due?: string | null }[];
+  }): Promise<Meeting> {
+    try { return (await api.post(`/odoo/assign/${meetingId}`, body)).data; } catch (e) { return fail(e); }
+  },
+
+  async unassignTask(meetingId: string, task: string): Promise<Meeting> {
+    try { return (await api.delete(`/odoo/assign/${meetingId}`, { params: { task } })).data; } catch (e) { return fail(e); }
+  },
+};

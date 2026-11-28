@@ -1,0 +1,152 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiService } from '../services/api';
+import { DashboardTask, Meeting, MeetingListItem, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
+
+const isActive = (status?: string) => status === 'uploaded' || status === 'transcribing';
+
+// ---------- auth + users ----------
+
+export function useLogin() {
+  return useMutation({
+    mutationFn: ({ username, password }: { username: string; password: string }) =>
+      apiService.login(username, password),
+  });
+}
+
+export function useUsers(enabled: boolean) {
+  return useQuery<User[]>({ queryKey: ['users'], queryFn: () => apiService.getUsers(), enabled });
+}
+
+export function useCreateUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { username: string; display_name: string; password: string; role: Role }) =>
+      apiService.createUser(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  });
+}
+
+export function useUpdateUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: Partial<{ display_name: string; role: Role; is_active: boolean; password: string }> }) =>
+      apiService.updateUser(id, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  });
+}
+
+export function useDeleteUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => apiService.deleteUser(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  });
+}
+
+// ---------- meetings ----------
+
+export function useMeetings() {
+  return useQuery<MeetingListItem[]>({
+    queryKey: ['meetings'],
+    queryFn: () => apiService.getMeetings(),
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) => (query.state.data?.some((m) => isActive(m.status)) ? 3000 : false),
+  });
+}
+
+export function useMeeting(id: string) {
+  return useQuery<Meeting>({
+    queryKey: ['meeting', id],
+    queryFn: () => apiService.getMeeting(id),
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) =>
+      isActive(query.state.data?.status) || query.state.data?.translate_status === 'translating' ? 2000 : false,
+  });
+}
+
+export function useUploadMeeting() {
+  const queryClient = useQueryClient();
+  return useMutation<Meeting, Error, { file: File; context: string }>({
+    mutationFn: ({ file, context }) => apiService.uploadMeeting(file, context),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meetings'] }),
+  });
+}
+
+export function useDeleteMeeting() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: (id) => apiService.deleteMeeting(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meetings'] }),
+  });
+}
+
+// Mutations that return the full updated meeting write it straight into the cache.
+function useMeetingMutation<V>(mutationFn: (v: V) => Promise<Meeting>) {
+  const queryClient = useQueryClient();
+  return useMutation<Meeting, Error, V>({
+    mutationFn,
+    onSuccess: (meeting) => {
+      queryClient.setQueryData(['meeting', meeting.id], meeting);
+      queryClient.invalidateQueries({ queryKey: ['dashboard-tasks'] });
+    },
+  });
+}
+
+export const useSaveNotes = (id: string) => useMeetingMutation<string>((notes) => apiService.saveNotes(id, notes));
+export const useCreateSummary = (id: string) => useMeetingMutation<void>(() => apiService.createSummary(id));
+export const useCreateAnalysis = (id: string) => useMeetingMutation<void>(() => apiService.createAnalysis(id));
+export const useTranslate = (id: string) => useMeetingMutation<void>(() => apiService.translate(id));
+export const useClearChat = (id: string) => useMeetingMutation<void>(() => apiService.clearChat(id));
+
+export function useAsk(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation<{ answer: string }, Error, string>({
+    mutationFn: (question) => apiService.ask(id, question),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meeting', id] }),
+  });
+}
+
+// ---------- odoo + dashboard ----------
+
+export function useOdooSettings(enabled: boolean) {
+  return useQuery<OdooSettings>({ queryKey: ['odoo-settings'], queryFn: () => apiService.getOdooSettings(), enabled });
+}
+
+export function useSaveOdooSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { url: string; db: string; username: string; api_key: string }) =>
+      apiService.saveOdooSettings(body),
+    onSuccess: (data) => queryClient.setQueryData(['odoo-settings'], data),
+  });
+}
+
+export function useTestOdoo() {
+  return useMutation({ mutationFn: () => apiService.testOdoo() });
+}
+
+export function useOdooProjects(enabled: boolean) {
+  return useQuery<OdooProject[]>({ queryKey: ['odoo-projects'], queryFn: () => apiService.getOdooProjects(), enabled });
+}
+
+export function useOdooUsers(enabled: boolean) {
+  return useQuery<OdooUser[]>({ queryKey: ['odoo-users'], queryFn: () => apiService.getOdooUsers(), enabled });
+}
+
+export function useDashboardTasks(enabled: boolean) {
+  return useQuery<DashboardTask[]>({ queryKey: ['dashboard-tasks'], queryFn: () => apiService.getDashboardTasks(), enabled });
+}
+
+export function useAssignTasks() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ meetingId, body }: {
+      meetingId: string;
+      body: { project_id: number; items: { task: string; description?: string; odoo_user_id?: number | null; assignee_name?: string; due?: string | null }[] };
+    }) => apiService.assignTasks(meetingId, body),
+    onSuccess: (meeting) => {
+      queryClient.setQueryData(['meeting', meeting.id], meeting);
+      queryClient.invalidateQueries({ queryKey: ['dashboard-tasks'] });
+    },
+  });
+}
