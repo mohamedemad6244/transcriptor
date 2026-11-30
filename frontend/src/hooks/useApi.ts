@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService, MeetingPatch, ProjectBody } from '../services/api';
-import { AppSettings, CostSettings, DashboardTask, UserHistory, Glossary, Project, SearchResult, ShareLink, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
+import { AppSettings, CostSettings, DashboardTask, ProjectProgress, UserHistory, Glossary, Project, SearchResult, ShareLink, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
 
 const isActive = (status?: string) => status === 'uploaded' || status === 'transcribing';
 
@@ -220,6 +220,16 @@ export function useAddGlossaryTerm() {
   return useMutation<Glossary, Error, string>({
     mutationFn: (term) => apiService.addGlossaryTerm(term),
     onSuccess: (data) => queryClient.setQueryData(['glossary'], data),
+  });
+}
+
+export function useProjectProgress(enabled: boolean) {
+  return useQuery<Record<string, ProjectProgress>>({
+    queryKey: ['project-progress'],
+    queryFn: () => apiService.getProjectProgress(),
+    enabled,
+    staleTime: 60000,
+    retry: 0,
   });
 }
 

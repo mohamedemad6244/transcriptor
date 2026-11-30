@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ExternalLink, FolderKanban, Link2, ListTodo, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useDeleteProject, useOdooProjects, useOdooSettings, useProjects, useSaveProject } from '../../hooks/useApi';
+import { useDeleteProject, useOdooProjects, useOdooSettings, useProjectProgress, useProjects, useSaveProject } from '../../hooks/useApi';
 import Modal from '../../components/ui/Modal';
 import EmptyState from '../../components/ui/EmptyState';
 import { PROJECT_COLORS, projectDot } from '../../components/ui/ProjectBadge';
 import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
-import { Project, ProjectColor } from '../../types';
+import { Project, ProjectColor, ProjectProgress } from '../../types';
 
 interface ProjectsPageProps {
   onOpen: (id: string) => void;
@@ -104,10 +104,42 @@ function ProjectForm({ project, onClose, addToast, canUseOdoo }: { project: Part
   );
 }
 
+function Bar({ label, done, total, tone }: { label: string; done: number; total: number; tone: string }) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between text-xs">
+        <span className="text-neutral-500">{label}</span>
+        <span className="font-medium tabular-nums">{done}/{total} · {pct}%</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+        <div className={`h-full rounded-full transition-all ${tone}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** Progress from Odoo: the whole linked project, and the tasks sent from this project's meetings. */
+function ProgressBlock({ loading, error, data }: { loading: boolean; error: string; data?: ProjectProgress }) {
+  const { t } = useI18n();
+  if (loading) return <p className="mt-4 flex items-center gap-1.5 text-xs text-neutral-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Loading progress from Odoo...')}</p>;
+  if (error) return <p className="mt-4 text-xs text-neutral-400" title={error}>{t('Progress unavailable (Odoo)')}</p>;
+  if (!data) return null;
+  return (
+    <div className="mt-4 space-y-2.5">
+      <Bar label={t('Odoo project progress')} done={data.done} total={data.total} tone="bg-gradient-to-r from-indigo-500 to-violet-500" />
+      {data.meeting_tasks > 0 && (
+        <Bar label={t('Tasks sent from meetings')} done={data.meeting_tasks_done} total={data.meeting_tasks} tone="bg-emerald-500" />
+      )}
+    </div>
+  );
+}
+
 export default function ProjectsPage({ addToast, canUseOdoo = false }: ProjectsPageProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { data: projects = [], isLoading } = useProjects();
+  const progress = useProjectProgress(canUseOdoo && projects.some((p) => p.odoo_project_id));
   const remove = useDeleteProject();
   const [editing, setEditing] = useState<Partial<Project> | null | undefined>(undefined);
 
@@ -160,6 +192,13 @@ export default function ProjectsPage({ addToast, canUseOdoo = false }: ProjectsP
                 <button onClick={() => onDelete(p)} title={t('Delete')} className="icon-btn !p-1 hover:text-red-600"><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
             </div>
+            {p.odoo_project_id && canUseOdoo ? (
+              <ProgressBlock
+                loading={progress.isLoading}
+                error={progress.error ? (progress.error as Error).message : ''}
+                data={progress.data?.[String(p.id)]}
+              />
+            ) : null}
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-lg bg-neutral-50 py-2 dark:bg-neutral-800/50">
                 <p className="text-lg font-semibold tabular-nums">{p.meetings}</p>

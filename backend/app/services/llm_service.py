@@ -45,6 +45,13 @@ CORRECT_FORMAT = """إنت بتصحح تفريغ صوتي لاجتماع بال�
 رجّع JSON فقط بنفس الترتيب ونفس الأرقام: {"segments": [{"i": 0, "text": "..."}]}"""
 
 
+TASK_DETAILS_FORMAT = """إنت بتكتب تفاصيل مهام هتتبعت لفريق التنفيذ في Odoo، من اجتماع متطلبات.
+لكل مهمة: brief (جملتين أو تلاتة: المطلوب إيه وليه)، requirements (نقط محددة اتقالت أو لازمة للتنفيذ)، acceptance (إزاي نعرف إن المهمة خلصت صح).
+اعتمد على كلام الاجتماع والملاحظات وتحليل المتطلبات بس، ومتألفش تفاصيل مش موجودة. لو حاجة مش واضحة اكتبها كسؤال في requirements.
+اكتب بنفس لغة الاجتماع، وخلّي المصطلحات التقنية بالإنجليزي.
+رجّع JSON فقط: {"tasks": [{"i": 0, "brief": "...", "requirements": ["..."], "acceptance": ["..."]}]}"""
+
+
 class LLMService:
     """Summary, requirements gap analysis, translation and questions through the OpenAI Responses API."""
 
@@ -120,6 +127,17 @@ class LLMService:
         user_input = json.dumps(payload, ensure_ascii=False)
         text = self._call(CORRECT_FORMAT, user_input, json_mode=True, trace_name="correct_terms")
         return parse_json(text).get("segments", [])
+
+    def task_details(self, meeting, tasks: list[str]) -> list[dict]:
+        """[{"i", "brief", "requirements", "acceptance"}] for the given action items."""
+        import json
+        material = self.build_material(meeting)
+        requirements = (meeting.analysis or {}).get("requirements") or []
+        if requirements:
+            material += "\n\nتحليل المتطلبات:\n" + "\n".join(f"- {r.get('id', '')}: {r.get('text', '')}" for r in requirements)
+        user_input = material + "\n\nالمهام:\n" + json.dumps([{"i": i, "task": t} for i, t in enumerate(tasks)], ensure_ascii=False)
+        text = self._call(SYSTEM + "\n" + TASK_DETAILS_FORMAT, user_input, json_mode=True, trace_name="task_details")
+        return parse_json(text).get("tasks", [])
 
     def ask(self, meeting, question: str) -> str:
         history = (meeting.chat or [])[-6:]

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 
 from app.controllers.meeting_controller import MeetingController
 from app.controllers.odoo_controller import OdooController
@@ -80,3 +81,53 @@ def unassign_task(meeting_id: str, task: str, db=Depends(get_db),
 @router.get("/dashboard/tasks", response_model=DashboardTasksResponseSchema)
 def dashboard_tasks(db=Depends(get_db), _user=Depends(get_current_user)):
     return odoo.dashboard_tasks(db, user=_user)
+
+
+class TaskDraftRequest(BaseModel):
+    meeting_id: str
+    tasks: list[str]
+    app_url: str = ""
+    use_ai: bool = True
+
+
+@router.post("/odoo/task-drafts")
+def task_drafts(body: TaskDraftRequest, db=Depends(get_db), user=Depends(require_roles("admin", "manager"))):
+    """Markdown descriptions (brief, requirements, acceptance criteria, source, quote) to review before sending."""
+    from app.services import task_draft_service
+    from app.services.visibility import can_see
+    meeting = meetings.get_meeting_by_id(db, body.meeting_id) if body.meeting_id.isalnum() else None
+    if not meeting or not can_see(user, meeting):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    return {"drafts": task_draft_service.drafts(meeting, body.tasks[:30], body.app_url, body.use_ai)}
+
+
+@router.get("/odoo/project-progress")
+def project_progress(db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
+    """For each MeetScribe project linked to Odoo: the Odoo project's done/total, and how many of
+    the tasks sent from its meetings are done."""
+    from app.models.meeting_model import MeetingModel
+    from app.models.project_model import ProjectModel
+    projects = db.query(ProjectModel).filter(ProjectModel.odoo_project_id.isnot(None)).all()
+    if not projects:
+        return {}
+    try:
+        service = odoo._service(db)
+        overall = service.project_progress([p.odoo_project_id for p in projects])
+        sent: dict[int, list[int]] = {}
+        for p in projects:
+            ids = []
+            for m in db.query(MeetingModel).filter(MeetingModel.project_id == p.id).all():
+                ids += [a.get("odoo_task_id") for a in (m.assignments or []) if a.get("odoo_task_id")]
+            sent[p.id] = ids
+        closed = service.tasks_closed([i for ids in sent.values() for i in ids])
+    except Exception as error:
+        raise odoo_error(error)
+    return {
+        p.id: {
+            **overall.get(p.odoo_project_id, {"total": 0, "done": 0}),
+            "meeting_tasks": len(sent[p.id]),
+            "meeting_tasks_done": sum(1 for i in sent[p.id] if closed.get(i)),
+        }
+        for p in projects
+    }
+

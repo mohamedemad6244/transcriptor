@@ -387,6 +387,21 @@ export const ar: Record<string, string> = {
   '{n} day': 'يوم',
   '{n} days': '{n} أيام',
 
+  // Odoo task details and progress
+  'Tasks and their details': 'المهام وتفاصيلها',
+  'Write details with AI': 'اكتب التفاصيل بالذكاء الاصطناعي',
+  'Writing the brief, requirements and acceptance criteria...': 'بكتب الملخص والمتطلبات ومعايير القبول...',
+  'Preparing the details...': 'بجهّز التفاصيل...',
+  'Could not prepare the task details': 'مقدرتش أجهّز تفاصيل المهام',
+  'Detailed by AI': 'مفصّلة بالذكاء الاصطناعي',
+  'Basic details': 'تفاصيل أساسية',
+  'Edit (Markdown)': 'تعديل (Markdown)',
+  'Preview': 'معاينة',
+  'Loading progress from Odoo...': 'بجيب التقدم من Odoo...',
+  'Progress unavailable (Odoo)': 'التقدم مش متاح (Odoo)',
+  'Odoo project progress': 'تقدم مشروع Odoo',
+  'Tasks sent from meetings': 'المهام المبعوتة من الاجتماعات',
+
   // Login
   'Forgot your password? Ask an admin to reset it from the Users page.': 'نسيت كلمة السر؟ اطلب من الأدمن يعملك واحدة جديدة من صفحة المستخدمين.',
   'Sign in to your workspace': 'سجّل الدخول لمساحة العمل',

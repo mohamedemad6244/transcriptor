@@ -114,3 +114,12 @@
   body { background: white !important; }
   .print-avoid-break { break-inside: avoid; }
 }
+
+/* Preview of an Odoo task description (Markdown rendered to HTML). */
+.odoo-preview h2, .odoo-preview h3, .odoo-preview h4 { font-weight: 600; margin: 0.75rem 0 0.25rem; }
+.odoo-preview h3 { font-size: 0.95rem; }
+.odoo-preview ul { list-style: disc; padding-inline-start: 1.25rem; }
+.odoo-preview ol { list-style: decimal; padding-inline-start: 1.25rem; }
+.odoo-preview li, .odoo-preview p { line-height: 1.8; }
+.odoo-preview blockquote { border-inline-start: 3px solid #c7d2fe; padding-inline-start: 0.75rem; color: #6b7280; margin: 0.25rem 0; }
+.odoo-preview a { color: #4f46e5; text-decoration: underline; }

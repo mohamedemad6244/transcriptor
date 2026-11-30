@@ -67,7 +67,8 @@ class OdooService:
         models = self._models()
         values: dict = {"name": name, "project_id": project_id}
         if description:
-            values["description"] = description
+            from app.utils.markdown_html import to_html
+            values["description"] = to_html(description)  # Odoo stores HTML; drafts are Markdown
         if deadline:
             values["date_deadline"] = deadline  # YYYY-MM-DD
 
@@ -88,3 +89,25 @@ class OdooService:
             task_id = models.execute_kw(self.db, uid, self.api_key, "project.task", "create", [values])
 
         return {"id": task_id, "url": f"{self.url}/web#id={task_id}&model=project.task&view_type=form"}
+
+    def project_progress(self, project_ids: list[int]) -> dict[int, dict]:
+        """{odoo_project_id: {"total", "done"}} using Odoo's own "closed" flag (done or cancelled)."""
+        uid = self._uid()
+        models = self._models()
+        result = {}
+        for pid in project_ids:
+            total = models.execute_kw(self.db, uid, self.api_key, "project.task", "search_count", [[["project_id", "=", pid]]])
+            done = models.execute_kw(self.db, uid, self.api_key, "project.task", "search_count",
+                                     [[["project_id", "=", pid], ["is_closed", "=", True]]])
+            result[pid] = {"total": total, "done": done}
+        return result
+
+    def tasks_closed(self, task_ids: list[int]) -> dict[int, bool]:
+        """{odoo_task_id: is_closed} for tasks MeetScribe created."""
+        if not task_ids:
+            return {}
+        uid = self._uid()
+        rows = self._models().execute_kw(self.db, uid, self.api_key, "project.task", "read",
+                                         [list(set(task_ids))], {"fields": ["is_closed"]})
+        return {row["id"]: bool(row.get("is_closed")) for row in rows}
+

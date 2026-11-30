@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {
-  AppSettings, CostSettings, CreatedUser, UserHistory, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
+  AppSettings, CostSettings, CreatedUser, ProjectProgress, TaskDraft, UserHistory, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
 } from '../types';
 
 export const API_URL: string = (import.meta as any).env?.VITE_API_URL || 'http://127.0.0.1:8000';
@@ -297,6 +297,16 @@ export const apiService = {
 
   async getOdooUsers(): Promise<OdooUser[]> {
     try { return (await api.get('/odoo/users')).data.data; } catch (e) { return fail(e); }
+  },
+
+  async getTaskDrafts(meetingId: string, tasks: string[], useAi = true): Promise<TaskDraft[]> {
+    try {
+      return (await api.post('/odoo/task-drafts', { meeting_id: meetingId, tasks, app_url: window.location.origin, use_ai: useAi })).data.drafts;
+    } catch (e) { return fail(e); }
+  },
+
+  async getProjectProgress(): Promise<Record<string, ProjectProgress>> {
+    try { return (await api.get('/odoo/project-progress')).data; } catch (e) { return fail(e); }
   },
 
   async getDashboardTasks(): Promise<DashboardTask[]> {

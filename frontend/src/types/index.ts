@@ -251,6 +251,19 @@ export interface CostSettings {
   llm_model: string;
 }
 
+export interface TaskDraft {
+  task: string;
+  markdown: string;
+  ai: boolean;
+}
+
+export interface ProjectProgress {
+  total: number;
+  done: number;
+  meeting_tasks: number;
+  meeting_tasks_done: number;
+}
+
 export interface CostSummary {
   audio_minutes: number;
   input_tokens: number;
