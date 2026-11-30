@@ -19,6 +19,7 @@ class UserResponseSchema(BaseModel):
     must_change_password: bool = False
     odoo_user_id: Optional[int] = None
     odoo_user_name: str = ""
+    reset_requested_at: Optional[datetime] = None
 
     @field_validator("odoo_user_name", mode="before")
     @classmethod
@@ -66,6 +67,10 @@ class PasswordChangeSchema(BaseModel):
 
 class UserCreatedSchema(UserResponseSchema):
     temporary_password: str  # shown once so the admin can send it
+
+
+class ResetRequestSchema(BaseModel):
+    username: str
 
 
 class UserListResponseSchema(BaseModel):

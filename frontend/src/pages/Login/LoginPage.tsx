@@ -8,6 +8,48 @@ interface LoginPageProps {
   onLogin: (session: LoginResponse) => void;
 }
 
+function ForgotPassword({ initialUsername }: { initialUsername: string }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
+
+  if (!open) {
+    return (
+      <p className="mt-4 text-center text-xs">
+        <button onClick={() => { setName(initialUsername); setOpen(true); }} className="text-indigo-600 hover:underline dark:text-indigo-400">
+          {t('Forgot your password?')}
+        </button>
+      </p>
+    );
+  }
+  if (state === 'sent') {
+    return (
+      <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-center text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
+        {t('Request sent. An admin will give you a new temporary password.')}
+      </p>
+    );
+  }
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        setState('busy');
+        try { await apiService.requestPasswordReset(name.trim()); } finally { setState('sent'); }
+      }}
+      className="card mt-4 space-y-3 p-4"
+    >
+      <p className="text-xs text-neutral-500">{t('Type your username. Your admin will see the request and send you a new temporary password.')}</p>
+      <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" className="input" placeholder={t('Username')} />
+      <div className="flex gap-2">
+        <button type="submit" disabled={state === 'busy' || !name.trim()} className="btn-primary flex-1">{t('Ask for a new password')}</button>
+        <button type="button" onClick={() => setOpen(false)} className="btn-secondary">{t('Cancel')}</button>
+      </div>
+    </form>
+  );
+}
+
 export default function LoginPage({ onLogin }: LoginPageProps) {
   const { t } = useI18n();
   const [username, setUsername] = useState('');
@@ -71,7 +113,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} {t('Sign in')}
           </button>
         </form>
-        <p className="mt-4 text-center text-xs text-neutral-400">{t('Forgot your password? Ask an admin to reset it from the Users page.')}</p>
+        <ForgotPassword initialUsername={username} />
       </div>
     </div>
   );

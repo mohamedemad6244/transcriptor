@@ -334,6 +334,21 @@ export const ar: Record<string, string> = {
   'The technical name (case matters), not the company name.': 'الاسم التقني (الحروف الكبيرة والصغيرة بتفرق)، مش اسم الشركة.',
   'Save and test connection': 'احفظ واختبر الاتصال',
 
+  // Password reset flow
+  'Forgot your password?': 'نسيت كلمة السر؟',
+  'Type your username. Your admin will see the request and send you a new temporary password.':
+    'اكتب اسم المستخدم. الأدمن هيشوف الطلب ويبعتلك كلمة سر مؤقتة جديدة.',
+  'Ask for a new password': 'اطلب كلمة سر جديدة',
+  'Request sent. An admin will give you a new temporary password.': 'الطلب اتبعت. الأدمن هيبعتلك كلمة سر مؤقتة جديدة.',
+  'Asked for a new password': 'طالب كلمة سر جديدة',
+  'Send a temporary password': 'ابعتله كلمة سر مؤقتة',
+  'Change my password': 'غيّر كلمة السر بتاعتي',
+  'Password for {name}': 'كلمة السر لـ {name}',
+  'Set this password': 'احفظ كلمة السر دي',
+  'Or let the system make a temporary password that they must change at their next sign-in:':
+    'أو خلّي السيستم يعمل كلمة سر مؤقتة، ولازم يغيّرها أول ما يدخل:',
+  'Generate a temporary password': 'اعمل كلمة سر مؤقتة',
+
   // Login
   'Forgot your password? Ask an admin to reset it from the Users page.': 'نسيت كلمة السر؟ اطلب من الأدمن يعملك واحدة جديدة من صفحة المستخدمين.',
   'Sign in to your workspace': 'سجّل الدخول لمساحة العمل',

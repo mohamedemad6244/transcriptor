@@ -209,6 +209,11 @@ export const apiService = {
     try { return (await api.get('/projects')).data; } catch (e) { return fail(e); }
   },
 
+  /** Login page "forgot password": public, always answers ok. */
+  async requestPasswordReset(username: string): Promise<void> {
+    try { await axios.post(`${API_URL}/auth/password-reset-requests`, { username }); } catch (e) { fail(e); }
+  },
+
   async resetPassword(userId: number): Promise<CreatedUser> {
     try { return (await api.post(`/auth/users/${userId}/reset-password`)).data; } catch (e) { return fail(e); }
   },

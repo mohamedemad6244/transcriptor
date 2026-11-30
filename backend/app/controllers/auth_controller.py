@@ -50,12 +50,22 @@ class AuthController:
         return "".join(secrets.choice(alphabet) for _ in range(10))
 
     @staticmethod
+    def request_reset(db, username: str) -> None:
+        """Mark that this user asked for a new password. Silent when the user does not
+        exist, so the login page cannot be used to find out which usernames exist."""
+        from datetime import datetime
+        user = UserRepository.get_by_username(db, (username or "").strip().lower())
+        if user and user.is_active:
+            UserRepository.update(db, user.id, {"reset_requested_at": datetime.utcnow()})
+
+    @staticmethod
     def reset_password(db, user_id: int):
         user = UserRepository.get_by_id(db, user_id)
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستخدم مش موجود")
         temporary = AuthController.temporary_password()
-        user = UserRepository.update(db, user_id, {"password_hash": hash_password(temporary), "must_change_password": True})
+        user = UserRepository.update(db, user_id, {"password_hash": hash_password(temporary), "must_change_password": True,
+                                                   "reset_requested_at": None})
         user.temporary_password = temporary
         return user
 
@@ -79,6 +89,7 @@ class AuthController:
             data["is_active"] = body.is_active
         if body.password:
             data["password_hash"] = hash_password(body.password)
+            data["reset_requested_at"] = None  # the admin answered the request
         if body.clear_odoo_user:
             data["odoo_user_id"], data["odoo_user_name"] = None, ""
         elif body.odoo_user_id:

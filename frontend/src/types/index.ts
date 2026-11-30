@@ -12,6 +12,7 @@ export interface User {
   must_change_password?: boolean;
   odoo_user_id?: number | null;
   odoo_user_name?: string;
+  reset_requested_at?: string | null;
 }
 
 export interface CreatedUser extends User {

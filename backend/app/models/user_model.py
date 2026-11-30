@@ -19,5 +19,7 @@ class UserModel(Base):
     # the same person in Odoo (used as the default assignee for their tasks)
     odoo_user_id = Column(Integer, nullable=True)
     odoo_user_name = Column(String, default="")
+    # set when the user clicks "forgot password" on the login page; cleared by a reset
+    reset_requested_at = Column(DateTime, nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)

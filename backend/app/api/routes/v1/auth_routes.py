@@ -4,7 +4,7 @@ from app.controllers.auth_controller import AuthController
 from app.core.deps import get_current_user, get_db, require_roles
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth_schema import (LoginRequestSchema, LoginResponseSchema,
-                                     PasswordChangeSchema, UserCreateSchema,
+                                     PasswordChangeSchema, ResetRequestSchema, UserCreateSchema,
                                      UserCreatedSchema, UserListResponseSchema, UserResponseSchema,
                                      UserUpdateSchema)
 
@@ -16,6 +16,13 @@ controller = AuthController()
 @router.post("/login", response_model=LoginResponseSchema)
 def login(body: LoginRequestSchema, db=Depends(get_db)):
     return controller.login(db, body.username, body.password)
+
+
+@router.post("/password-reset-requests")
+def request_password_reset(body: ResetRequestSchema, db=Depends(get_db)):
+    """Login page "forgot password": no sign-in needed. Admins see the request on the Users page."""
+    controller.request_reset(db, body.username)
+    return {"ok": True}  # same answer whether or not the user exists
 
 
 @router.get("/me", response_model=UserResponseSchema)

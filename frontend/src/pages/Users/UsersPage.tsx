@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { KeyRound, Loader2, MailPlus, Search, Shield, ShieldCheck, Trash2, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
+import { BellRing, KeyRound, Loader2, MailPlus, Search, Shield, ShieldCheck, Trash2, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import {
   useCreateUser, useDeleteUser, useOdooSettings, useResetPassword, useUpdateUser, useUsers,
 } from '../../hooks/useApi';
 import InviteModal from '../../components/users/InviteModal';
 import OdooUserPicker from '../../components/users/OdooUserPicker';
+import PasswordModal from '../../components/users/PasswordModal';
 import Modal from '../../components/ui/Modal';
 import { CreatedUser, Role, User } from '../../types';
 import { useI18n } from '../../i18n';
@@ -105,6 +106,7 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
 
   const [newOpen, setNewOpen] = useState(false);
   const [invite, setInvite] = useState<{ user: CreatedUser; reset: boolean } | null>(null);
+  const [passwordFor, setPasswordFor] = useState<User | null>(null);
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<Role | ''>('');
 
@@ -136,6 +138,32 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
         </div>
         <button onClick={() => setNewOpen(true)} className="btn-primary"><UserPlus className="h-4 w-4" /> {t('Invite user')}</button>
       </header>
+
+      {all.some((u) => u.reset_requested_at) && (
+        <section className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+            <BellRing className="h-4 w-4" /> {t('Asked for a new password')}
+          </h2>
+          <ul className="space-y-1.5">
+            {all.filter((u) => u.reset_requested_at).map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium">{u.display_name}</span>
+                <span dir="ltr" className="text-xs text-amber-800/70 dark:text-amber-200/70">@{u.username}</span>
+                <span className="text-xs text-amber-800/70 dark:text-amber-200/70">
+                  {new Date(u.reset_requested_at + 'Z').toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}
+                </span>
+                <button
+                  onClick={() => resetPassword.mutate(u.id, { onSuccess: (created) => setInvite({ user: created, reset: true }), onError })}
+                  disabled={resetPassword.isPending}
+                  className="btn-primary ms-auto !py-1 text-xs"
+                >
+                  <KeyRound className="h-3.5 w-3.5" /> {t('Send a temporary password')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
@@ -214,6 +242,8 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                     <td className="px-4 py-3">
                       {!u.is_active ? (
                         <span className="chip bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"><UserX className="h-3 w-3" /> {t('Disabled')}</span>
+                      ) : u.reset_requested_at ? (
+                        <span className="chip bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"><BellRing className="h-3 w-3" /> {t('Asked for a new password')}</span>
                       ) : u.must_change_password ? (
                         <span className="chip bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"><MailPlus className="h-3 w-3" /> {t('Invited, not signed in yet')}</span>
                       ) : (
@@ -221,15 +251,11 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {!isMe && (
-                        <div className="flex justify-end gap-1">
-                          <button
-                            onClick={() => {
-                              if (!confirm(t('Give {name} a new temporary password? The current password stops working.', { name: u.display_name }))) return;
-                              resetPassword.mutate(u.id, { onSuccess: (created) => setInvite({ user: created, reset: true }), onError });
-                            }}
-                            title={t('Reset password')} className="icon-btn"
-                          ><KeyRound className="h-4 w-4" /></button>
+                      <div className="flex justify-end gap-1">
+                        <button onClick={() => setPasswordFor(u)} title={isMe ? t('Change my password') : t('Password')} className="icon-btn">
+                          <KeyRound className="h-4 w-4" />
+                        </button>
+                        {!isMe && (<>
                           <button onClick={() => updateUser.mutate({ id: u.id, body: { is_active: !u.is_active } }, { onError })}
                             title={u.is_active ? t('Disable') : t('Enable')} className="icon-btn">
                             {u.is_active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
@@ -242,8 +268,8 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                             }}
                             title={t('Delete')} className="icon-btn hover:text-red-600 dark:hover:text-red-400"
                           ><Trash2 className="h-4 w-4" /></button>
-                        </div>
-                      )}
+                        </>)}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -261,6 +287,15 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
           onCreated={(created) => { setNewOpen(false); setInvite({ user: created, reset: false }); }} />
       )}
       {invite && <InviteModal user={invite.user} reset={invite.reset} onClose={() => setInvite(null)} />}
+      {passwordFor && (
+        <PasswordModal
+          user={passwordFor}
+          isMe={passwordFor.id === me.id}
+          onClose={() => setPasswordFor(null)}
+          onDone={(message) => addToast('success', message)}
+          onTemporary={(created) => setInvite({ user: created, reset: true })}
+        />
+      )}
     </div>
   );
 }

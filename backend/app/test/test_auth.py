@@ -90,3 +90,16 @@ def test_reset_password_command(client, admin_headers, capsys):
     login = client.post("/auth/login", json={"username": "locked1", "password": temp})
     assert login.status_code == 200 and login.json()["user"]["must_change_password"] is True
     assert main(["nobody-here"]) == 2
+
+
+def test_forgot_password_request_flow(client, admin_headers):
+    from app.test.conftest import create_user
+    _, user_id = create_user(client, admin_headers, "forgetful")
+    # public endpoint, same answer for unknown users
+    assert client.post("/auth/password-reset-requests", json={"username": "Forgetful "}).json() == {"ok": True}
+    assert client.post("/auth/password-reset-requests", json={"username": "no-such-user"}).json() == {"ok": True}
+    users = {u["username"]: u for u in client.get("/auth/users", headers=admin_headers).json()["data"]}
+    assert users["forgetful"]["reset_requested_at"] is not None
+    # the admin resets: request cleared, temporary password issued
+    reset = client.post(f"/auth/users/{user_id}/reset-password", headers=admin_headers).json()
+    assert reset["reset_requested_at"] is None and reset["temporary_password"]
