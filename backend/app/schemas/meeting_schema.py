@@ -84,6 +84,23 @@ class NotesUpdateSchema(BaseModel):
     notes: str
 
 
+class SegmentUpdateSchema(BaseModel):
+    text: str
+
+
+class MeetingUpdateSchema(BaseModel):
+    title: Optional[str] = None
+    context: Optional[str] = None
+
+
+class GlossarySchema(BaseModel):
+    terms: list[str]
+
+
+class GlossaryTermSchema(BaseModel):
+    term: str
+
+
 class AskRequestSchema(BaseModel):
     question: str
 

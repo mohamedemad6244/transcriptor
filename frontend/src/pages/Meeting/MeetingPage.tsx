@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { AlertCircle, Download, Loader2 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  useAsk, useClearChat, useCreateAnalysis, useCreateSummary, useMeeting, useRenameSpeakers, useRetry, useSaveNotes, useTranslate,
+  AlertCircle, ArrowLeft, CalendarDays, ClipboardCheck, Clock, Download, FileText, Loader2, MessageCircleQuestion, NotebookPen, Pencil, Sparkles,
+} from 'lucide-react';
+import {
+  useAddGlossaryTerm, useAsk, useClearChat, useCreateAnalysis, useCreateSummary, useMeeting, useRenameSpeakers, useRetry, useSaveNotes,
+  useTranslate, useUpdateMeeting, useUpdateSegment,
 } from '../../hooks/useApi';
 import { apiService } from '../../services/api';
 import PlayerPanel from '../../components/meeting/PlayerPanel';
@@ -11,6 +14,8 @@ import SummaryPanel from '../../components/meeting/SummaryPanel';
 import RequirementsPanel from '../../components/meeting/RequirementsPanel';
 import NotesPanel from '../../components/meeting/NotesPanel';
 import AskPanel from '../../components/meeting/AskPanel';
+import StatusBadge from '../../components/meeting/StatusBadge';
+import { formatTime } from '../../utils/time';
 import { useI18n } from '../../i18n';
 
 interface MeetingPageProps {
@@ -20,17 +25,22 @@ interface MeetingPageProps {
 
 type Tab = 'transcript' | 'summary' | 'requirements' | 'notes' | 'ask';
 
-const tabs: { key: Tab; label: string }[] = [
-  { key: 'transcript', label: 'Transcript' },
-  { key: 'summary', label: 'Summary' },
-  { key: 'requirements', label: 'Requirements' },
-  { key: 'notes', label: 'My notes' },
-  { key: 'ask', label: 'Ask' },
+const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
+  { key: 'transcript', label: 'Transcript', icon: <FileText className="h-4 w-4" /> },
+  { key: 'summary', label: 'Summary', icon: <Sparkles className="h-4 w-4" /> },
+  { key: 'requirements', label: 'Requirements', icon: <ClipboardCheck className="h-4 w-4" /> },
+  { key: 'notes', label: 'My notes', icon: <NotebookPen className="h-4 w-4" /> },
+  { key: 'ask', label: 'Ask', icon: <MessageCircleQuestion className="h-4 w-4" /> },
 ];
 
 export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { data: meeting, isLoading, isError } = useMeeting(meetingId);
+  const updateMeeting = useUpdateMeeting(meetingId);
+  const updateSegment = useUpdateSegment(meetingId);
+  const addTerm = useAddGlossaryTerm();
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
   const summary = useCreateSummary(meetingId);
   const analysis = useCreateAnalysis(meetingId);
   const saveNotes = useSaveNotes(meetingId);
@@ -83,19 +93,60 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
   const ready = meeting.status === 'transcribed';
   const pct = meeting.progress_total ? Math.round((meeting.progress_done / meeting.progress_total) * 100) : 0;
 
+  const saveTitle = () => {
+    const title = titleDraft.trim();
+    setEditingTitle(false);
+    if (title && title !== meeting.title) {
+      updateMeeting.mutate({ title }, { onError: onError(t('Rename failed')) });
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 dir="auto" className="text-start text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-            {meeting.title}
-          </h1>
+      <Link to="/meetings" className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-indigo-600 dark:text-neutral-400 dark:hover:text-indigo-400">
+        <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" /> {t('All meetings')}
+      </Link>
+
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          {editingTitle ? (
+            <input
+              autoFocus
+              value={titleDraft}
+              dir="auto"
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={saveTitle}
+              onKeyDown={(e) => { if (e.key === 'Enter') saveTitle(); if (e.key === 'Escape') setEditingTitle(false); }}
+              className="input !text-xl !font-semibold"
+            />
+          ) : (
+            <h1 dir="auto" className="group flex items-center gap-2 text-start text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
+              <span className="min-w-0 truncate">{meeting.title}</span>
+              <button
+                onClick={() => { setTitleDraft(meeting.title); setEditingTitle(true); }}
+                title={t('Rename meeting')}
+                className="icon-btn !p-1 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+            </h1>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+            <span className="chip bg-neutral-100 dark:bg-neutral-800">
+              <CalendarDays className="h-3 w-3" />
+              {new Date(meeting.created_at + 'Z').toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}
+            </span>
+            {meeting.duration ? (
+              <span className="chip bg-neutral-100 dark:bg-neutral-800"><Clock className="h-3 w-3" /> {formatTime(meeting.duration)}</span>
+            ) : null}
+            <StatusBadge meeting={meeting} />
+          </div>
           {meeting.context && (
-            <p dir="auto" className="mt-1 text-start text-sm text-neutral-500 dark:text-neutral-400">{meeting.context}</p>
+            <p dir="auto" className="mt-2 text-start text-sm text-neutral-500 dark:text-neutral-400">{meeting.context}</p>
           )}
         </div>
         {ready && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button onClick={() => apiService.downloadExport(meeting.id, 'md').catch(onError(t('Export failed')))} className="btn-secondary !py-1.5 text-xs">
               <Download className="h-3.5 w-3.5" /> {t('Full report (.md)')}
             </button>
@@ -104,9 +155,12 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
             </button>
           </div>
         )}
-      </div>
+      </header>
 
-      <PlayerPanel ref={media} meetingId={meeting.id} hasVideo={meeting.has_video} onTimeUpdate={setCurrentTime} />
+      {/* The player stays visible while you read and click through the transcript. */}
+      <div className="sticky top-14 z-10 -mx-1 bg-neutral-50/90 px-1 py-1 backdrop-blur lg:top-0 dark:bg-neutral-950/90">
+        <PlayerPanel ref={media} meetingId={meeting.id} hasVideo={meeting.has_video} onTimeUpdate={setCurrentTime} />
+      </div>
 
       {meeting.status === 'failed' && (
         <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
@@ -151,12 +205,13 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
               <button
                 key={item.key}
                 onClick={() => setTab(item.key)}
-                className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
                   tab === item.key
                     ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
                     : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
                 }`}
               >
+                {item.icon}
                 {t(item.label)}
               </button>
             ))}
@@ -179,6 +234,16 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
               }
               currentTime={currentTime}
               onSeek={seek}
+              savingSegment={updateSegment.isPending}
+              onEditSegment={(index, text, done) =>
+                updateSegment.mutate({ index, text }, { onSuccess: done, onError: onError(t('Saving the correction failed')) })
+              }
+              onAddTerm={(term) =>
+                addTerm.mutate(term, {
+                  onSuccess: () => addToast('success', t('Added to glossary'), t('"{term}" will be spelled this way in new transcripts.', { term })),
+                  onError: onError(t('Could not add the term')),
+                })
+              }
             />
           )}
 

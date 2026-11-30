@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {
-  DashboardTask, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
+  CostSettings, DashboardTask, Glossary, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
 } from '../types';
 
 export const API_URL: string = (import.meta as any).env?.VITE_API_URL || 'http://127.0.0.1:8000';
@@ -108,6 +108,31 @@ export const apiService = {
       const { data } = await api.post('/meetings', form);
       return data;
     } catch (e) { return fail(e); }
+  },
+
+  async updateMeeting(id: string, body: { title?: string; context?: string }): Promise<Meeting> {
+    try { return (await api.patch(`/meetings/${id}`, body)).data; } catch (e) { return fail(e); }
+  },
+
+  async updateSegment(id: string, index: number, text: string): Promise<Meeting> {
+    try { return (await api.patch(`/meetings/${id}/segments/${index}`, { text })).data; } catch (e) { return fail(e); }
+  },
+
+  // ---------- settings ----------
+  async getGlossary(): Promise<Glossary> {
+    try { return (await api.get('/settings/glossary')).data; } catch (e) { return fail(e); }
+  },
+
+  async saveGlossary(terms: string[]): Promise<Glossary> {
+    try { return (await api.put('/settings/glossary', { terms })).data; } catch (e) { return fail(e); }
+  },
+
+  async addGlossaryTerm(term: string): Promise<Glossary> {
+    try { return (await api.post('/settings/glossary/terms', { term })).data; } catch (e) { return fail(e); }
+  },
+
+  async getCostSettings(): Promise<CostSettings> {
+    try { return (await api.get('/settings/costs')).data; } catch (e) { return fail(e); }
   },
 
   async deleteMeeting(id: string): Promise<void> {

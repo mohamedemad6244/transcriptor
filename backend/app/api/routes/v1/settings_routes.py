@@ -1,0 +1,49 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.core.config import settings
+from app.core.deps import get_current_user, get_db, require_roles
+from app.schemas.meeting_schema import GlossarySchema, GlossaryTermSchema
+from app.services import glossary_service
+from app.services.transcript_cleanup import parse_glossary
+
+router = APIRouter(prefix="/settings", tags=["Settings"])
+
+
+def _glossary_response(db):
+    return {
+        "terms": glossary_service.stored_terms(db),
+        "env_terms": parse_glossary(settings.TRANSCRIBE_GLOSSARY),  # read-only defaults from .env
+    }
+
+
+@router.get("/glossary")
+def get_glossary(db=Depends(get_db), _user=Depends(get_current_user)):
+    return _glossary_response(db)
+
+
+@router.put("/glossary")
+def put_glossary(body: GlossarySchema, db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
+    glossary_service.save_terms(db, body.terms)
+    return _glossary_response(db)
+
+
+@router.post("/glossary/terms")
+def add_glossary_term(body: GlossaryTermSchema, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Anyone correcting a transcript can teach the glossary a new term."""
+    term = body.term.strip()
+    if not term:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Empty term")
+    glossary_service.add_term(db, term)
+    return _glossary_response(db)
+
+
+@router.get("/costs")
+def get_cost_settings(_user=Depends(get_current_user)):
+    """Which prices are set (they live in backend/app/.env)."""
+    return {
+        "transcribe_price_per_minute": settings.TRANSCRIBE_PRICE_PER_MINUTE,
+        "llm_price_input_per_1m": settings.LLM_PRICE_INPUT_PER_1M,
+        "llm_price_output_per_1m": settings.LLM_PRICE_OUTPUT_PER_1M,
+        "transcribe_model": settings.TRANSCRIBE_MODEL,
+        "llm_model": settings.LLM_MODEL,
+    }

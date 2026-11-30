@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../services/api';
-import { DashboardTask, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
+import { CostSettings, DashboardTask, Glossary, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
 
 const isActive = (status?: string) => status === 'uploaded' || status === 'transcribing';
 
@@ -106,6 +106,8 @@ function useMeetingMutation<V>(mutationFn: (v: V) => Promise<Meeting>) {
     onSuccess: (meeting) => {
       queryClient.setQueryData(['meeting', meeting.id], meeting);
       queryClient.invalidateQueries({ queryKey: ['dashboard-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['meetings'] });
+      queryClient.invalidateQueries({ queryKey: ['overview'] });
     },
   });
 }
@@ -116,6 +118,37 @@ export const useCreateAnalysis = (id: string) => useMeetingMutation<void>(() => 
 export const useTranslate = (id: string) => useMeetingMutation<void>(() => apiService.translate(id));
 export const useRetry = (id: string) => useMeetingMutation<void>(() => apiService.retry(id));
 export const useClearChat = (id: string) => useMeetingMutation<void>(() => apiService.clearChat(id));
+export const useUpdateMeeting = (id: string) =>
+  useMeetingMutation<{ title?: string; context?: string }>((body) => apiService.updateMeeting(id, body));
+export const useUpdateSegment = (id: string) =>
+  useMeetingMutation<{ index: number; text: string }>(({ index, text }) => apiService.updateSegment(id, index, text));
+
+// ---------- glossary / settings ----------
+
+export function useGlossary() {
+  return useQuery<Glossary>({ queryKey: ['glossary'], queryFn: () => apiService.getGlossary() });
+}
+
+export function useSaveGlossary() {
+  const queryClient = useQueryClient();
+  return useMutation<Glossary, Error, string[]>({
+    mutationFn: (terms) => apiService.saveGlossary(terms),
+    onSuccess: (data) => queryClient.setQueryData(['glossary'], data),
+  });
+}
+
+export function useAddGlossaryTerm() {
+  const queryClient = useQueryClient();
+  return useMutation<Glossary, Error, string>({
+    mutationFn: (term) => apiService.addGlossaryTerm(term),
+    onSuccess: (data) => queryClient.setQueryData(['glossary'], data),
+  });
+}
+
+export function useCostSettings() {
+  return useQuery<CostSettings>({ queryKey: ['cost-settings'], queryFn: () => apiService.getCostSettings() });
+}
+
 export const useRenameSpeakers = (id: string) =>
   useMeetingMutation<Record<string, string>>((renames) => apiService.renameSpeakers(id, renames));
 

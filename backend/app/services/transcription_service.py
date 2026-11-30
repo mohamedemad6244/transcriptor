@@ -5,7 +5,8 @@ import httpx
 
 from app.core.config import settings
 from app.services.observability_service import observability
-from app.services.transcript_cleanup import build_prompt, parse_glossary
+from app.services.glossary_service import all_terms
+from app.services.transcript_cleanup import build_prompt
 
 API_URL = "https://api.openai.com/v1/audio/transcriptions"
 
@@ -23,7 +24,7 @@ class TranscriptionService:
         if not key or key.startswith("put-your"):
             raise RuntimeError("OPENAI_API_KEY مش موجود في ملف backend/app/.env")
 
-        prompt = build_prompt(context, parse_glossary(settings.TRANSCRIBE_GLOSSARY))
+        prompt = build_prompt(context, all_terms())
         data = {
             "model": settings.TRANSCRIBE_MODEL,
             "prompt": prompt,

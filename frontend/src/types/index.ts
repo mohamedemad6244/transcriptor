@@ -141,6 +141,19 @@ export interface DashboardTask {
   deadline?: string | null;
 }
 
+export interface Glossary {
+  terms: string[];
+  env_terms: string[];
+}
+
+export interface CostSettings {
+  transcribe_price_per_minute: number;
+  llm_price_input_per_1m: number;
+  llm_price_output_per_1m: number;
+  transcribe_model: string;
+  llm_model: string;
+}
+
 export interface CostSummary {
   audio_minutes: number;
   input_tokens: number;

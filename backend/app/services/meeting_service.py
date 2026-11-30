@@ -6,7 +6,8 @@ from app.core.config import settings
 from app.repositories.meeting_repository import MeetingRepository
 from app.services.audio_service import AudioService
 from app.services.llm_service import LLMService
-from app.services.transcript_cleanup import clean_text, parse_glossary
+from app.services.glossary_service import all_terms
+from app.services.transcript_cleanup import clean_text
 from app.services.transcription_service import TranscriptionService
 from app.services.usage_service import record_transcription
 from app.utils.logger import logger
@@ -114,7 +115,7 @@ class MeetingService:
         return segments
 
     def _correct_terms(self, segments: list[dict]) -> None:
-        glossary = parse_glossary(settings.TRANSCRIBE_GLOSSARY)
+        glossary = all_terms()
         for batch in self._batches(segments, settings.TRANSLATE_CHUNK_CHARS):
             items = [{"i": i, "text": segments[i]["text"]} for i in batch]
             for item in self.llm_service.correct_terms(items, glossary):

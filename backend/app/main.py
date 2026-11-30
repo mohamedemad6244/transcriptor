@@ -36,7 +36,8 @@ app.add_middleware(
 )
 
 
-from app.api.routes.v1 import auth_routes, dashboard_routes, meeting_routes, odoo_routes
+from app.api.routes.v1 import (auth_routes, dashboard_routes, meeting_routes, odoo_routes,
+                               settings_routes)
 
 
 # =========================
@@ -47,6 +48,7 @@ app.include_router(auth_routes.router)
 app.include_router(meeting_routes.router)
 app.include_router(odoo_routes.router)
 app.include_router(dashboard_routes.router)
+app.include_router(settings_routes.router)
 
 
 @app.get("/")

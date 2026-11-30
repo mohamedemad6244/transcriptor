@@ -12,7 +12,8 @@ from app.schemas.meeting_schema import (AskRequestSchema, AskResponseSchema,
                                         MeetingDeleteResponseSchema,
                                         MeetingListResponseSchema,
                                         MeetingResponseSchema,
-                                        NotesUpdateSchema)
+                                        MeetingUpdateSchema, NotesUpdateSchema,
+                                        SegmentUpdateSchema)
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
@@ -87,6 +88,39 @@ def get_media(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_use
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media file not found")
     media_type = mimetypes.guess_type(meeting.media_path)[0] or "application/octet-stream"
     return FileResponse(meeting.media_path, media_type=media_type)
+
+
+@router.patch("/{meeting_id}", response_model=MeetingResponseSchema)
+def update_meeting(meeting_id: str, body: MeetingUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Rename a meeting or change its topic."""
+    get_meeting_or_404(db, meeting_id)
+    changes = {}
+    if body.title is not None:
+        title = body.title.strip()
+        if not title:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The title cannot be empty")
+        changes["title"] = title[:200]
+    if body.context is not None:
+        changes["context"] = body.context.strip()[:500]
+    return MeetingRepository.update_meeting(db, meeting_id, changes) if changes else get_meeting_or_404(db, meeting_id)
+
+
+@router.patch("/{meeting_id}/segments/{index}", response_model=MeetingResponseSchema)
+def update_segment(meeting_id: str, index: int, body: SegmentUpdateSchema, db=Depends(get_db),
+                   _user=Depends(get_current_user)):
+    """Correct one transcript line by hand. The model's version stays in "raw"."""
+    from app.services.transcript_edit_service import edit_segment
+    meeting = get_meeting_or_404(db, meeting_id)
+    try:
+        segments, segments_en = edit_segment(meeting.segments or [], meeting.segments_en, index, body.text)
+    except IndexError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such line")
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error))
+    changes = {"segments": segments}
+    if segments_en is not None:
+        changes["segments_en"] = segments_en
+    return MeetingRepository.update_meeting(db, meeting_id, changes)
 
 
 # =========================
