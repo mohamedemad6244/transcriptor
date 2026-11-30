@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { useAssignTasks, useOdooProjects, useOdooUsers } from '../../hooks/useApi';
 import { DashboardTask } from '../../types';
+import { useI18n } from '../../i18n';
 
 interface AssignModalProps {
   tasks: DashboardTask[];
@@ -11,6 +12,7 @@ interface AssignModalProps {
 }
 
 export default function AssignModal({ tasks, onClose, onDone, onError }: AssignModalProps) {
+  const { t: tr } = useI18n();
   const projects = useOdooProjects(true);
   const users = useOdooUsers(true);
   const assign = useAssignTasks();
@@ -49,7 +51,7 @@ export default function AssignModal({ tasks, onClose, onDone, onError }: AssignM
       }
       onDone(chosen.length);
     } catch (e: any) {
-      onError(e?.message || 'Assignment failed');
+      onError(e?.message || tr('Assignment failed'));
     }
   };
 
@@ -57,7 +59,7 @@ export default function AssignModal({ tasks, onClose, onDone, onError }: AssignM
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-neutral-900/50 p-4 dark:bg-black/60" onClick={onClose}>
       <div className="card w-full max-w-lg !rounded-2xl p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Assign to Odoo</h2>
+          <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">{tr('Assign to Odoo')}</h2>
           <button onClick={onClose} className="icon-btn"><X className="h-5 w-5" /></button>
         </div>
 
@@ -75,32 +77,32 @@ export default function AssignModal({ tasks, onClose, onDone, onError }: AssignM
           ))}
         </div>
 
-        <label className="label">Project</label>
+        <label className="label">{tr('Project')}</label>
         <select
           value={projectId}
           onChange={(e) => setProjectId(e.target.value === '' ? '' : Number(e.target.value))}
           className="input mb-3"
         >
-          <option value="">{projects.isLoading ? 'Loading projects...' : 'Choose a project'}</option>
+          <option value="">{projects.isLoading ? tr('Loading projects...') : tr('Choose a project')}</option>
           {(projects.data || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
 
-        <label className="label">Assignee</label>
+        <label className="label">{tr('Assignee')}</label>
         <select
           value={userId}
           onChange={(e) => setUserId(e.target.value === '' ? '' : Number(e.target.value))}
           className="input mb-3"
         >
-          <option value="">{users.isLoading ? 'Loading people...' : 'Unassigned'}</option>
+          <option value="">{users.isLoading ? tr('Loading people...') : tr('Unassigned')}</option>
           {(users.data || []).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.login})</option>)}
         </select>
 
-        <label className="label">Deadline</label>
+        <label className="label">{tr('Deadline')}</label>
         <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="input mb-5" />
 
         <button onClick={submit} disabled={assign.isPending || !projectId || chosen.length === 0} className="btn-primary w-full">
           {assign.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          Assign {chosen.length} task{chosen.length === 1 ? '' : 's'}
+          {tr(chosen.length === 1 ? 'Assign {n} task' : 'Assign {n} tasks', { n: chosen.length })}
         </button>
       </div>
     </div>

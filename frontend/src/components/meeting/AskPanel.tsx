@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Send, Trash2 } from 'lucide-react';
 import { ChatMessage } from '../../types';
 import TimeLinks from '../ui/TimeLinks';
+import { useI18n } from '../../i18n';
 
 interface AskPanelProps {
   chat: ChatMessage[];
@@ -20,6 +21,7 @@ const suggestions = [
 ];
 
 export default function AskPanel({ chat, asking, onAsk, onClear, onSeek }: AskPanelProps) {
+  const { t } = useI18n();
   const [question, setQuestion] = useState('');
   const bottom = useRef<HTMLDivElement | null>(null);
 
@@ -37,11 +39,11 @@ export default function AskPanel({ chat, asking, onAsk, onClear, onSeek }: AskPa
         {suggestions.map((s) => (
           <button
             key={s}
-            onClick={() => send(s)}
+            onClick={() => send(t(s))}
             disabled={asking}
             className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
           >
-            {s}
+            {t(s)}
           </button>
         ))}
       </div>
@@ -49,7 +51,7 @@ export default function AskPanel({ chat, asking, onAsk, onClear, onSeek }: AskPa
       <div className="card max-h-[50vh] min-h-40 space-y-3 overflow-y-auto p-4">
         {chat.length === 0 && (
           <p className="text-sm text-neutral-400 dark:text-neutral-500">
-            Ask anything about the meeting. Answers come only from the transcript and your notes.
+            {t('Ask anything about the meeting. Answers come only from the transcript and your notes.')}
           </p>
         )}
         {chat.map((m, i) => (
@@ -66,7 +68,7 @@ export default function AskPanel({ chat, asking, onAsk, onClear, onSeek }: AskPa
             </div>
           </div>
         ))}
-        {asking && <p className="text-sm text-neutral-400 dark:text-neutral-500">Thinking...</p>}
+        {asking && <p className="text-sm text-neutral-400 dark:text-neutral-500">{t('Thinking...')}</p>}
         <div ref={bottom} />
       </div>
 
@@ -74,15 +76,15 @@ export default function AskPanel({ chat, asking, onAsk, onClear, onSeek }: AskPa
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask about requirements, tasks, decisions..."
+          placeholder={t('Ask about requirements, tasks, decisions...')}
           dir="auto"
           className="input flex-1"
         />
         <button type="submit" disabled={asking || !question.trim()} className="btn-primary">
-          <Send className="h-4 w-4" /> Ask
+          <Send className="h-4 w-4" /> {t('Ask')}
         </button>
         {chat.length > 0 && (
-          <button type="button" onClick={onClear} title="Clear conversation" className="btn-secondary !px-3">
+          <button type="button" onClick={onClear} title={t('Clear conversation')} className="btn-secondary !px-3">
             <Trash2 className="h-4 w-4" />
           </button>
         )}

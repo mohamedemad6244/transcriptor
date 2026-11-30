@@ -108,12 +108,12 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
                 key={meeting.id}
                 className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition-colors hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
               >
-                <button onClick={() => onOpen(meeting.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                <button onClick={() => onOpen(meeting.id)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
                     {meeting.has_video ? <FileVideo className="h-4.5 w-4.5" /> : <FileAudio className="h-4.5 w-4.5" />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p dir="auto" className="truncate text-left text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                    <p dir="auto" className="truncate text-start text-sm font-medium text-neutral-900 dark:text-neutral-100">
                       {meeting.title}
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">

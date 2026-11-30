@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { formatTime } from '../../utils/time';
+import { useI18n } from '../../i18n';
 
 interface NotesPanelProps {
   savedNotes: string;
@@ -10,6 +11,7 @@ interface NotesPanelProps {
 }
 
 export default function NotesPanel({ savedNotes, currentTime, onSave, saving }: NotesPanelProps) {
+  const { t } = useI18n();
   const [text, setText] = useState(savedNotes);
   const [dirty, setDirty] = useState(false);
   const area = useRef<HTMLTextAreaElement | null>(null);
@@ -34,10 +36,10 @@ export default function NotesPanel({ savedNotes, currentTime, onSave, saving }: 
     <div>
       <div className="mb-2 flex items-center justify-between">
         <button onClick={insertTime} className="btn-secondary !py-1.5 text-xs">
-          <Clock className="h-3.5 w-3.5" /> Insert current time ({formatTime(currentTime)})
+          <Clock className="h-3.5 w-3.5" /> {t('Insert current time ({time})', { time: formatTime(currentTime) })}
         </button>
         <span className="text-xs text-neutral-400 dark:text-neutral-500">
-          {dirty ? 'Saving...' : saving ? 'Saving...' : 'Saved'}
+          {dirty || saving ? t('Saving...') : t('Saved')}
         </span>
       </div>
       <textarea
@@ -45,12 +47,12 @@ export default function NotesPanel({ savedNotes, currentTime, onSave, saving }: 
         value={text}
         onChange={(e) => { setText(e.target.value); setDirty(true); }}
         rows={16}
-        placeholder="Write your notes here: decisions, concerns, things to follow up on..."
+        placeholder={t('Write your notes here: decisions, concerns, things to follow up on...')}
         dir="auto"
         className="input !rounded-xl !p-4 leading-7"
       />
       <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
-        Notes save automatically and are included in the summary, requirements analysis, and answers.
+        {t('Notes save automatically and are included in the summary, requirements analysis, and answers.')}
       </p>
     </div>
   );

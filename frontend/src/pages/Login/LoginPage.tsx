@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { AudioLines, Loader2, LogIn } from 'lucide-react';
 import { authStore, apiService } from '../../services/api';
 import { LoginResponse } from '../../types';
+import { useI18n } from '../../i18n';
 
 interface LoginPageProps {
   onLogin: (session: LoginResponse) => void;
 }
 
 export default function LoginPage({ onLogin }: LoginPageProps) {
+  const { t } = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -23,7 +25,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
       authStore.set(session.token);
       onLogin(session);
     } catch (err: any) {
-      setError(err?.message || 'Something went wrong');
+      setError(err?.message || t('Something went wrong'));
     } finally {
       setBusy(false);
     }
@@ -36,12 +38,12 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/25">
             <AudioLines className="h-6 w-6" />
           </span>
-          <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">Transcriptor</h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Sign in to your workspace</p>
+          <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">MeetScribe</h1>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t('Sign in to your workspace')}</p>
         </div>
 
         <form onSubmit={submit} className="card p-6">
-          <label className="label">Username</label>
+          <label className="label">{t('Username')}</label>
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -50,7 +52,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             className="input mb-4"
           />
 
-          <label className="label">Password</label>
+          <label className="label">{t('Password')}</label>
           <input
             type="password"
             value={password}
@@ -66,7 +68,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           )}
 
           <button type="submit" disabled={busy || !username.trim() || !password} className="btn-primary w-full">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} Sign in
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} {t('Sign in')}
           </button>
         </form>
       </div>

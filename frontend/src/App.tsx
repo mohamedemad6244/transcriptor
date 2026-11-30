@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
-import AppShell, { View } from './components/layout/AppShell';
+import AppShell from './components/layout/AppShell';
+import OverviewPage from './pages/Overview/OverviewPage';
 import MeetingsPage from './pages/Meetings/MeetingsPage';
 import MeetingPage from './pages/Meeting/MeetingPage';
+import ProjectsPage from './pages/Projects/ProjectsPage';
+import SearchPage from './pages/Search/SearchPage';
+import SharePage from './pages/Share/SharePage';
 import TasksPage from './pages/Tasks/TasksPage';
 import SettingsPage from './pages/Settings/SettingsPage';
 import UsersPage from './pages/Users/UsersPage';
 import LoginPage from './pages/Login/LoginPage';
 import ToastContainer, { ToastMessage } from './components/ui/Toast';
 import { authStore, apiService } from './services/api';
+import { I18nProvider } from './i18n';
 import { User } from './types';
 
-// Create TanStack Query Client
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -22,11 +27,38 @@ const queryClient = new QueryClient({
   },
 });
 
-export default function App() {
+export type AddToast = (type: 'success' | 'error' | 'info', title: string, description?: string) => void;
+
+function MeetingRoute({ addToast }: { addToast: AddToast }) {
+  const { id = '' } = useParams();
+  return <MeetingPage key={id} meetingId={id} addToast={addToast} />;
+}
+
+function AuthedApp({ user, onLogout, addToast }: { user: User; onLogout: () => void; addToast: AddToast }) {
+  const navigate = useNavigate();
+  const openMeeting = (id: string) => navigate(`/meetings/${id}`);
+  const isAdmin = user.role === 'admin';
+
+  return (
+    <AppShell user={user} onLogout={onLogout}>
+      <Routes>
+        <Route path="/" element={<OverviewPage user={user} onOpen={openMeeting} addToast={addToast} />} />
+        <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} />} />
+        <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} />} />
+        <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/tasks" element={<TasksPage user={user} addToast={addToast} />} />
+        <Route path="/users" element={isAdmin ? <UsersPage me={user} addToast={addToast} /> : <Navigate to="/" replace />} />
+        <Route path="/settings" element={isAdmin ? <SettingsPage addToast={addToast} /> : <Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AppShell>
+  );
+}
+
+function Root() {
   const [user, setUser] = useState<User | null>(null);
   const [booting, setBooting] = useState(true);
-  const [view, setView] = useState<View>('meetings');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   useEffect(() => {
@@ -46,14 +78,11 @@ export default function App() {
     return () => window.removeEventListener('tr:logout', onLogout);
   }, []);
 
-  const addToast = (type: 'success' | 'error' | 'info', title: string, description?: string) => {
+  const addToast: AddToast = (type, title, description) => {
     const id = `toast-${Date.now()}-${Math.random()}`;
     setToasts((prev) => [...prev, { id, type, title, description }]);
   };
-
-  const removeToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  const removeToast = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
 
   if (booting) {
     return (
@@ -63,44 +92,35 @@ export default function App() {
     );
   }
 
-  if (!user) {
-    return (
-      <>
-        <LoginPage onLogin={(session) => setUser(session.user)} />
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-      </>
-    );
-  }
-
-  const navigate = (next: View) => {
-    setSelectedId(null);
-    setView(next);
-  };
-
   return (
-    <QueryClientProvider client={queryClient}>
-      <AppShell
-        user={user}
-        view={view}
-        onNavigate={navigate}
-        onBack={selectedId ? () => setSelectedId(null) : undefined}
-        onLogout={() => { authStore.clear(); setUser(null); }}
-      >
-        {selectedId ? (
-          <MeetingPage meetingId={selectedId} addToast={addToast} />
-        ) : view === 'meetings' ? (
-          <MeetingsPage onOpen={setSelectedId} addToast={addToast} />
-        ) : view === 'tasks' ? (
-          <TasksPage user={user} addToast={addToast} />
-        ) : view === 'users' && user.role === 'admin' ? (
-          <UsersPage me={user} addToast={addToast} />
-        ) : view === 'settings' && user.role === 'admin' ? (
-          <SettingsPage addToast={addToast} />
-        ) : (
-          <MeetingsPage onOpen={setSelectedId} addToast={addToast} />
-        )}
-      </AppShell>
+    <>
+      <Routes>
+        {/* Public, read-only shared meeting: works without signing in. */}
+        <Route path="/share/:token" element={<SharePage />} />
+        <Route
+          path="*"
+          element={
+            user ? (
+              <AuthedApp user={user} addToast={addToast} onLogout={() => { authStore.clear(); setUser(null); }} />
+            ) : (
+              <LoginPage onLogin={(session) => setUser(session.user)} />
+            )
+          }
+        />
+      </Routes>
       <ToastContainer toasts={toasts} removeToast={removeToast} />
-    </QueryClientProvider>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <Root />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </I18nProvider>
   );
 }

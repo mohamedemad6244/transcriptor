@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Languages, Loader2, Pencil, Search, Users } from 'lucide-react';
 import { Segment } from '../../types';
 import { formatTime } from '../../utils/time';
+import { useI18n } from '../../i18n';
 
 interface TranscriptPanelProps {
   segments: Segment[];
@@ -62,6 +63,7 @@ export default function TranscriptPanel({
   segments, segmentsEn, translateStatus, translateError, translating, onTranslate,
   renaming, onRenameSpeakers, currentTime, onSeek,
 }: TranscriptPanelProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [follow, setFollow] = useState(true);
   const [lang, setLang] = useState<LangMode>('original');
@@ -108,15 +110,15 @@ export default function TranscriptPanel({
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-neutral-400" />
+          <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-neutral-400" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search the transcript"
-            className="input !pl-9"
+            placeholder={t('Search the transcript')}
+            className="input !ps-9"
           />
         </div>
-        {query && <span className="text-xs text-neutral-500 dark:text-neutral-400">{matches} result{matches === 1 ? '' : 's'}</span>}
+        {query && <span className="text-xs text-neutral-500 dark:text-neutral-400">{t(matches === 1 ? '{n} result' : '{n} results', { n: matches })}</span>}
 
         {hasEnglish ? (
           <div className="flex overflow-hidden rounded-lg border border-neutral-300 text-xs dark:border-neutral-700">
@@ -130,7 +132,7 @@ export default function TranscriptPanel({
                     : 'bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                 }`}
               >
-                {langLabels[mode]}
+                {t(langLabels[mode])}
               </button>
             ))}
           </div>
@@ -141,9 +143,9 @@ export default function TranscriptPanel({
             className="btn border border-indigo-300 bg-indigo-50 !py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
           >
             {translating || translateStatus === 'translating' ? (
-              <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Translating...</>
+              <><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Translating...')}</>
             ) : (
-              <><Languages className="h-3.5 w-3.5" /> Translate to English</>
+              <><Languages className="h-3.5 w-3.5" /> {t('Translate to English')}</>
             )}
           </button>
         )}
@@ -151,14 +153,14 @@ export default function TranscriptPanel({
 
       {translateStatus === 'failed' && (
         <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-          Translation failed: {translateError}
+          {t('Translation failed:')} {translateError}
         </p>
       )}
 
       {speakers.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1 text-neutral-400">
-            <Users className="h-3.5 w-3.5" /> Speakers:
+            <Users className="h-3.5 w-3.5" /> {t('Speakers:')}
           </span>
           {speakers.map((speaker) =>
             editingSpeaker === speaker ? (
@@ -173,7 +175,7 @@ export default function TranscriptPanel({
                   }}
                   onBlur={commitRename}
                   className="w-32 rounded-lg border border-indigo-400 px-2 py-1 text-xs outline-none dark:bg-neutral-900"
-                  placeholder="Speaker name"
+                  placeholder={t('Speaker name')}
                 />
               </span>
             ) : (
@@ -181,7 +183,7 @@ export default function TranscriptPanel({
                 key={speaker}
                 onClick={() => { setEditingSpeaker(speaker); setDraftName(speaker); }}
                 disabled={renaming}
-                title="Rename speaker"
+                title={t('Rename speaker')}
                 className="chip bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"
               >
                 {speaker} <Pencil className="h-3 w-3 opacity-50" />
@@ -246,8 +248,9 @@ export default function TranscriptPanel({
         })}
       </div>
       <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
-        Click any line to jump the player to that moment. Click a speaker name above to rename them everywhere,
-        including the summary and tasks.
+        {speakers.length > 0
+          ? t('Click any line to jump the player to that moment. Click a speaker name above to rename them everywhere, including the summary and tasks.')
+          : t('Click any line to jump the player to that moment.')}
       </p>
     </div>
   );

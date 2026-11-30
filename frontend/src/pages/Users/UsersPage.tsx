@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Loader2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import { useCreateUser, useDeleteUser, useUpdateUser, useUsers } from '../../hooks/useApi';
 import { Role, User } from '../../types';
+import { useI18n } from '../../i18n';
 
 interface UsersPageProps {
   me: User;
@@ -15,6 +16,7 @@ const roleLabel: Record<Role, string> = {
 };
 
 export default function UsersPage({ me, addToast }: UsersPageProps) {
+  const { t } = useI18n();
   const users = useUsers(true);
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
@@ -30,9 +32,9 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
     createUser.mutate({ username: username.trim(), display_name: displayName.trim(), password, role }, {
       onSuccess: () => {
         setUsername(''); setDisplayName(''); setPassword(''); setRole('member');
-        addToast('success', 'User added');
+        addToast('success', t('User added'));
       },
-      onError: (err) => addToast('error', 'Could not add user', (err as Error).message),
+      onError: (err) => addToast('error', t('Could not add user'), (err as Error).message),
     });
   };
 
@@ -44,30 +46,29 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
     <div className="max-w-2xl">
       <header className="mb-6">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-          <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> Users
+          <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> {t('Users')}
         </h1>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          Members view and transcribe meetings. Managers can also assign tasks to Odoo. Admins also manage users and
-          settings.
+          {t('Members view and transcribe meetings. Managers can also assign tasks to Odoo. Admins also manage users and settings.')}
         </p>
       </header>
 
       <form onSubmit={onCreate} className="card mb-6 p-5">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">
-          <UserPlus className="h-4 w-4" /> New user
+          <UserPlus className="h-4 w-4" /> {t('New user')}
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <input dir="ltr" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" className={inputCls} />
-          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Display name (optional)" className={inputCls} />
-          <input dir="ltr" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (min 6 characters)" className={inputCls} />
+          <input dir="ltr" value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t('Username')} className={inputCls} />
+          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name (optional)')} className={inputCls} />
+          <input dir="ltr" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('Password (min 6 characters)')} className={inputCls} />
           <select value={role} onChange={(e) => setRole(e.target.value as Role)} className="input">
-            <option value="member">Member</option>
-            <option value="manager">Manager</option>
-            <option value="admin">Admin</option>
+            <option value="member">{t('Member')}</option>
+            <option value="manager">{t('Manager')}</option>
+            <option value="admin">{t('Admin')}</option>
           </select>
         </div>
         <button type="submit" disabled={createUser.isPending || username.trim().length < 3 || password.length < 6} className="btn-primary mt-3">
-          {createUser.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Add user
+          {createUser.isPending && <Loader2 className="h-4 w-4 animate-spin" />} {t('Add user')}
         </button>
       </form>
 
@@ -82,9 +83,9 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                 {u.display_name} <span dir="ltr" className="text-xs text-neutral-400">@{u.username}</span>
               </p>
               <p className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                <ShieldCheck className="h-3.5 w-3.5" /> {roleLabel[u.role]}
+                <ShieldCheck className="h-3.5 w-3.5" /> {t(roleLabel[u.role] || u.role)}
                 {!u.is_active && (
-                  <span className="rounded bg-red-100 px-1.5 text-red-700 dark:bg-red-500/15 dark:text-red-300">Disabled</span>
+                  <span className="rounded bg-red-100 px-1.5 text-red-700 dark:bg-red-500/15 dark:text-red-300">{t('Disabled')}</span>
                 )}
               </p>
             </div>
@@ -93,26 +94,26 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                 <select
                   value={u.role}
                   onChange={(e) => updateUser.mutate({ id: u.id, body: { role: e.target.value as Role } }, {
-                    onError: (err) => addToast('error', 'Update failed', (err as Error).message),
+                    onError: (err) => addToast('error', t('Update failed'), (err as Error).message),
                   })}
                   className={selectCls}
                 >
-                  <option value="member">Member</option>
-                  <option value="manager">Manager</option>
-                  <option value="admin">Admin</option>
+                  <option value="member">{t('Member')}</option>
+                  <option value="manager">{t('Manager')}</option>
+                  <option value="admin">{t('Admin')}</option>
                 </select>
                 <button
                   onClick={() => updateUser.mutate({ id: u.id, body: { is_active: !u.is_active } }, {
-                    onError: (err) => addToast('error', 'Update failed', (err as Error).message),
+                    onError: (err) => addToast('error', t('Update failed'), (err as Error).message),
                   })}
                   className="btn-secondary !px-2.5 !py-1.5 text-xs"
                 >
-                  {u.is_active ? 'Disable' : 'Enable'}
+                  {u.is_active ? t('Disable') : t('Enable')}
                 </button>
                 <button
                   onClick={() => {
-                    if (confirm(`Delete ${u.display_name} permanently?`)) {
-                      deleteUser.mutate(u.id, { onError: (err) => addToast('error', 'Delete failed', (err as Error).message) });
+                    if (confirm(t('Delete {name} permanently?', { name: u.display_name }))) {
+                      deleteUser.mutate(u.id, { onError: (err) => addToast('error', t('Delete failed'), (err as Error).message) });
                     }
                   }}
                   className="icon-btn hover:text-red-600 dark:hover:text-red-400"

@@ -43,7 +43,7 @@ function ToastItem({ toast, onClose }: { toast: ToastMessage; onClose: () => voi
 
 export default function ToastContainer({ toasts, removeToast }: ToastProps) {
   return (
-    <div className="fixed bottom-6 left-6 z-50 flex w-full max-w-sm flex-col gap-3">
+    <div className="fixed bottom-6 start-6 z-50 flex w-full max-w-sm flex-col gap-3">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
       ))}

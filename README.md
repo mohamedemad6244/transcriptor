@@ -133,3 +133,13 @@ git push
 - Summary and analysis come from the transcript. Review before treating anything as a decision or task.
 - The Odoo API key is stored in the local SQLite database; keep the machine and `.env` private.
 - Check accuracy on a real Egyptian meeting before relying on it.
+
+## Frontend routes
+
+The app uses real URLs (`/meetings/:id?tab=summary&t=83`, `/tasks`, `/share/:token`, ...), so
+refresh and the back button work and links can be shared. `npm run dev` handles this already.
+If you serve the built `frontend/dist` from another web server, send unknown paths to
+`index.html` (nginx: `try_files $uri /index.html;`).
+
+UI language: the language button in the sidebar switches English/Arabic (and the page direction).
+Arabic text lives in `frontend/src/i18n/ar.ts`; the English text itself is the key.

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Mic, MonitorSpeaker, Square, Upload } from 'lucide-react';
+import { useI18n } from '../../i18n';
 
 interface UploadCardProps {
   busy: boolean;
@@ -10,6 +11,7 @@ interface UploadCardProps {
 type RecordMode = 'mic' | 'tab';
 
 export default function UploadCard({ busy, onUpload, onError }: UploadCardProps) {
+  const { t } = useI18n();
   const [context, setContext] = useState('');
   const [recording, setRecording] = useState<RecordMode | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -37,7 +39,7 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
         streams.push(display);
         if (display.getAudioTracks().length === 0) {
           releaseAll();
-          onError('No audio in what you shared. For tab recording, tick "Share tab audio".');
+          onError(t('No audio in what you shared. For tab recording, tick "Share tab audio".'));
           return;
         }
 
@@ -50,7 +52,7 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
           });
           streams.push(mic);
         } catch {
-          onError('Microphone not available: recording the meeting audio only, without your voice.');
+          onError(t('Microphone not available: recording the meeting audio only, without your voice.'));
         }
 
         // Mix both into one audio track.
@@ -80,7 +82,7 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
       setRecording(mode);
     } catch (e: any) {
       releaseAll();
-      onError(e?.message || 'Could not start recording');
+      onError(e?.message || t('Could not start recording'));
     }
   };
 
@@ -88,20 +90,20 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
 
   return (
     <section className="card p-5">
-      <h2 className="mb-3 text-sm font-semibold text-neutral-700 dark:text-neutral-300">New meeting</h2>
+      <h2 className="mb-3 text-sm font-semibold text-neutral-700 dark:text-neutral-300">{t('New meeting')}</h2>
 
-      <label className="label">What is the meeting about? (optional, improves the transcript and analysis)</label>
+      <label className="label">{t('What is the meeting about? (optional, improves the transcript and analysis)')}</label>
       <input
         value={context}
         onChange={(e) => setContext(e.target.value)}
-        placeholder="e.g. HR system requirements review with the client"
+        placeholder={t('e.g. HR system requirements review with the client')}
         className="input mb-4"
         dir="auto"
       />
 
       <div className="flex flex-wrap gap-2">
         <label className={`btn-primary cursor-pointer ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-          <Upload className="h-4 w-4" /> Upload audio or video
+          <Upload className="h-4 w-4" /> {t('Upload audio or video')}
           <input
             type="file"
             accept="audio/*,video/mp4,video/webm"
@@ -116,23 +118,23 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
 
         {recording ? (
           <button onClick={stopRecording} className="btn-danger">
-            <Square className="h-4 w-4" /> Stop recording
+            <Square className="h-4 w-4" /> {t('Stop recording')}
           </button>
         ) : (
           <>
             <button disabled={busy} onClick={() => startRecording('mic')} className="btn-secondary">
-              <Mic className="h-4 w-4" /> Record mic
+              <Mic className="h-4 w-4" /> {t('Record mic')}
             </button>
             <button disabled={busy} onClick={() => startRecording('tab')} className="btn-secondary">
-              <MonitorSpeaker className="h-4 w-4" /> Record meeting + my mic
+              <MonitorSpeaker className="h-4 w-4" /> {t('Record meeting + my mic')}
             </button>
           </>
         )}
       </div>
 
-      {recording && <p className="mt-3 text-sm text-red-600 dark:text-red-400">Recording... press Stop when the meeting ends.</p>}
+      {recording && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{t('Recording... press Stop when the meeting ends.')}</p>}
       <p className="mt-3 text-xs text-neutral-400 dark:text-neutral-500">
-        Supported: mp3, wav, m4a, ogg, flac, webm, mp4. Large files are compressed automatically (needs ffmpeg).
+        {t('Supported: mp3, wav, m4a, ogg, flac, webm, mp4. Large files are compressed automatically (needs ffmpeg).')}
       </p>
     </section>
   );

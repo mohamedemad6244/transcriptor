@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, AudioLines, KanbanSquare, LogOut, Moon, Settings, Sun, Users } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import {
+  AudioLines, Command, FolderKanban, KanbanSquare, Languages, LayoutDashboard, LogOut, Moon, Search, Settings, Sun, Users,
+} from 'lucide-react';
 import { User } from '../../types';
-
-export type View = 'meetings' | 'tasks' | 'settings' | 'users';
+import { useI18n } from '../../i18n';
+import CommandPalette from './CommandPalette';
 
 interface AppShellProps {
   user: User;
-  view: View;
-  onNavigate: (view: View) => void;
-  onBack?: () => void;
   onLogout: () => void;
   children: React.ReactNode;
 }
@@ -17,111 +17,151 @@ const roleLabel: Record<string, string> = { admin: 'Admin', manager: 'Manager', 
 
 function useTheme() {
   const [dark, setDark] = useState(() => {
-    const saved = localStorage.getItem('tr-theme');
-    if (saved) return saved === 'dark';
+    try {
+      const saved = localStorage.getItem('tr-theme');
+      if (saved) return saved === 'dark';
+    } catch {
+      /* ignore */
+    }
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
   });
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('tr-theme', dark ? 'dark' : 'light');
+    try {
+      localStorage.setItem('tr-theme', dark ? 'dark' : 'light');
+    } catch {
+      /* ignore */
+    }
   }, [dark]);
   return { dark, toggle: () => setDark((d) => !d) };
 }
 
-export default function AppShell({ user, view, onNavigate, onBack, onLogout, children }: AppShellProps) {
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+  adminOnly?: boolean;
+  end?: boolean;
+}
+
+export const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+  { to: '/meetings', label: 'Meetings', icon: <AudioLines className="h-4 w-4" /> },
+  { to: '/projects', label: 'Projects', icon: <FolderKanban className="h-4 w-4" /> },
+  { to: '/search', label: 'Search', icon: <Search className="h-4 w-4" /> },
+  { to: '/tasks', label: 'Tasks', icon: <KanbanSquare className="h-4 w-4" /> },
+  { to: '/users', label: 'Users', icon: <Users className="h-4 w-4" />, adminOnly: true },
+  { to: '/settings', label: 'Settings', icon: <Settings className="h-4 w-4" />, adminOnly: true },
+];
+
+export default function AppShell({ user, onLogout, children }: AppShellProps) {
   const { dark, toggle } = useTheme();
+  const { t, lang, setLang } = useI18n();
+  const navigate = useNavigate();
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const navItems: { key: View; label: string; icon: React.ReactNode; adminOnly?: boolean }[] = [
-    { key: 'meetings', label: 'Meetings', icon: <AudioLines className="h-4 w-4" /> },
-    { key: 'tasks', label: 'Tasks', icon: <KanbanSquare className="h-4 w-4" /> },
-    { key: 'users', label: 'Users', icon: <Users className="h-4 w-4" />, adminOnly: true },
-    { key: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" />, adminOnly: true },
-  ];
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
-  const visibleNav = navItems.filter((item) => !item.adminOnly || user.role === 'admin');
+  const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || user.role === 'admin');
 
-  const navButton = (item: (typeof navItems)[number]) => (
-    <button
-      key={item.key}
-      onClick={() => onNavigate(item.key)}
-      className={`nav-item ${view === item.key ? 'nav-item-active' : ''}`}
+  const navLink = (item: NavItem) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) => `nav-item ${isActive ? 'nav-item-active' : ''}`}
     >
       {item.icon}
-      {item.label}
-    </button>
+      <span className="whitespace-nowrap">{t(item.label)}</span>
+    </NavLink>
+  );
+
+  const toggleLang = () => setLang(lang === 'ar' ? 'en' : 'ar');
+
+  const utilityButtons = (
+    <>
+      <button onClick={toggleLang} title={t('Switch language')} className="icon-btn text-xs font-semibold">
+        <Languages className="h-4 w-4" />
+        <span className="ms-1">{lang === 'ar' ? 'EN' : 'ع'}</span>
+      </button>
+      <button onClick={toggle} title={dark ? t('Switch to light mode') : t('Switch to dark mode')} className="icon-btn">
+        {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
+      <button onClick={onLogout} title={t('Sign out')} className="icon-btn hover:text-red-600 dark:hover:text-red-400">
+        <LogOut className="h-4 w-4" />
+      </button>
+    </>
   );
 
   return (
-    <div className="min-h-screen lg:pl-60">
+    <div className="min-h-screen lg:ps-60">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 lg:flex">
+      <aside className="fixed inset-y-0 start-0 z-20 hidden w-60 flex-col border-e border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 lg:flex">
         <button
-          onClick={() => onNavigate('meetings')}
+          onClick={() => navigate('/')}
           className="flex h-14 items-center gap-2.5 border-b border-neutral-200 px-4 font-semibold text-neutral-900 dark:border-neutral-800 dark:text-neutral-100"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
             <AudioLines className="h-4 w-4" />
           </span>
-          Transcriptor
+          MeetScribe
         </button>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {onBack && (
-            <button onClick={onBack} className="nav-item mb-2 w-full">
-              <ArrowLeft className="h-4 w-4" /> All meetings
-            </button>
-          )}
-          {visibleNav.map(navButton)}
-        </nav>
+        <div className="px-3 pt-3">
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="flex w-full items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-500 hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-400"
+          >
+            <Command className="h-3.5 w-3.5" />
+            <span className="flex-1 text-start">{t('Jump to...')}</span>
+            <kbd className="rounded border border-neutral-200 px-1.5 text-[10px] dark:border-neutral-700">Ctrl K</kbd>
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">{visibleNav.map(navLink)}</nav>
 
         <div className="border-t border-neutral-200 p-3 dark:border-neutral-800">
-          <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
+          <div className="flex items-center gap-2 rounded-lg px-1 py-1.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
               {(user.display_name || user.username).slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">{user.display_name}</p>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">{roleLabel[user.role] || user.role}</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">{t(roleLabel[user.role] || user.role)}</p>
             </div>
-            <button onClick={toggle} title={dark ? 'Switch to light mode' : 'Switch to dark mode'} className="icon-btn">
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-            <button onClick={onLogout} title="Sign out" className="icon-btn hover:text-red-600 dark:hover:text-red-400">
-              <LogOut className="h-4 w-4" />
-            </button>
           </div>
+          <div className="mt-1 flex items-center justify-end gap-1">{utilityButtons}</div>
         </div>
       </aside>
 
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 border-b border-neutral-200 bg-white/90 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90 lg:hidden">
         <div className="flex h-14 items-center gap-1 px-3">
-          {onBack ? (
-            <button onClick={onBack} className="icon-btn mr-1">
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-          ) : (
-            <span className="mr-1 flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <AudioLines className="h-4 w-4" />
-            </span>
-          )}
-          <nav className="flex flex-1 items-center gap-1 overflow-x-auto">{visibleNav.map(navButton)}</nav>
-          <button onClick={toggle} title={dark ? 'Switch to light mode' : 'Switch to dark mode'} className="icon-btn">
-            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-          <button onClick={onLogout} title="Sign out" className="icon-btn hover:text-red-600 dark:hover:text-red-400">
-            <LogOut className="h-4 w-4" />
-          </button>
+          <span className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white">
+            <AudioLines className="h-4 w-4" />
+          </span>
+          <nav className="flex flex-1 items-center gap-1 overflow-x-auto">{visibleNav.map(navLink)}</nav>
+          {utilityButtons}
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         {children}
         <footer className="mt-12 border-t border-neutral-200 pt-6 text-center text-xs text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
-          Summaries and analysis are generated from the transcript. Review the transcript before acting on any
-          decision or task.
+          {t('Summaries and analysis are generated from the transcript. Review the transcript before acting on any decision or task.')}
         </footer>
       </main>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={visibleNav} />
     </div>
   );
 }
