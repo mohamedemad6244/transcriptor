@@ -21,6 +21,8 @@ export interface Segment {
   end: number;
   text: string;
   speaker?: string | null;
+  raw?: string | null;
+  edited?: boolean;
 }
 
 export interface ChatMessage {
@@ -70,6 +72,7 @@ export interface Assignment {
   assignee_name: string;
   assigned_by: string;
   assigned_at: string;
+  deadline?: string | null;
 }
 
 export interface MeetingListItem {
@@ -83,6 +86,11 @@ export interface MeetingListItem {
   duration?: number | null;
   has_video: boolean;
   created_at: string;
+  summary_excerpt?: string;
+  action_items?: number;
+  open_action_items?: number;
+  project_id?: number | null;
+  tags?: string[];
 }
 
 export interface Meeting extends MeetingListItem {
@@ -130,4 +138,41 @@ export interface DashboardTask {
   assignee_name?: string | null;
   assigned_by?: string | null;
   assigned_at?: string | null;
+  deadline?: string | null;
+}
+
+export interface CostSummary {
+  audio_minutes: number;
+  input_tokens: number;
+  output_tokens: number;
+  transcribe_cost: number | null;
+  llm_cost: number | null;
+  total_cost: number | null;
+  prices_configured: { transcribe: boolean; llm: boolean };
+}
+
+export interface OpenTask {
+  meeting_id: string;
+  meeting_title: string;
+  task: string;
+  owner?: string | null;
+  due?: string | null;
+  time?: string | null;
+}
+
+export interface Overview {
+  totals: {
+    meetings: number;
+    transcribed: number;
+    in_progress: number;
+    failed: number;
+    hours: number;
+    open_tasks: number;
+    overdue_tasks: number;
+    due_this_week: number;
+  };
+  weekly: { week: string; meetings: number; minutes: number }[];
+  cost_this_month: CostSummary;
+  recent_meetings: MeetingListItem[];
+  open_tasks: OpenTask[];
 }

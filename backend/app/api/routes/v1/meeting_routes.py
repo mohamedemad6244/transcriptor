@@ -63,7 +63,8 @@ def create_meeting(
 
 @router.get("", response_model=MeetingListResponseSchema)
 def get_meetings(db=Depends(get_db), _user=Depends(get_current_user)):
-    meetings = controller.get_meetings(db)
+    from app.services.dashboard_service import list_item
+    meetings = [list_item(m) for m in controller.get_meetings(db)]
     return {"count": len(meetings), "data": meetings}
 
 

@@ -1,21 +1,31 @@
 import React, { useRef, useState } from 'react';
-import { Mic, MonitorSpeaker, Square, Upload } from 'lucide-react';
+import { FileAudio, Mic, MonitorSpeaker, Square, UploadCloud } from 'lucide-react';
 import { useI18n } from '../../i18n';
 
 interface UploadCardProps {
   busy: boolean;
   onUpload: (file: File, context: string) => void;
   onError: (message: string) => void;
+  /** Tells the parent when a recording starts/stops (a modal must not close mid-recording). */
+  onRecordingChange?: (recording: boolean) => void;
+  /** Extra fields shown under the topic (e.g. the project picker). */
+  children?: React.ReactNode;
 }
 
 type RecordMode = 'mic' | 'tab';
 
-export default function UploadCard({ busy, onUpload, onError }: UploadCardProps) {
+export default function UploadCard({ busy, onUpload, onError, onRecordingChange, children }: UploadCardProps) {
   const { t } = useI18n();
   const [context, setContext] = useState('');
   const [recording, setRecording] = useState<RecordMode | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
+  const [dragging, setDragging] = useState(false);
+
+  const markRecording = (mode: RecordMode | null) => {
+    setRecording(mode);
+    onRecordingChange?.(mode !== null);
+  };
 
   const startRecording = async (mode: RecordMode) => {
     // Everything opened here is released in rec.onstop (or on failure).
@@ -75,11 +85,11 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
         releaseAll();
         const file = new File(chunks.current, `recording-${new Date().toISOString().slice(0, 16)}.webm`, { type: 'audio/webm' });
         onUpload(file, context);
-        setRecording(null);
+        markRecording(null);
       };
       rec.start();
       recorder.current = rec;
-      setRecording(mode);
+      markRecording(mode);
     } catch (e: any) {
       releaseAll();
       onError(e?.message || t('Could not start recording'));
@@ -88,10 +98,18 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
 
   const stopRecording = () => recorder.current?.stop();
 
-  return (
-    <section className="card p-5">
-      <h2 className="mb-3 text-sm font-semibold text-neutral-700 dark:text-neutral-300">{t('New meeting')}</h2>
+  const pickFile = (file: File | undefined) => {
+    if (!file || busy) return;
+    const ok = file.type.startsWith('audio/') || file.type.startsWith('video/') || /\.(mp3|wav|m4a|ogg|flac|webm|mp4|aac|opus)$/i.test(file.name);
+    if (!ok) {
+      onError(t('That file type is not supported.'));
+      return;
+    }
+    onUpload(file, context);
+  };
 
+  return (
+    <div>
       <label className="label">{t('What is the meeting about? (optional, improves the transcript and analysis)')}</label>
       <input
         value={context}
@@ -101,41 +119,67 @@ export default function UploadCard({ busy, onUpload, onError }: UploadCardProps)
         dir="auto"
       />
 
-      <div className="flex flex-wrap gap-2">
-        <label className={`btn-primary cursor-pointer ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-          <Upload className="h-4 w-4" /> {t('Upload audio or video')}
-          <input
-            type="file"
-            accept="audio/*,video/mp4,video/webm"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onUpload(file, context);
-              e.target.value = '';
-            }}
-          />
-        </label>
+      {children}
 
+      <label
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => { e.preventDefault(); setDragging(false); pickFile(e.dataTransfer.files?.[0]); }}
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
+          dragging
+            ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10'
+            : 'border-neutral-300 hover:border-indigo-400 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800/50'
+        } ${busy || recording ? 'pointer-events-none opacity-50' : ''}`}
+      >
+        <span className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+          <UploadCloud className="h-5 w-5" />
+        </span>
+        <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{t('Drop a recording here, or click to choose')}</span>
+        <span className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+          {t('Supported: mp3, wav, m4a, ogg, flac, webm, mp4. Large files are compressed automatically (needs ffmpeg).')}
+        </span>
+        <input
+          type="file"
+          accept="audio/*,video/mp4,video/webm"
+          className="hidden"
+          onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }}
+        />
+      </label>
+
+      <div className="my-4 flex items-center gap-3 text-xs text-neutral-400">
+        <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
+        {t('or record now')}
+        <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
         {recording ? (
-          <button onClick={stopRecording} className="btn-danger">
+          <button onClick={stopRecording} className="btn-danger sm:col-span-2">
             <Square className="h-4 w-4" /> {t('Stop recording')}
           </button>
         ) : (
           <>
-            <button disabled={busy} onClick={() => startRecording('mic')} className="btn-secondary">
-              <Mic className="h-4 w-4" /> {t('Record mic')}
-            </button>
-            <button disabled={busy} onClick={() => startRecording('tab')} className="btn-secondary">
+            <button disabled={busy} onClick={() => startRecording('tab')} className="btn-secondary justify-center">
               <MonitorSpeaker className="h-4 w-4" /> {t('Record meeting + my mic')}
+            </button>
+            <button disabled={busy} onClick={() => startRecording('mic')} className="btn-secondary justify-center">
+              <Mic className="h-4 w-4" /> {t('Record mic')}
             </button>
           </>
         )}
       </div>
 
-      {recording && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{t('Recording... press Stop when the meeting ends.')}</p>}
-      <p className="mt-3 text-xs text-neutral-400 dark:text-neutral-500">
-        {t('Supported: mp3, wav, m4a, ogg, flac, webm, mp4. Large files are compressed automatically (needs ffmpeg).')}
-      </p>
-    </section>
+      {recording && (
+        <p className="mt-3 flex items-center gap-2 text-sm text-red-600 dark:text-red-400">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-red-600" />
+          {t('Recording... press Stop when the meeting ends.')}
+        </p>
+      )}
+      {busy && (
+        <p className="mt-3 flex items-center gap-2 text-sm text-indigo-600 dark:text-indigo-400">
+          <FileAudio className="h-4 w-4 animate-pulse" /> {t('Uploading file...')}
+        </p>
+      )}
+    </div>
   );
 }

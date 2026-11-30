@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     # Transcription price in USD per audio minute, from your OpenAI pricing page.
     # 0 = not set: the cost then only shows if Langfuse has a price for the model.
     TRANSCRIBE_PRICE_PER_MINUTE: float = 0.0
+    # LLM prices in USD per 1 million tokens (0 = not set; the dashboard then shows
+    # token counts without a cost instead of a made-up number).
+    LLM_PRICE_INPUT_PER_1M: float = 0.0
+    LLM_PRICE_OUTPUT_PER_1M: float = 0.0
 
     # Splitting audio for transcription.
     # "silence": cut at pauses so every line gets its real start time (needs ffmpeg).

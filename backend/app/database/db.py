@@ -10,6 +10,7 @@ from app.database.base import Base
 from app.models.meeting_model import MeetingModel  # noqa: F401
 from app.models.settings_model import AppSettingModel  # noqa: F401
 from app.models.user_model import UserModel  # noqa: F401
+from app.models.usage_model import UsageLogModel  # noqa: F401
 
 engine = create_engine(
     settings.DATABASE_URL,

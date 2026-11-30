@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {
-  DashboardTask, LoginResponse, Meeting, MeetingListItem, OdooProject, OdooSettings, OdooUser, Role, User,
+  DashboardTask, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
 } from '../types';
 
 export const API_URL: string = (import.meta as any).env?.VITE_API_URL || 'http://127.0.0.1:8000';
@@ -82,6 +82,11 @@ export const apiService = {
     try {
       await api.delete(`/auth/users/${id}`);
     } catch (e) { return fail(e); }
+  },
+
+  // ---------- dashboard ----------
+  async getOverview(): Promise<Overview> {
+    try { return (await api.get('/dashboard/overview')).data; } catch (e) { return fail(e); }
   },
 
   // ---------- meetings ----------

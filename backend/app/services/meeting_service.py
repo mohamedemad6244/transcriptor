@@ -8,6 +8,7 @@ from app.services.audio_service import AudioService
 from app.services.llm_service import LLMService
 from app.services.transcript_cleanup import clean_text, parse_glossary
 from app.services.transcription_service import TranscriptionService
+from app.services.usage_service import record_transcription
 from app.utils.logger import logger
 
 
@@ -39,6 +40,8 @@ class MeetingService:
             })
 
             texts = self._transcribe_pieces(db, meeting_id, pieces, meeting.context or "")
+            record_transcription(settings.TRANSCRIBE_MODEL,
+                                 self._audio_seconds(pieces, info["duration"]), meeting_id)
             segments = self._build_segments(pieces, texts, info["duration"])
             segments = self.improve_segments(segments)
 
@@ -65,6 +68,16 @@ class MeetingService:
                 done += 1
                 MeetingRepository.update_meeting(db, meeting_id, {"progress_done": done})
         return texts
+
+    @staticmethod
+    def _audio_seconds(pieces, duration) -> float:
+        """Seconds of audio sent for transcription (what OpenAI bills)."""
+        total = 0.0
+        for start, end, _ in pieces:
+            if end is None:
+                end = duration or start
+            total += max(0.0, end - start)
+        return total
 
     @staticmethod
     def _build_segments(pieces, texts, duration) -> list[dict]:

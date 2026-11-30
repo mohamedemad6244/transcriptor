@@ -1,0 +1,12 @@
+from fastapi import APIRouter, Depends
+
+from app.core.deps import get_current_user, get_db
+from app.services import dashboard_service
+
+router = APIRouter(tags=["Dashboard"])
+
+
+@router.get("/dashboard/overview")
+def overview(db=Depends(get_db), _user=Depends(get_current_user)):
+    """Counters, weekly activity, this month's cost, recent meetings and open tasks."""
+    return dashboard_service.overview(db)

@@ -71,6 +71,7 @@ class OdooController:
                 "assignee_name": item.assignee_name,
                 "assigned_by": actor.display_name or actor.username,
                 "assigned_at": datetime.utcnow().isoformat(timespec="seconds"),
+                "deadline": item.due or None,  # YYYY-MM-DD, used for "overdue" on the dashboard
             })
         MeetingRepository.update_meeting(db, meeting.id, {"assignments": assignments})
         return MeetingRepository.get_meeting_by_id(db, meeting.id)
@@ -104,5 +105,6 @@ class OdooController:
                     "assignee_name": record.get("assignee_name") if record else None,
                     "assigned_by": record.get("assigned_by") if record else None,
                     "assigned_at": record.get("assigned_at") if record else None,
+                    "deadline": record.get("deadline") if record else None,
                 })
         return {"count": len(items), "data": items}

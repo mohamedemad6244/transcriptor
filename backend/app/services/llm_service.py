@@ -2,6 +2,7 @@ import httpx
 
 from app.core.config import settings
 from app.services.observability_service import observability
+from app.services.usage_service import record_llm
 from app.utils.json_utils import parse_json
 from app.utils.time_utils import format_timestamp
 
@@ -65,6 +66,7 @@ class LLMService:
                 raise RuntimeError(f"OpenAI LLM error {response.status_code}: {response.text[:300]}")
             payload = response.json()
             text = self._text_of(payload)
+            record_llm(settings.LLM_MODEL, payload.get("usage"))
             try:
                 generation.update(output=text[:20000], usage=payload.get("usage"))
             except Exception:

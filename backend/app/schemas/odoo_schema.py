@@ -62,6 +62,7 @@ class DashboardTaskSchema(BaseModel):
     assignee_name: Optional[str] = None
     assigned_by: Optional[str] = None
     assigned_at: Optional[str] = None
+    deadline: Optional[str] = None
 
 
 class DashboardTasksResponseSchema(BaseModel):

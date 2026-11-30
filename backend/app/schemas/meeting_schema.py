@@ -8,6 +8,9 @@ class SegmentSchema(BaseModel):
     start: float
     end: float
     text: str
+    raw: Optional[str] = None        # text as the model produced it, before cleanup/edits
+    speaker: Optional[str] = None
+    edited: bool = False
 
 
 class ChatMessageSchema(BaseModel):
@@ -22,6 +25,7 @@ class AssignmentSchema(BaseModel):
     assignee_name: str = ""
     assigned_by: str = ""
     assigned_at: str = ""
+    deadline: Optional[str] = None
 
 
 class MeetingResponseSchema(BaseModel):
@@ -62,6 +66,10 @@ class MeetingListItemSchema(BaseModel):
     duration: Optional[float] = None
     has_video: bool = False
     created_at: datetime
+    # Filled by the list endpoint for the meeting cards
+    summary_excerpt: str = ""
+    action_items: int = 0
+    open_action_items: int = 0
 
     class Config:
         from_attributes = True

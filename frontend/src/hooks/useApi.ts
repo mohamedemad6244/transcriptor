@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService } from '../services/api';
-import { DashboardTask, Meeting, MeetingListItem, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
+import { DashboardTask, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
 
 const isActive = (status?: string) => status === 'uploaded' || status === 'transcribing';
 
@@ -43,6 +43,18 @@ export function useDeleteUser() {
   });
 }
 
+// ---------- dashboard ----------
+
+export function useOverview() {
+  return useQuery<Overview>({
+    queryKey: ['overview'],
+    queryFn: () => apiService.getOverview(),
+    refetchOnWindowFocus: false,
+    // keep the "in progress" counter and recent meetings live while something transcribes
+    refetchInterval: (query) => ((query.state.data?.totals.in_progress ?? 0) > 0 ? 4000 : false),
+  });
+}
+
 // ---------- meetings ----------
 
 export function useMeetings() {
@@ -68,7 +80,10 @@ export function useUploadMeeting() {
   const queryClient = useQueryClient();
   return useMutation<Meeting, Error, { file: File; context: string }>({
     mutationFn: ({ file, context }) => apiService.uploadMeeting(file, context),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meetings'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['meetings'] });
+      queryClient.invalidateQueries({ queryKey: ['overview'] });
+    },
   });
 }
 
@@ -76,7 +91,10 @@ export function useDeleteMeeting() {
   const queryClient = useQueryClient();
   return useMutation<void, Error, string>({
     mutationFn: (id) => apiService.deleteMeeting(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meetings'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['meetings'] });
+      queryClient.invalidateQueries({ queryKey: ['overview'] });
+    },
   });
 }
 
@@ -150,6 +168,8 @@ export function useAssignTasks() {
     onSuccess: (meeting) => {
       queryClient.setQueryData(['meeting', meeting.id], meeting);
       queryClient.invalidateQueries({ queryKey: ['dashboard-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['overview'] });
+      queryClient.invalidateQueries({ queryKey: ['meetings'] });
     },
   });
 }
