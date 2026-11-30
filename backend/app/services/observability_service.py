@@ -17,13 +17,13 @@ def _to_json(value) -> str:
 
 
 def _token_usage(usage) -> dict:
-    """OpenAI usage -> {"input": n, "output": n, "total": n}.
+    """OpenAI token usage -> {"input": n, "output": n, "total": n}.
 
     Handles the Responses API (input_tokens / output_tokens) and the older
-    prompt_tokens / completion_tokens names. Duration-based usage (some audio
-    models report seconds, not tokens) is ignored.
+    prompt_tokens / completion_tokens names. Duration usage is handled by
+    _duration_seconds instead.
     """
-    if not isinstance(usage, dict):
+    if not isinstance(usage, dict) or usage.get("type") == "duration":
         return {}
     tokens = {
         "input": usage.get("input_tokens", usage.get("prompt_tokens")),
@@ -34,6 +34,15 @@ def _token_usage(usage) -> dict:
     if "total" not in tokens and {"input", "output"} <= tokens.keys():
         tokens["total"] = tokens["input"] + tokens["output"]
     return tokens
+
+
+def _duration_seconds(usage) -> float | None:
+    """Seconds from duration-based audio usage ({"type": "duration", "seconds": 12.3})."""
+    if isinstance(usage, dict) and usage.get("type") == "duration":
+        seconds = usage.get("seconds")
+        if isinstance(seconds, (int, float)):
+            return float(seconds)
+    return None
 
 
 def _unix_nanos(moment: datetime) -> int:
@@ -61,6 +70,8 @@ class _LangfuseGeneration:
         self._input = input_data
         self._output = None
         self._usage = None
+        self._cost = None
+        self._metadata: dict = {}
         self._start = None
 
     def __enter__(self):
@@ -70,6 +81,8 @@ class _LangfuseGeneration:
     def update(self, **kwargs):
         self._output = kwargs.get("output", self._output)
         self._usage = kwargs.get("usage", self._usage)
+        self._cost = kwargs.get("cost", self._cost)
+        self._metadata.update(kwargs.get("metadata") or {})
 
     def __exit__(self, exc_type, exc, tb):
         self._service.record_generation(
@@ -81,6 +94,8 @@ class _LangfuseGeneration:
             end=datetime.now(timezone.utc),
             error=str(exc) if exc else None,
             usage=self._usage,
+            cost=self._cost,
+            metadata=self._metadata,
         )
         return False
 
@@ -104,7 +119,8 @@ class ObservabilityService:
         return _LangfuseGeneration(self, name, model, input_data)
 
     def record_generation(self, name: str, model: str, input_data: dict,
-                          output, start, end, error: str | None = None, usage: dict | None = None):
+                          output, start, end, error: str | None = None, usage: dict | None = None,
+                          cost: float | None = None, metadata: dict | None = None):
         """Send one generation as an OpenTelemetry span.
 
         Langfuse v4 servers (LANGFUSE_MIGRATION_V4_WRITE_MODE=events_only) reject
@@ -120,10 +136,19 @@ class ObservabilityService:
             "gen_ai.request.model": model,
         }
         tokens = _token_usage(usage)
+        seconds = _duration_seconds(usage)
         if tokens:
             # Langfuse turns these into cost using the model price set under
             # Settings -> Models in the Langfuse UI.
             attributes["langfuse.observation.usage_details"] = json.dumps(tokens)
+        elif seconds is not None:
+            # Audio billed by length: the "input" unit is seconds of audio.
+            attributes["langfuse.observation.usage_details"] = json.dumps({"input": seconds})
+        if cost is not None:
+            # Cost computed by the app (e.g. price per audio minute); shown as is.
+            attributes["langfuse.observation.cost_details"] = json.dumps({"total": round(cost, 6)})
+        for key, value in (metadata or {}).items():
+            attributes[f"langfuse.observation.metadata.{key}"] = _to_json(value)
         if error:
             attributes["langfuse.observation.level"] = "ERROR"
             attributes["langfuse.observation.status_message"] = error[:500]

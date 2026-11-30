@@ -43,6 +43,18 @@ class Settings(BaseSettings):
     # Extra LLM pass that rewrites English words written in Arabic letters
     # (الفيدباك -> feedback). One more LLM request per ~3000 characters.
     TRANSCRIPT_LLM_CORRECTION: bool = True
+    # Transcription price in USD per audio minute, from your OpenAI pricing page.
+    # 0 = not set: the cost then only shows if Langfuse has a price for the model.
+    TRANSCRIBE_PRICE_PER_MINUTE: float = 0.0
+
+    # Splitting audio for transcription.
+    # "silence": cut at pauses so every line gets its real start time (needs ffmpeg).
+    # "fixed": cut every CHUNK_SECONDS (old behaviour, one time per minute).
+    SPLIT_MODE: str = "silence"
+    MIN_PIECE_SECONDS: float = 4.0     # shorter speech is merged with its neighbour
+    MAX_PIECE_SECONDS: float = 25.0    # longer speech is cut at a pause (or hard cut)
+    SILENCE_NOISE_DB: int = -35        # quieter than this counts as silence
+    SILENCE_MIN_SECONDS: float = 0.4   # a pause must last this long to split there
 
     # Langfuse observability (leave empty to disable)
     LANGFUSE_PUBLIC_KEY: str = ""

@@ -36,7 +36,7 @@ def admin_headers(client):
 def fake_openai(monkeypatch):
     """No real OpenAI calls in tests."""
     monkeypatch.setattr(TranscriptionService, "transcribe_file",
-                        lambda self, path, context="": f"نص تجريبي {path.name}")
+                        lambda self, path, context="", **kwargs: f"نص تجريبي {path.name}")
 
     def fake_call(self, instructions, user_input, json_mode=False, trace_name="llm"):
         if "ترجم كل جملة" in instructions:

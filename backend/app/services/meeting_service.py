@@ -34,7 +34,7 @@ class MeetingService:
                 "status": "transcribing",
                 "progress_total": len(pieces),
                 "progress_done": 0,
-                "duration": info["duration"] or pieces[-1][0] + settings.CHUNK_SECONDS,
+                "duration": info["duration"] or (pieces[-1][1] or pieces[-1][0] + settings.CHUNK_SECONDS),
                 "has_video": info["has_video"],
             })
 
@@ -56,8 +56,9 @@ class MeetingService:
         done = 0
         with ThreadPoolExecutor(max_workers=settings.TRANSCRIBE_WORKERS) as pool:
             futures = {
-                pool.submit(self.transcription_service.transcribe_file, path, context): index
-                for index, (_, path) in enumerate(pieces)
+                pool.submit(self.transcription_service.transcribe_file, path, context,
+                            seconds=(end - start) if end is not None else None): index
+                for index, (start, end, path) in enumerate(pieces)
             }
             for future, index in futures.items():
                 texts[index] = future.result()
@@ -67,11 +68,13 @@ class MeetingService:
 
     @staticmethod
     def _build_segments(pieces, texts, duration) -> list[dict]:
+        """One segment per piece, at the piece's real start/end in the meeting."""
         segments = []
-        for index, ((start, _), text) in enumerate(zip(pieces, texts)):
+        for (start, end, _), text in zip(pieces, texts):
             if not text:
                 continue
-            end = pieces[index + 1][0] if index + 1 < len(pieces) else (duration or start + settings.CHUNK_SECONDS)
+            if end is None:
+                end = duration or start + settings.CHUNK_SECONDS
             segments.append({"start": float(start), "end": float(end), "text": text})
         return segments
 

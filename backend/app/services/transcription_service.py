@@ -17,7 +17,8 @@ MAX_ATTEMPTS = 5
 class TranscriptionService:
     """Arabic speech to text with the OpenAI transcription API."""
 
-    def transcribe_file(self, path: Path, context: str = "") -> str:
+    def transcribe_file(self, path: Path, context: str = "", seconds: float | None = None) -> str:
+        """seconds: length of this audio piece, used for the cost when the API gives no duration."""
         key = settings.OPENAI_API_KEY
         if not key or key.startswith("put-your"):
             raise RuntimeError("OPENAI_API_KEY مش موجود في ملف backend/app/.env")
@@ -35,11 +36,29 @@ class TranscriptionService:
             payload = self._post_with_retry(key, data, path.name, audio)
             text = (payload.get("text") or "").strip()
             try:
-                generation.update(output=text[:20000], usage=payload.get("usage"))
+                usage = payload.get("usage")
+                generation.update(output=text[:20000], usage=usage,
+                                  metadata={"raw_usage": usage, "audio_seconds": seconds},
+                                  cost=self._cost(usage, seconds))
             except Exception:
                 pass
         observability.flush()
         return text
+
+    @staticmethod
+    def _cost(usage, seconds: float | None) -> float | None:
+        """Cost from TRANSCRIBE_PRICE_PER_MINUTE (0 = not set, Langfuse prices it instead).
+
+        Uses the billed duration when the API reports one, else the piece length.
+        """
+        price = settings.TRANSCRIBE_PRICE_PER_MINUTE
+        if price <= 0:
+            return None
+        if isinstance(usage, dict) and usage.get("type") == "duration" and isinstance(usage.get("seconds"), (int, float)):
+            seconds = float(usage["seconds"])
+        if not seconds:
+            return None
+        return seconds / 60 * price
 
     @staticmethod
     def _post_with_retry(key: str, data: dict, filename: str, audio: bytes) -> dict:

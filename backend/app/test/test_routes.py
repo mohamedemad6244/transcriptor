@@ -41,7 +41,9 @@ def test_unknown_meeting_is_404(client, admin_headers):
 
 
 @pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg not installed")
-def test_full_flow_with_video(client, admin_headers, tmp_path):
+def test_full_flow_with_video(client, admin_headers, tmp_path, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "SPLIT_MODE", "fixed")  # this test checks fixed 15 s pieces
     h = admin_headers
     media = make_media(tmp_path, with_video=True)
     r = client.post("/meetings", files={"file": ("اجتماع.mp4", media.read_bytes())},
@@ -109,7 +111,7 @@ def test_split_drops_video_track(tmp_path):
     media = make_media(tmp_path, with_video=True)
     pieces = AudioService().split(media, tmp_path / "pieces")
     streams = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(pieces[0][1])],
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(pieces[0][2])],
         capture_output=True, text=True).stdout.split()
     assert streams == ["audio"]
 

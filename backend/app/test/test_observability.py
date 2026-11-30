@@ -66,3 +66,22 @@ def test_token_usage_is_sent(monkeypatch):
     assert attrs["gen_ai.usage.input_tokens"] == {"intValue": "1200"}
     assert attrs["gen_ai.usage.output_tokens"] == {"intValue": "300"}
     assert '"total": 1500' in attrs["langfuse.observation.usage_details"]["stringValue"]
+
+
+def test_duration_usage_cost_and_metadata_are_sent(monkeypatch):
+    import httpx
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk-lf-x")
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk-lf-x")
+    sent = {}
+    monkeypatch.setattr(httpx, "post", lambda url, **kw: sent.update(kw["json"]) or httpx.Response(200))
+    service = ObservabilityService()
+    with service.generation("transcribe", "gpt-transcribe", {}) as generation:
+        generation.update(output="نص", usage={"type": "duration", "seconds": 42},
+                          cost=0.0042, metadata={"raw_usage": {"type": "duration", "seconds": 42}})
+
+    span = sent["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+    attrs = {a["key"]: a["value"] for a in span["attributes"]}
+    assert attrs["langfuse.observation.usage_details"]["stringValue"] == '{"input": 42.0}'
+    assert attrs["langfuse.observation.cost_details"]["stringValue"] == '{"total": 0.0042}'
+    assert '"seconds": 42' in attrs["langfuse.observation.metadata.raw_usage"]["stringValue"]
+    assert "gen_ai.usage.input_tokens" not in attrs  # seconds are not tokens
