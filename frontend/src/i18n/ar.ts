@@ -260,6 +260,12 @@ export const ar: Record<string, string> = {
   'The new password needs at least 6 characters.': 'كلمة السر الجديدة لازم تكون 6 حروف على الأقل.',
   'The two new passwords are not the same.': 'كلمتين السر الجداد مش زي بعض.',
 
+  // Users <-> Odoo
+  'Odoo user': 'مستخدم Odoo',
+  'Odoo: not linked': 'Odoo: مش مربوط',
+  'Same person in Odoo (optional)': 'نفس الشخص في Odoo (اختياري)',
+  'Search {n} Odoo users': 'ابحث في {n} مستخدم في Odoo',
+
   // Login
   'Sign in to your workspace': 'سجّل الدخول لمساحة العمل',
   'Username': 'اسم المستخدم',

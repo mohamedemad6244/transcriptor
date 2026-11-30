@@ -37,6 +37,8 @@ class AuthController:
             password_hash=hash_password(temporary),
             role=body.role,
             must_change_password=True,
+            odoo_user_id=body.odoo_user_id or None,
+            odoo_user_name=(body.odoo_user_name or "").strip() if body.odoo_user_id else "",
         )
         user.temporary_password = temporary
         return user
@@ -77,6 +79,11 @@ class AuthController:
             data["is_active"] = body.is_active
         if body.password:
             data["password_hash"] = hash_password(body.password)
+        if body.clear_odoo_user:
+            data["odoo_user_id"], data["odoo_user_name"] = None, ""
+        elif body.odoo_user_id:
+            data["odoo_user_id"] = body.odoo_user_id
+            data["odoo_user_name"] = (body.odoo_user_name or "").strip()
         return UserRepository.update(db, user_id, data)
 
     @staticmethod

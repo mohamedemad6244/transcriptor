@@ -20,7 +20,7 @@ export function useUsers(enabled: boolean) {
 export function useCreateUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { username: string; display_name: string; password?: string; role: Role }) =>
+    mutationFn: (body: { username: string; display_name: string; password?: string; role: Role; odoo_user_id?: number | null; odoo_user_name?: string }) =>
       apiService.createUser(body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   });
@@ -37,7 +37,7 @@ export function useResetPassword() {
 export function useUpdateUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: Partial<{ display_name: string; role: Role; is_active: boolean; password: string }> }) =>
+    mutationFn: ({ id, body }: { id: number; body: Partial<{ display_name: string; role: Role; is_active: boolean; password: string; odoo_user_id: number | null; odoo_user_name: string; clear_odoo_user: boolean }> }) =>
       apiService.updateUser(id, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   });

@@ -16,5 +16,8 @@ class UserModel(Base):
     is_active = Column(Boolean, default=True)
     # set when an admin creates the user or resets the password: the user must pick their own
     must_change_password = Column(Boolean, default=False)
+    # the same person in Odoo (used as the default assignee for their tasks)
+    odoo_user_id = Column(Integer, nullable=True)
+    odoo_user_name = Column(String, default="")
 
     created_at = Column(DateTime, default=datetime.utcnow)

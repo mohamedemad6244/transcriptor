@@ -17,6 +17,13 @@ class UserResponseSchema(BaseModel):
     is_active: bool
     created_at: datetime
     must_change_password: bool = False
+    odoo_user_id: Optional[int] = None
+    odoo_user_name: str = ""
+
+    @field_validator("odoo_user_name", mode="before")
+    @classmethod
+    def _none_is_blank(cls, value):
+        return value or ""
 
     @field_validator("must_change_password", mode="before")
     @classmethod
@@ -38,6 +45,8 @@ class UserCreateSchema(BaseModel):
     # empty = generate a temporary password; either way the user must change it at first login
     password: Optional[str] = None
     role: str = "member"  # admin | manager | member
+    odoo_user_id: Optional[int] = None
+    odoo_user_name: str = ""
 
 
 class UserUpdateSchema(BaseModel):
@@ -45,6 +54,9 @@ class UserUpdateSchema(BaseModel):
     role: Optional[str] = None
     is_active: Optional[bool] = None
     password: Optional[str] = Field(default=None, min_length=6)
+    odoo_user_id: Optional[int] = None
+    odoo_user_name: Optional[str] = None
+    clear_odoo_user: bool = False
 
 
 class PasswordChangeSchema(BaseModel):

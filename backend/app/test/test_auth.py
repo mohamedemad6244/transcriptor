@@ -70,3 +70,13 @@ def test_temporary_password_and_reset(client, admin_headers):
     assert reset["must_change_password"] is True and reset["temporary_password"] != temp
     assert client.post("/auth/login", json={"username": "newbie", "password": "mine123"}).status_code == 401
     assert client.post("/auth/login", json={"username": "newbie", "password": reset["temporary_password"]}).status_code == 200
+
+
+def test_user_linked_to_odoo_user(client, admin_headers):
+    r = client.post("/auth/users", headers=admin_headers,
+                    json={"username": "linked1", "role": "member", "odoo_user_id": 133, "odoo_user_name": "Emad"}).json()
+    assert r["odoo_user_id"] == 133 and r["odoo_user_name"] == "Emad"
+    r = client.put(f"/auth/users/{r['id']}", headers=admin_headers, json={"odoo_user_id": 7, "odoo_user_name": "Sara"}).json()
+    assert r["odoo_user_id"] == 7 and r["odoo_user_name"] == "Sara"
+    r = client.put(f"/auth/users/{r['id']}", headers=admin_headers, json={"clear_odoo_user": True}).json()
+    assert r["odoo_user_id"] is None and r["odoo_user_name"] == ""

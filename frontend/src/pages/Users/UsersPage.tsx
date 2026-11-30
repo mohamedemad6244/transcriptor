@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { KeyRound, Loader2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import { useCreateUser, useDeleteUser, useResetPassword, useUpdateUser, useUsers } from '../../hooks/useApi';
 import InviteModal from '../../components/users/InviteModal';
+import OdooUserPicker from '../../components/users/OdooUserPicker';
+import { useOdooSettings } from '../../hooks/useApi';
 import { CreatedUser, Role, User } from '../../types';
 import { useI18n } from '../../i18n';
 
@@ -29,12 +31,16 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('member');
+  const [odooUser, setOdooUser] = useState<{ id: number | null; name: string }>({ id: null, name: '' });
+  const odooSettings = useOdooSettings(true);
+  const odooReady = !!odooSettings.data?.url && !!odooSettings.data?.db && !!odooSettings.data?.api_key_set;
 
   const onCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    createUser.mutate({ username: username.trim(), display_name: displayName.trim(), password: password || undefined, role }, {
+    createUser.mutate({ username: username.trim(), display_name: displayName.trim(), password: password || undefined, role,
+      odoo_user_id: odooUser.id, odoo_user_name: odooUser.name }, {
       onSuccess: (created) => {
-        setUsername(''); setDisplayName(''); setPassword(''); setRole('member');
+        setUsername(''); setDisplayName(''); setPassword(''); setRole('member'); setOdooUser({ id: null, name: '' });
         setInvite({ user: created as CreatedUser, reset: false });
       },
       onError: (err) => addToast('error', t('Could not add user'), (err as Error).message),
@@ -69,6 +75,12 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
             <option value="manager">{t('Manager')}</option>
             <option value="admin">{t('Admin')}</option>
           </select>
+          {odooReady && (
+            <div className="sm:col-span-2">
+              <label className="label">{t('Same person in Odoo (optional)')}</label>
+              <OdooUserPicker value={odooUser.id} onChange={(id, name) => setOdooUser({ id, name })} />
+            </div>
+          )}
         </div>
         <button type="submit" disabled={createUser.isPending || username.trim().length < 3 || (password.length > 0 && password.length < 6)} className="btn-primary mt-3">
           {createUser.isPending && <Loader2 className="h-4 w-4 animate-spin" />} {t('Add user')}
@@ -88,6 +100,9 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
               </p>
               <p className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
                 <ShieldCheck className="h-3.5 w-3.5" /> {t(roleLabel[u.role] || u.role)}
+                {u.odoo_user_id ? (
+                  <span className="rounded bg-violet-50 px-1.5 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">Odoo: {u.odoo_user_name || `#${u.odoo_user_id}`}</span>
+                ) : null}
                 {u.must_change_password && (
                   <span className="rounded bg-amber-100 px-1.5 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{t('Invited, not signed in yet')}</span>
                 )}
@@ -97,7 +112,17 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
               </p>
             </div>
             {u.id !== me.id && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {odooReady && (
+                  <OdooUserPicker
+                    compact
+                    value={u.odoo_user_id ?? null}
+                    onChange={(id, name) => updateUser.mutate(
+                      { id: u.id, body: id ? { odoo_user_id: id, odoo_user_name: name } : { clear_odoo_user: true } },
+                      { onError: (err) => addToast('error', t('Update failed'), (err as Error).message) },
+                    )}
+                  />
+                )}
                 <select
                   value={u.role}
                   onChange={(e) => updateUser.mutate({ id: u.id, body: { role: e.target.value as Role } }, {

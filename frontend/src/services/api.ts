@@ -83,13 +83,13 @@ export const apiService = {
     return (await api.get('/auth/users')).data.data;
   },
 
-  async createUser(body: { username: string; display_name: string; password?: string; role: Role }): Promise<CreatedUser> {
+  async createUser(body: { username: string; display_name: string; password?: string; role: Role; odoo_user_id?: number | null; odoo_user_name?: string }): Promise<CreatedUser> {
     try {
       return (await api.post('/auth/users', body)).data;
     } catch (e) { return fail(e); }
   },
 
-  async updateUser(id: number, body: Partial<{ display_name: string; role: Role; is_active: boolean; password: string }>): Promise<User> {
+  async updateUser(id: number, body: Partial<{ display_name: string; role: Role; is_active: boolean; password: string; odoo_user_id: number | null; odoo_user_name: string; clear_odoo_user: boolean }>): Promise<User> {
     try {
       return (await api.put(`/auth/users/${id}`, body)).data;
     } catch (e) { return fail(e); }

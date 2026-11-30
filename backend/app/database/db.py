@@ -37,6 +37,8 @@ MIGRATIONS = [
     ("meetings", "owner_id", "owner_id INTEGER"),
     ("meetings", "diarize", "diarize BOOLEAN DEFAULT 0"),
     ("users", "must_change_password", "must_change_password BOOLEAN DEFAULT 0"),
+    ("users", "odoo_user_id", "odoo_user_id INTEGER"),
+    ("users", "odoo_user_name", "odoo_user_name VARCHAR DEFAULT ''"),
     ("projects", "odoo_project_id", "odoo_project_id INTEGER"),
     ("projects", "odoo_project_name", "odoo_project_name VARCHAR DEFAULT ''"),
 ]

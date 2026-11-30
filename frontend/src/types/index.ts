@@ -10,6 +10,8 @@ export interface User {
   is_active: boolean;
   created_at: string;
   must_change_password?: boolean;
+  odoo_user_id?: number | null;
+  odoo_user_name?: string;
 }
 
 export interface CreatedUser extends User {
