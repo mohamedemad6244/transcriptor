@@ -92,14 +92,15 @@ export default function AppShell({ user, onLogout, children, onNotify }: AppShel
 
   const utilityButtons = (
     <>
-      <button onClick={toggleLang} title={t('Switch language')} className="icon-btn text-xs font-semibold">
-        <Languages className="h-4 w-4" />
-        <span className="ms-1">{lang === 'ar' ? 'EN' : 'ع'}</span>
+      <button onClick={toggleLang} title={t('Switch language')}
+        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 px-2.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800">
+        <Languages className="h-4 w-4 shrink-0" />
+        {lang === 'ar' ? 'English' : 'العربية'}
       </button>
-      <button onClick={toggle} title={dark ? t('Switch to light mode') : t('Switch to dark mode')} className="icon-btn">
+      <button onClick={toggle} title={dark ? t('Switch to light mode') : t('Switch to dark mode')} className="icon-btn h-8 w-8 !p-0 inline-flex items-center justify-center">
         {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>
-      <button onClick={onLogout} title={t('Sign out')} className="icon-btn hover:text-red-600 dark:hover:text-red-400">
+      <button onClick={onLogout} title={t('Sign out')} className="icon-btn inline-flex h-8 w-8 items-center justify-center !p-0 hover:text-red-600 dark:hover:text-red-400">
         <LogOut className="h-4 w-4" />
       </button>
     </>
@@ -142,7 +143,7 @@ export default function AppShell({ user, onLogout, children, onNotify }: AppShel
               <p className="text-xs text-neutral-500 dark:text-neutral-400">{t(roleLabel[user.role] || user.role)} · {t('My account')}</p>
             </div>
           </button>
-          <div className="mt-1 flex items-center justify-end gap-1">{utilityButtons}</div>
+          <div className="mt-2 flex items-center justify-between gap-1 border-t border-neutral-100 pt-2 dark:border-neutral-800">{utilityButtons}</div>
         </div>
       </aside>
 

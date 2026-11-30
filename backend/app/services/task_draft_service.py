@@ -14,7 +14,10 @@ brief from the meeting summary, the source and the quote.
 from app.utils.logger import logger
 from app.utils.time_utils import format_timestamp
 
-QUOTE_WINDOW_SECONDS = 25
+QUOTE_WINDOW_SECONDS = 12
+MAX_QUOTE_LINES = 4
+MAX_REQUIREMENTS = 4
+MAX_ACCEPTANCE = 3
 
 
 def _seconds(label: str | None) -> float | None:
@@ -41,14 +44,20 @@ def quote(meeting, time_label: str | None) -> list[str]:
         if at - QUOTE_WINDOW_SECONDS <= start <= at + QUOTE_WINDOW_SECONDS:
             speaker = f"{seg['speaker']}: " if seg.get("speaker") else ""
             lines.append(f"[{format_timestamp(start)}] {speaker}{seg.get('text', '').strip()}")
-    return lines[:8]
+    return lines[:MAX_QUOTE_LINES]
+
+
+def _first_sentences(text: str, count: int) -> str:
+    """The first `count` sentences, so the template brief stays short."""
+    import re
+    parts = [p.strip() for p in re.split(r"(?<=[.!?؟])\s+", (text or "").strip()) if p.strip()]
+    return " ".join(parts[:count])
 
 
 def build_markdown(meeting, action: dict, ai: dict | None, app_url: str = "") -> str:
-    summary = (meeting.summary or {}).get("summary", "")
-    brief = (ai or {}).get("brief") or summary or action.get("task", "")
-    requirements = [r for r in (ai or {}).get("requirements") or [] if r]
-    acceptance = [a for a in (ai or {}).get("acceptance") or [] if a]
+    brief = (ai or {}).get("brief") or _first_sentences((meeting.summary or {}).get("summary", ""), 2) or action.get("task", "")
+    requirements = [r for r in (ai or {}).get("requirements") or [] if r][:MAX_REQUIREMENTS]
+    acceptance = [a for a in (ai or {}).get("acceptance") or [] if a][:MAX_ACCEPTANCE]
 
     md = ["## Brief", brief.strip(), ""]
     if requirements:
@@ -70,8 +79,6 @@ def build_markdown(meeting, action: dict, ai: dict | None, app_url: str = "") ->
         md.append(f"- **Owner (from the meeting):** {action['owner']}")
     if action.get("due"):
         md.append(f"- **Due (from the meeting):** {action['due']}")
-    if meeting.context:
-        md.append(f"- **Meeting topic:** {meeting.context}")
 
     said = quote(meeting, action.get("time"))
     if said:

@@ -155,7 +155,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               </button>
             </h1>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="meeting-meta mt-3 flex flex-wrap items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300">
             <span className="chip bg-neutral-100 dark:bg-neutral-800">
               <CalendarDays className="h-3 w-3" />
               {new Date(meeting.created_at + 'Z').toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}
@@ -172,13 +172,13 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               <select
                 value={meeting.project_id ?? ''}
                 onChange={(e) => setProject(e.target.value)}
-                className="max-w-40 cursor-pointer appearance-none bg-transparent pe-3 outline-none"
+                className="min-w-24 max-w-56 cursor-pointer appearance-none bg-transparent pe-5 font-medium outline-none"
                 title={t('Project')}
               >
                 <option value="">{t('No project')}</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
-              <ChevronDown className="pointer-events-none absolute end-1.5 h-3 w-3 opacity-60" />
+              <ChevronDown className="pointer-events-none absolute end-2 h-3.5 w-3.5 opacity-60" />
             </span>
             {tags.map((tag) => (
               <span key={tag} dir="auto" className="chip bg-neutral-100 dark:bg-neutral-800">
@@ -195,7 +195,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               onKeyDown={(e) => { if (e.key === 'Enter') addTag(); }}
               onBlur={addTag}
               placeholder={t('+ tag')}
-              className="w-20 rounded-full border border-dashed border-neutral-300 bg-transparent px-2 py-0.5 text-xs outline-none focus:w-32 focus:border-indigo-400 dark:border-neutral-700"
+              className="w-24 rounded-full border border-dashed border-neutral-300 bg-transparent px-3 py-1 text-sm outline-none focus:w-40 focus:border-indigo-400 dark:border-neutral-700"
             />
           </div>
           {meeting.context && (

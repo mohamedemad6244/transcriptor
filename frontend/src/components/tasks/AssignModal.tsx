@@ -103,8 +103,8 @@ export default function AssignModal({ tasks, onClose, onDone, onError, defaultOd
   };
 
   return (
-    <Modal title={tr('Send to Odoo')} onClose={onClose} width="max-w-3xl">
-      <div className="grid gap-5 md:grid-cols-[1fr_260px]">
+    <Modal title={tr('Send to Odoo')} onClose={onClose} width="max-w-6xl">
+      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         {/* Tasks with their details */}
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -126,7 +126,7 @@ export default function AssignModal({ tasks, onClose, onDone, onError, defaultOd
             </p>
           )}
 
-          <ul className="max-h-[55vh] space-y-2 overflow-y-auto pe-1">
+          <ul className="max-h-[68vh] space-y-2 overflow-y-auto pe-1">
             {chosen.map((task) => {
               const key = keyOf(task);
               const isOpen = open === key;
@@ -136,7 +136,7 @@ export default function AssignModal({ tasks, onClose, onDone, onError, defaultOd
                     <button onClick={() => setOpen(isOpen ? null : key)} className="flex min-w-0 flex-1 items-start gap-2 text-start">
                       <ChevronDown className={`mt-0.5 h-4 w-4 shrink-0 text-neutral-400 transition-transform ${isOpen ? '' : '-rotate-90 rtl:rotate-90'}`} />
                       <span className="min-w-0">
-                        <span dir="auto" className="block text-start text-sm font-medium">{task.task}</span>
+                        <span dir="auto" className="block text-start text-[15px] font-semibold">{task.task}</span>
                         <span className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-400">
                           <span dir="auto" className="truncate">{task.meeting_title}</span>
                           {details[key] && (
@@ -165,16 +165,16 @@ export default function AssignModal({ tasks, onClose, onDone, onError, defaultOd
                       </div>
                       {preview ? (
                         <div
-                          className="odoo-preview max-h-80 overflow-y-auto rounded-lg border border-neutral-200 p-3 text-sm dark:border-neutral-700"
+                          className="odoo-preview max-h-[50vh] overflow-y-auto overflow-x-hidden break-words rounded-lg border border-neutral-200 bg-neutral-50/50 p-4 text-[15px] dark:border-neutral-700 dark:bg-neutral-800/30"
                           dangerouslySetInnerHTML={{ __html: markdownToHtml(details[key] || '') }}
                         />
                       ) : (
                         <textarea
                           dir="auto"
-                          rows={12}
+                          rows={16}
                           value={details[key] || ''}
                           onChange={(e) => setDetails({ ...details, [key]: e.target.value })}
-                          className="input font-mono !text-xs !leading-6"
+                          className="input font-mono !text-sm !leading-7"
                           placeholder={loadingDrafts ? tr('Preparing the details...') : ''}
                         />
                       )}
@@ -187,7 +187,7 @@ export default function AssignModal({ tasks, onClose, onDone, onError, defaultOd
         </div>
 
         {/* Where it goes */}
-        <div className="space-y-3">
+        <div className="space-y-4 rounded-xl bg-neutral-50 p-4 dark:bg-neutral-800/40 lg:self-start">
           <div>
             <label className="label">{tr('Odoo project')}</label>
             <input dir="auto" value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}

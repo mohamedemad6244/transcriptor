@@ -123,3 +123,11 @@
 .odoo-preview li, .odoo-preview p { line-height: 1.8; }
 .odoo-preview blockquote { border-inline-start: 3px solid #c7d2fe; padding-inline-start: 0.75rem; color: #6b7280; margin: 0.25rem 0; }
 .odoo-preview a { color: #4f46e5; text-decoration: underline; }
+
+/* Meeting header: info chips one size up, so date/duration/owner/status/project read easily. */
+.meeting-meta .chip {
+  @apply gap-1.5 px-3 py-1 text-sm;
+}
+.meeting-meta .chip svg {
+  @apply h-3.5 w-3.5;
+}

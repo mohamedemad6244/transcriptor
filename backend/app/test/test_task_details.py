@@ -77,3 +77,16 @@ def test_create_task_sends_html_description(monkeypatch):
     monkeypatch.setattr(service, "_models", lambda: Models())
     service.create_task(5, "Send API spec", "## Brief\nDo it")
     assert sent["values"]["description"] == '<h3 dir="auto">Brief</h3>\n<p dir="auto">Do it</p>'
+
+
+def test_descriptions_stay_short():
+    class Wordy:
+        def task_details(self, m, tasks):
+            return [{"i": 0, "brief": "b", "requirements": [f"r{i}" for i in range(9)], "acceptance": [f"a{i}" for i in range(9)]}]
+    [draft] = task_draft_service.drafts(meeting(), ["Send API spec"], use_ai=True, llm=Wordy())
+    md = draft["markdown"]
+    assert md.count("\n- r") == task_draft_service.MAX_REQUIREMENTS
+    assert md.count("- [ ] a") == task_draft_service.MAX_ACCEPTANCE
+    long_summary = SimpleNamespace(**{**meeting().__dict__, "summary": {"summary": "One. Two. Three. Four.", "action_items": []}})
+    [plain] = task_draft_service.drafts(long_summary, ["x"], use_ai=False)
+    assert plain["markdown"].startswith("## Brief\nOne. Two.\n")
