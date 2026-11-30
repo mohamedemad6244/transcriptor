@@ -48,7 +48,8 @@ def _clean(body: ProjectBody) -> dict:
 
 @router.get("/projects")
 def list_projects(db=Depends(get_db), _user=Depends(get_current_user)):
-    meetings = db.query(MeetingModel).all()
+    from app.services.visibility import visible
+    meetings = visible(_user, db.query(MeetingModel).all())
     projects = db.query(ProjectModel).order_by(ProjectModel.name).all()
     return [_project_dict(p, meetings) for p in projects]
 
@@ -90,7 +91,10 @@ def delete_project(project_id: int, db=Depends(get_db), _user=Depends(require_ro
 
 @router.get("/search")
 def search(q: str, project_id: int | None = None, db=Depends(get_db), _user=Depends(get_current_user)):
-    return {"query": q, "results": search_service.search(db, engine, q, project_id)}
+    from app.services.visibility import can_see
+    hits = search_service.search(db, engine, q, project_id, limit=200)
+    allowed = {h["meeting_id"] for h in hits if can_see(_user, db.get(MeetingModel, h["meeting_id"]))}
+    return {"query": q, "results": [h for h in hits if h["meeting_id"] in allowed][:50]}
 
 
 # ---------- sharing ----------
@@ -105,7 +109,9 @@ def _link_dict(link) -> dict:
 @router.post("/meetings/{meeting_id}/shares")
 def create_share(meeting_id: str, body: ShareBody, db=Depends(get_db),
                  user=Depends(require_roles("admin", "manager"))):
-    if not db.get(MeetingModel, meeting_id):
+    from app.services.visibility import can_see
+    found = db.get(MeetingModel, meeting_id)
+    if not found or not can_see(user, found):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
     days = body.days if body.days and body.days > 0 else None
     link = share_service.create(db, meeting_id, user.display_name or user.username,

@@ -57,9 +57,10 @@ def _parse_day(value) -> date | None:
         return None
 
 
-def overview(db, today: date | None = None, weeks: int = 12) -> dict:
+def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
     today = today or datetime.utcnow().date()
-    meetings = db.query(MeetingModel).order_by(MeetingModel.created_at.desc()).all()
+    from app.services.visibility import visible
+    meetings = visible(user, db.query(MeetingModel).order_by(MeetingModel.created_at.desc()).all())
 
     # --- counters --------------------------------------------------------------
     total_seconds = sum(m.duration or 0 for m in meetings if m.status == "transcribed")

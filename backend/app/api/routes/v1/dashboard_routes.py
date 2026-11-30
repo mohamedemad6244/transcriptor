@@ -9,4 +9,4 @@ router = APIRouter(tags=["Dashboard"])
 @router.get("/dashboard/overview")
 def overview(db=Depends(get_db), _user=Depends(get_current_user)):
     """Counters, weekly activity, this month's cost, recent meetings and open tasks."""
-    return dashboard_service.overview(db)
+    return dashboard_service.overview(db, user=_user)

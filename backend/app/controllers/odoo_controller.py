@@ -84,8 +84,9 @@ class OdooController:
     # ---------- dashboard ----------
 
     @staticmethod
-    def dashboard_tasks(db):
-        meetings = MeetingRepository.get_all_meetings(db)
+    def dashboard_tasks(db, user=None):
+        from app.services.visibility import visible
+        meetings = visible(user, MeetingRepository.get_all_meetings(db))
         items = []
         for meeting in meetings:
             action_items = (meeting.summary or {}).get("action_items") or []

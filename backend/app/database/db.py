@@ -12,6 +12,7 @@ from app.models.settings_model import AppSettingModel  # noqa: F401
 from app.models.user_model import UserModel  # noqa: F401
 from app.models.usage_model import UsageLogModel  # noqa: F401
 from app.models.project_model import ProjectModel, ShareLinkModel  # noqa: F401
+from app.models.job_model import JobModel  # noqa: F401
 
 engine = create_engine(
     settings.DATABASE_URL,
@@ -33,6 +34,7 @@ MIGRATIONS = [
     ("meetings", "assignments", "assignments JSON"),
     ("meetings", "project_id", "project_id INTEGER"),
     ("meetings", "tags", "tags JSON"),
+    ("meetings", "owner_id", "owner_id INTEGER"),
 ]
 
 
@@ -49,10 +51,13 @@ def recover_interrupted_meetings() -> int:
     """Background work dies with the server process. A meeting left in an in-progress
     state after a restart would spin forever, so mark it failed; the existing Retry
     button starts it again."""
+    from app.models.job_model import JobModel
     from app.models.meeting_model import MeetingModel
     db = SessionLocal()
     try:
-        stuck = db.query(MeetingModel).filter(MeetingModel.status.in_(["uploaded", "transcribing"])).all()
+        queued = {j.meeting_id for j in db.query(JobModel).filter(JobModel.status.in_(["queued", "running"])).all()}
+        stuck = [m for m in db.query(MeetingModel).filter(MeetingModel.status.in_(["uploaded", "transcribing"])).all()
+                 if m.id not in queued]  # meetings with a queued job will simply run again
         for meeting in stuck:
             meeting.status = "failed"
             meeting.error = "The server restarted while this meeting was being transcribed. Press Retry."

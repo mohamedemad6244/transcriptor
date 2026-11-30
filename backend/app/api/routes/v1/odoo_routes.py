@@ -79,4 +79,4 @@ def unassign_task(meeting_id: str, task: str, db=Depends(get_db),
 
 @router.get("/dashboard/tasks", response_model=DashboardTasksResponseSchema)
 def dashboard_tasks(db=Depends(get_db), _user=Depends(get_current_user)):
-    return odoo.dashboard_tasks(db)
+    return odoo.dashboard_tasks(db, user=_user)

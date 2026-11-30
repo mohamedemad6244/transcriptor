@@ -11,11 +11,16 @@ from app.database.db import init_db, recover_interrupted_meetings
 async def lifespan(app: FastAPI):
     check_security(settings)
     init_db()
-    recover_interrupted_meetings()
+    from app.services.job_queue import get_queue
+    queue = get_queue()
+    queue.recover()                 # interrupted jobs -> queued again
+    recover_interrupted_meetings()  # in-progress meetings with no job -> failed (press Retry)
     from app.database.db import SessionLocal, engine
     from app.services import search_service
     search_service.backfill(engine, SessionLocal)
+    queue.start()
     yield
+    queue.stop()
 
 
 app = FastAPI(

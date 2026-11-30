@@ -20,11 +20,14 @@ router = APIRouter(prefix="/meetings", tags=["Meetings"])
 controller = MeetingController()
 
 
-def get_meeting_or_404(db, meeting_id: str):
+def get_meeting_or_404(db, meeting_id: str, user=None):
+    """The meeting, or 404 if it does not exist or this user may not see it
+    (same answer in both cases, so ids cannot be probed)."""
+    from app.services.visibility import can_see
     if not meeting_id.isalnum():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
     meeting = controller.get_meeting_by_id(db, meeting_id)
-    if not meeting:
+    if not meeting or not can_see(user, meeting):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
     return meeting
 
@@ -59,29 +62,32 @@ def create_meeting(
         )
 
     meeting = controller.create_meeting(db, file, context)
+    meeting = MeetingRepository.update_meeting(db, meeting.id, {"owner_id": _user.id})
     if project_id.strip().isdigit():
         from app.models.project_model import ProjectModel
         if db.get(ProjectModel, int(project_id)):
             meeting = MeetingRepository.update_meeting(db, meeting.id, {"project_id": int(project_id)})
-    background_tasks.add_task(controller.process_meeting, meeting.id)
+    from app.services.job_queue import get_queue
+    get_queue().enqueue(meeting.id)
     return meeting
 
 
 @router.get("", response_model=MeetingListResponseSchema)
 def get_meetings(db=Depends(get_db), _user=Depends(get_current_user)):
     from app.services.dashboard_service import list_item
-    meetings = [list_item(m) for m in controller.get_meetings(db)]
+    from app.services.visibility import visible
+    meetings = [list_item(m) for m in visible(_user, controller.get_meetings(db))]
     return {"count": len(meetings), "data": meetings}
 
 
 @router.get("/{meeting_id}", response_model=MeetingResponseSchema)
 def get_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
-    return get_meeting_or_404(db, meeting_id)
+    return get_meeting_or_404(db, meeting_id, _user)
 
 
 @router.delete("/{meeting_id}", response_model=MeetingDeleteResponseSchema)
 def delete_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
-    get_meeting_or_404(db, meeting_id)
+    get_meeting_or_404(db, meeting_id, _user)
     deleted = controller.delete_meeting(db, meeting_id)
     from app.database.db import engine
     from app.services import search_service
@@ -91,7 +97,7 @@ def delete_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_curren
 
 @router.get("/{meeting_id}/media")
 def get_media(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
-    meeting = get_meeting_or_404(db, meeting_id)
+    meeting = get_meeting_or_404(db, meeting_id, _user)
     if not os.path.exists(meeting.media_path):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media file not found")
     media_type = mimetypes.guess_type(meeting.media_path)[0] or "application/octet-stream"
@@ -101,7 +107,7 @@ def get_media(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_use
 @router.patch("/{meeting_id}", response_model=MeetingResponseSchema)
 def update_meeting(meeting_id: str, body: MeetingUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
     """Rename a meeting or change its topic."""
-    get_meeting_or_404(db, meeting_id)
+    get_meeting_or_404(db, meeting_id, _user)
     changes = {}
     if body.title is not None:
         title = body.title.strip()
@@ -120,7 +126,7 @@ def update_meeting(meeting_id: str, body: MeetingUpdateSchema, db=Depends(get_db
     if body.tags is not None:
         tags = [t.strip()[:40] for t in body.tags if t and t.strip()]
         changes["tags"] = list(dict.fromkeys(tags))[:20]
-    return MeetingRepository.update_meeting(db, meeting_id, changes) if changes else get_meeting_or_404(db, meeting_id)
+    return MeetingRepository.update_meeting(db, meeting_id, changes) if changes else get_meeting_or_404(db, meeting_id, _user)
 
 
 @router.patch("/{meeting_id}/segments/{index}", response_model=MeetingResponseSchema)
@@ -128,7 +134,7 @@ def update_segment(meeting_id: str, index: int, body: SegmentUpdateSchema, db=De
                    _user=Depends(get_current_user)):
     """Correct one transcript line by hand. The model's version stays in "raw"."""
     from app.services.transcript_edit_service import edit_segment
-    meeting = get_meeting_or_404(db, meeting_id)
+    meeting = get_meeting_or_404(db, meeting_id, _user)
     try:
         segments, segments_en = edit_segment(meeting.segments or [], meeting.segments_en, index, body.text)
     except IndexError:
@@ -151,13 +157,13 @@ def update_segment(meeting_id: str, index: int, body: SegmentUpdateSchema, db=De
 
 @router.put("/{meeting_id}/notes", response_model=MeetingResponseSchema)
 def update_notes(meeting_id: str, body: NotesUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
-    get_meeting_or_404(db, meeting_id)
+    get_meeting_or_404(db, meeting_id, _user)
     return controller.update_notes(db, meeting_id, body.notes)
 
 
 @router.post("/{meeting_id}/summary", response_model=MeetingResponseSchema)
 def create_summary(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
-    meeting = get_meeting_or_404(db, meeting_id)
+    meeting = get_meeting_or_404(db, meeting_id, _user)
     require_transcript(meeting)
     try:
         return controller.summarize(db, meeting)
@@ -167,7 +173,7 @@ def create_summary(meeting_id: str, db=Depends(get_db), _user=Depends(get_curren
 
 @router.post("/{meeting_id}/analysis", response_model=MeetingResponseSchema)
 def create_analysis(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
-    meeting = get_meeting_or_404(db, meeting_id)
+    meeting = get_meeting_or_404(db, meeting_id, _user)
     require_transcript(meeting)
     try:
         return controller.analyze(db, meeting)
@@ -177,7 +183,7 @@ def create_analysis(meeting_id: str, db=Depends(get_db), _user=Depends(get_curre
 
 @router.post("/{meeting_id}/ask", response_model=AskResponseSchema)
 def ask_question(meeting_id: str, body: AskRequestSchema, db=Depends(get_db), _user=Depends(get_current_user)):
-    meeting = get_meeting_or_404(db, meeting_id)
+    meeting = get_meeting_or_404(db, meeting_id, _user)
     require_transcript(meeting)
     if not body.question.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="السؤال فاضي")
@@ -190,20 +196,21 @@ def ask_question(meeting_id: str, body: AskRequestSchema, db=Depends(get_db), _u
 
 @router.delete("/{meeting_id}/chat", response_model=MeetingResponseSchema)
 def clear_chat(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
-    get_meeting_or_404(db, meeting_id)
+    get_meeting_or_404(db, meeting_id, _user)
     return controller.clear_chat(db, meeting_id)
 
 
 @router.post("/{meeting_id}/retry", response_model=MeetingResponseSchema)
 def retry_meeting(meeting_id: str, background_tasks: BackgroundTasks,
                   db=Depends(get_db), _user=Depends(get_current_user)):
-    meeting = get_meeting_or_404(db, meeting_id)
+    meeting = get_meeting_or_404(db, meeting_id, _user)
     if meeting.status != "failed":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="المعالجة شغالة أصلاً أو خلصت")
     MeetingRepository.update_meeting(db, meeting_id, {
         "status": "uploaded", "error": None, "progress_done": 0, "progress_total": 0,
     })
-    background_tasks.add_task(controller.process_meeting, meeting_id)
+    from app.services.job_queue import get_queue
+    get_queue().enqueue(meeting_id)
     return controller.get_meeting_by_id(db, meeting_id)
 
 
@@ -214,7 +221,7 @@ def retry_meeting(meeting_id: str, background_tasks: BackgroundTasks,
 @router.post("/{meeting_id}/translate", response_model=MeetingResponseSchema)
 def translate_meeting(meeting_id: str, background_tasks: BackgroundTasks,
                       db=Depends(get_db), _user=Depends(get_current_user)):
-    meeting = get_meeting_or_404(db, meeting_id)
+    meeting = get_meeting_or_404(db, meeting_id, _user)
     require_transcript(meeting)
     if meeting.translate_status == "translating":
         return meeting
@@ -229,7 +236,7 @@ def translate_meeting(meeting_id: str, background_tasks: BackgroundTasks,
 
 @router.get("/{meeting_id}/export", response_class=PlainTextResponse)
 def export_meeting(meeting_id: str, format: str = "md", db=Depends(get_db), _user=Depends(get_current_user)):
-    meeting = get_meeting_or_404(db, meeting_id)
+    meeting = get_meeting_or_404(db, meeting_id, _user)
     if format == "docx":
         from fastapi.responses import Response
         from app.services.export_service import to_docx

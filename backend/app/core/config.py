@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     # "production" refuses to start with the default JWT secret or admin password.
     APP_ENV: str = "development"
 
+    # "all": every user sees every meeting. "own": members only see meetings they
+    # uploaded (admins and managers still see all).
+    MEETING_VISIBILITY: str = "all"
+
     # Auth
     JWT_SECRET: str = "change-me-in-production"
     JWT_EXPIRE_HOURS: int = 24 * 7

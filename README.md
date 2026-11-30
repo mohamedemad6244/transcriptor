@@ -143,3 +143,14 @@ If you serve the built `frontend/dist` from another web server, send unknown pat
 
 UI language: the language button in the sidebar switches English/Arabic (and the page direction).
 Arabic text lives in `frontend/src/i18n/ar.ts`; the English text itself is the key.
+
+## Background work and access
+
+- **Transcription queue.** Uploads and retries are stored as jobs in the database and processed
+  by a worker thread inside the backend (no extra process to run). If the backend stops in the
+  middle, the job is picked up again at the next start; after 3 interrupted attempts it is marked
+  failed with a Retry button.
+- **Who sees which meeting.** `MEETING_VISIBILITY=all` (default): everyone signed in sees every
+  meeting. `MEETING_VISIBILITY=own`: members only see meetings they uploaded; admins and managers
+  see everything. Share links can only be created by admins and managers.
+- **Frontend tests:** `cd frontend` then `npm test`.
