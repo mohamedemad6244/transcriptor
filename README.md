@@ -154,3 +154,11 @@ Arabic text lives in `frontend/src/i18n/ar.ts`; the English text itself is the k
   meeting. `MEETING_VISIBILITY=own` (default): members only see meetings they uploaded; admins and managers
   see everything. Share links can only be created by admins and managers.
 - **Frontend tests:** `cd frontend` then `npm test`.
+
+## Passwords
+
+- **Change your own password:** click your name at the bottom of the sidebar ("My account").
+- **Reset someone else's password (admin):** Users page, key icon on their row. They get a new
+  temporary password (shown once, with a ready-to-send message) and must choose their own at login.
+- **Locked out (e.g. the admin forgot their password):** on the server, in the `backend` folder:
+  `python -m app.reset_password admin` prints a temporary password (`--list` shows all usernames).

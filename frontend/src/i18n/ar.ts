@@ -335,6 +335,7 @@ export const ar: Record<string, string> = {
   'Save and test connection': 'احفظ واختبر الاتصال',
 
   // Login
+  'Forgot your password? Ask an admin to reset it from the Users page.': 'نسيت كلمة السر؟ اطلب من الأدمن يعملك واحدة جديدة من صفحة المستخدمين.',
   'Sign in to your workspace': 'سجّل الدخول لمساحة العمل',
   'Username': 'اسم المستخدم',
   'Password': 'كلمة السر',

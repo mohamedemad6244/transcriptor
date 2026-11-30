@@ -80,3 +80,13 @@ def test_user_linked_to_odoo_user(client, admin_headers):
     assert r["odoo_user_id"] == 7 and r["odoo_user_name"] == "Sara"
     r = client.put(f"/auth/users/{r['id']}", headers=admin_headers, json={"clear_odoo_user": True}).json()
     assert r["odoo_user_id"] is None and r["odoo_user_name"] == ""
+
+
+def test_reset_password_command(client, admin_headers, capsys):
+    from app.reset_password import main
+    client.post("/auth/users", headers=admin_headers, json={"username": "locked1", "role": "admin"})
+    assert main(["locked1"]) == 0
+    temp = [l for l in capsys.readouterr().out.splitlines() if l.startswith("Temporary password:")][0].split()[-1]
+    login = client.post("/auth/login", json={"username": "locked1", "password": temp})
+    assert login.status_code == 200 and login.json()["user"]["must_change_password"] is True
+    assert main(["nobody-here"]) == 2

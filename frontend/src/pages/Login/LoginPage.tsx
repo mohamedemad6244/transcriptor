@@ -71,6 +71,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} {t('Sign in')}
           </button>
         </form>
+        <p className="mt-4 text-center text-xs text-neutral-400">{t('Forgot your password? Ask an admin to reset it from the Users page.')}</p>
       </div>
     </div>
   );
