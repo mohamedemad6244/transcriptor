@@ -112,6 +112,8 @@ class AudioService:
         start time; it falls back to fixed-length pieces if silence detection fails.
         """
         if not self.has_ffmpeg():
+            logger.warning("ffmpeg not found: %s is sent as ONE piece, so the transcript gets a single "
+                           "timestamp and no cost. Install it: winget install Gyan.FFmpeg", path.name)
             return self._single_piece(path)
         if settings.SPLIT_MODE == "silence":
             try:
