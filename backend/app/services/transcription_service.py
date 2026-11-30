@@ -5,13 +5,10 @@ import httpx
 
 from app.core.config import settings
 from app.services.observability_service import observability
+from app.services.transcript_cleanup import build_prompt, parse_glossary
 
 API_URL = "https://api.openai.com/v1/audio/transcriptions"
 
-BASE_PROMPT = (
-    "اجتماع بالعربية باللهجة المصرية، وفيه مصطلحات إنجليزية تقنية "
-    "زي meeting و deadline و API و requirements. اكتب الكلام زي ما اتقال."
-)
 
 # Uploads fail sometimes on flaky networks (connection resets, timeouts). Retry with backoff.
 MAX_ATTEMPTS = 5
@@ -25,7 +22,7 @@ class TranscriptionService:
         if not key or key.startswith("put-your"):
             raise RuntimeError("OPENAI_API_KEY مش موجود في ملف backend/app/.env")
 
-        prompt = BASE_PROMPT + (f" موضوع الاجتماع: {context}." if context else "")
+        prompt = build_prompt(context, parse_glossary(settings.TRANSCRIBE_GLOSSARY))
         data = {
             "model": settings.TRANSCRIBE_MODEL,
             "prompt": prompt,
@@ -35,16 +32,18 @@ class TranscriptionService:
 
         with observability.generation("transcribe", settings.TRANSCRIBE_MODEL,
                                       {"file": path.name, "context": context}) as generation:
-            text = self._post_with_retry(key, data, path.name, audio)
+            payload = self._post_with_retry(key, data, path.name, audio)
+            text = (payload.get("text") or "").strip()
             try:
-                generation.update(output=text[:20000])
+                generation.update(output=text[:20000], usage=payload.get("usage"))
             except Exception:
                 pass
         observability.flush()
         return text
 
     @staticmethod
-    def _post_with_retry(key: str, data: dict, filename: str, audio: bytes) -> str:
+    def _post_with_retry(key: str, data: dict, filename: str, audio: bytes) -> dict:
+        """POST the audio; returns the JSON response (text and, when the API sends it, usage)."""
         last_error: Exception | None = None
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
@@ -56,7 +55,7 @@ class TranscriptionService:
                     timeout=600,
                 )
                 if response.status_code == 200:
-                    return (response.json().get("text") or "").strip()
+                    return response.json()
                 if response.status_code == 429 or response.status_code >= 500:
                     last_error = RuntimeError(f"OpenAI transcription error {response.status_code}: {response.text[:300]}")
                 else:

@@ -5,6 +5,8 @@ from pathlib import Path
 from app.core.config import settings
 from app.repositories.meeting_repository import MeetingRepository
 from app.services.audio_service import AudioService
+from app.services.llm_service import LLMService
+from app.services.transcript_cleanup import clean_text, parse_glossary
 from app.services.transcription_service import TranscriptionService
 from app.utils.logger import logger
 
@@ -15,6 +17,7 @@ class MeetingService:
     def __init__(self):
         self.audio_service = AudioService()
         self.transcription_service = TranscriptionService()
+        self.llm_service = LLMService()
 
     def process(self, db, meeting_id: str) -> None:
         meeting = MeetingRepository.get_meeting_by_id(db, meeting_id)
@@ -37,6 +40,7 @@ class MeetingService:
 
             texts = self._transcribe_pieces(db, meeting_id, pieces, meeting.context or "")
             segments = self._build_segments(pieces, texts, info["duration"])
+            segments = self.improve_segments(segments)
 
             MeetingRepository.update_meeting(db, meeting_id, {
                 "segments": segments, "status": "transcribed", "error": None,
@@ -70,3 +74,60 @@ class MeetingService:
             end = pieces[index + 1][0] if index + 1 < len(pieces) else (duration or start + settings.CHUNK_SECONDS)
             segments.append({"start": float(start), "end": float(end), "text": text})
         return segments
+
+    # --- transcript quality ---------------------------------------------------------
+
+    def improve_segments(self, segments: list[dict]) -> list[dict]:
+        """Filter invented lines and loops, then let the LLM fix English terms.
+
+        The text as the model produced it is kept in "raw" so nothing is ever lost.
+        Any failure here is logged and the uncorrected text is used: a weaker
+        transcript is better than a failed meeting.
+        """
+        for segment in segments:
+            segment.setdefault("raw", segment["text"])
+            if settings.TRANSCRIPT_FILTER:
+                segment["text"] = clean_text(segment["text"])
+        segments = [s for s in segments if s["text"]]
+
+        if settings.TRANSCRIPT_LLM_CORRECTION and segments:
+            try:
+                self._correct_terms(segments)
+            except Exception as error:
+                logger.warning("term correction skipped: %s", error)
+        return segments
+
+    def _correct_terms(self, segments: list[dict]) -> None:
+        glossary = parse_glossary(settings.TRANSCRIBE_GLOSSARY)
+        for batch in self._batches(segments, settings.TRANSLATE_CHUNK_CHARS):
+            items = [{"i": i, "text": segments[i]["text"]} for i in batch]
+            for item in self.llm_service.correct_terms(items, glossary):
+                i, text = item.get("i"), (item.get("text") or "").strip()
+                if i in batch and self._safe_correction(segments[i]["text"], text):
+                    segments[i]["text"] = text
+
+    @staticmethod
+    def _batches(segments: list[dict], max_chars: int) -> list[list[int]]:
+        batches, current, size = [], [], 0
+        for i, segment in enumerate(segments):
+            if current and size + len(segment["text"]) > max_chars:
+                batches.append(current)
+                current, size = [], 0
+            current.append(i)
+            size += len(segment["text"])
+        if current:
+            batches.append(current)
+        return batches
+
+    @staticmethod
+    def _safe_correction(before: str, after: str) -> bool:
+        """Accept the LLM's version only if it did not rewrite or drop content.
+
+        Swapping a transliterated word for its English spelling keeps the word count
+        about the same (the "الـ" article may be split off), so a big change in length
+        means the model summarised or invented text: keep the original then.
+        """
+        if not after:
+            return False
+        n_before, n_after = len(before.split()), len(after.split())
+        return 0.8 * n_before <= n_after <= 1.3 * n_before + 2

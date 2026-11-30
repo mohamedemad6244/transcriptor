@@ -98,6 +98,8 @@ export const useCreateAnalysis = (id: string) => useMeetingMutation<void>(() => 
 export const useTranslate = (id: string) => useMeetingMutation<void>(() => apiService.translate(id));
 export const useRetry = (id: string) => useMeetingMutation<void>(() => apiService.retry(id));
 export const useClearChat = (id: string) => useMeetingMutation<void>(() => apiService.clearChat(id));
+export const useRenameSpeakers = (id: string) =>
+  useMeetingMutation<Record<string, string>>((renames) => apiService.renameSpeakers(id, renames));
 
 export function useAsk(id: string) {
   const queryClient = useQueryClient();

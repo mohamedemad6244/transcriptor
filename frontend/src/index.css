@@ -1,12 +1,91 @@
 @import "tailwindcss";
 
-html, body {
-  font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html,
+  body {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+      "Noto Sans Arabic", sans-serif;
+    @apply bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
+  }
+
+  ::selection {
+    @apply bg-indigo-100 text-indigo-900 dark:bg-indigo-500/30 dark:text-indigo-100;
+  }
 }
 
-.tr-seg-active {
-  background: #eef2ff;
-  box-shadow: inset -3px 0 0 #4f46e5;
+@layer components {
+  .card {
+    @apply rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 dark:border-neutral-700 dark:bg-neutral-900 dark:focus:border-indigo-400;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-medium text-neutral-500 dark:text-neutral-400;
+  }
+
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-indigo-600 text-white hover:bg-indigo-500 active:bg-indigo-700;
+  }
+
+  .btn-secondary {
+    @apply border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800;
+  }
+
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-500;
+  }
+
+  .btn-ghost {
+    @apply text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800;
+  }
+
+  .icon-btn {
+    @apply rounded-lg p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-300;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+
+  .nav-item {
+    @apply flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100;
+  }
+
+  .nav-item-active {
+    @apply bg-indigo-50 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300;
+  }
+
+  .nav-item.nav-item-active {
+    @apply bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300;
+  }
+
+  /* Active transcript line: subtle highlight with an inset accent bar */
+  .tr-seg-active {
+    @apply bg-indigo-50 dark:bg-indigo-500/10;
+    box-shadow: inset 2px 0 0 #6366f1;
+  }
+  /* Arabic rows read right to left, so the marker goes on the right edge. */
+  [dir="rtl"].tr-seg-active {
+    box-shadow: inset -2px 0 0 #6366f1;
+  }
+}
+
+/* Transcript text: Arabic needs more line height and a slightly larger size than Latin text. */
+.tr-text {
+  font-family: "Noto Sans Arabic", "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.9;
 }

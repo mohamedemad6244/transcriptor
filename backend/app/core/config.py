@@ -33,6 +33,17 @@ class Settings(BaseSettings):
     # Translation
     TRANSLATE_CHUNK_CHARS: int = 3000
 
+    # Transcript quality
+    # Company terms and names, comma separated, written the way they should appear
+    # (e.g. "Odoo, Samanco, settlement, VAT"). Used in the transcription prompt and
+    # by the LLM correction pass.
+    TRANSCRIBE_GLOSSARY: str = ""
+    # Drop other-language lines (e.g. invented Spanish) and repetition loops.
+    TRANSCRIPT_FILTER: bool = True
+    # Extra LLM pass that rewrites English words written in Arabic letters
+    # (الفيدباك -> feedback). One more LLM request per ~3000 characters.
+    TRANSCRIPT_LLM_CORRECTION: bool = True
+
     # Langfuse observability (leave empty to disable)
     LANGFUSE_PUBLIC_KEY: str = ""
     LANGFUSE_SECRET_KEY: str = ""

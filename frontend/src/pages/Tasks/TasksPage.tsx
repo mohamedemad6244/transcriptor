@@ -3,6 +3,7 @@ import { CheckCircle2, ExternalLink, KanbanSquare, RefreshCw, UserPlus } from 'l
 import { useDashboardTasks } from '../../hooks/useApi';
 import { DashboardTask, User } from '../../types';
 import AssignModal from '../../components/tasks/AssignModal';
+import EmptyState from '../../components/ui/EmptyState';
 
 interface TasksPageProps {
   user: User;
@@ -28,58 +29,76 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
   const done = items.filter((t) => t.assigned);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6" dir="ltr">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <KanbanSquare className="h-6 w-6 text-indigo-600" />
-          <h1 className="text-xl font-bold">Tasks Dashboard</h1>
-          <span className="text-sm text-slate-400">{open.length} open · {done.length} assigned</span>
+    <div>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
+            <KanbanSquare className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> Tasks
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+            {open.length} open · {done.length} assigned, from action items across your meetings.
+          </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => tasks.refetch()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50">
+          <button onClick={() => tasks.refetch()} className="btn-secondary !py-1.5 text-xs">
             <RefreshCw className={`h-3.5 w-3.5 ${tasks.isFetching ? 'animate-spin' : ''}`} /> Refresh
           </button>
           {canAssign && (
-            <button
-              onClick={() => setAssignOpen(true)}
-              disabled={open.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
+            <button onClick={() => setAssignOpen(true)} disabled={open.length === 0} className="btn-primary !py-1.5 text-xs">
               <UserPlus className="h-3.5 w-3.5" /> Assign to Odoo
             </button>
           )}
         </div>
-      </div>
+      </header>
 
-      {tasks.isLoading && <p className="text-sm text-slate-400">Loading tasks...</p>}
-      {tasks.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{(tasks.error as Error).message}</p>}
-      {!tasks.isLoading && items.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          No action items yet. Open a meeting and generate its summary first.
+      {tasks.isLoading && (
+        <div className="flex justify-center py-16 text-neutral-400">
+          <RefreshCw className="h-5 w-5 animate-spin" />
         </div>
+      )}
+      {tasks.error && (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+          {(tasks.error as Error).message}
+        </p>
+      )}
+      {!tasks.isLoading && items.length === 0 && (
+        <EmptyState
+          icon={<KanbanSquare className="h-5 w-5" />}
+          title="No action items yet"
+          description="Open a meeting and generate its summary first. Action items from all meetings show up here."
+        />
       )}
 
       <div className="space-y-5">
         {grouped.map(([meetingId, group]) => (
-          <section key={meetingId} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-3 text-sm font-bold text-slate-700">{group.title}</h2>
+          <section key={meetingId} className="card p-4">
+            <h2 dir="auto" className="mb-3 text-left text-sm font-semibold text-neutral-700 dark:text-neutral-300">
+              {group.title}
+            </h2>
             <ul className="space-y-2">
               {group.tasks.map((t, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm">
+                <li
+                  key={i}
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-neutral-100 px-3 py-2 text-sm dark:border-neutral-800"
+                >
                   {t.assigned ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   ) : (
-                    <span className="h-4 w-4 shrink-0 rounded-full border-2 border-slate-300" />
+                    <span className="h-4 w-4 shrink-0 rounded-full border-2 border-neutral-300 dark:border-neutral-600" />
                   )}
-                  <span className="flex-1">{t.task}</span>
-                  {t.owner && <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-600">{t.owner}</span>}
-                  {t.due && <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-700">{t.due}</span>}
+                  <span dir="auto" className="min-w-0 flex-1 text-left text-neutral-800 dark:text-neutral-200">{t.task}</span>
+                  {t.owner && (
+                    <span className="chip bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{t.owner}</span>
+                  )}
+                  {t.due && (
+                    <span className="chip bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{t.due}</span>
+                  )}
                   {t.assigned && (
                     <a
                       href={t.odoo_task_url || '#'}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 text-xs text-emerald-700 hover:bg-emerald-100"
+                      className="chip bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
                     >
                       {t.assignee_name || 'Assigned'} <ExternalLink className="h-3 w-3" />
                     </a>

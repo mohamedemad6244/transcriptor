@@ -41,7 +41,7 @@ api.interceptors.response.use(
 // Turn the backend error body into a readable message
 function fail(error: any): never {
   const detail = error?.response?.data?.detail;
-  throw new Error(typeof detail === 'string' ? detail : error?.message || 'حصلت مشكلة');
+  throw new Error(typeof detail === 'string' ? detail : error?.message || 'Something went wrong');
 }
 
 export const apiService = {
@@ -136,6 +136,10 @@ export const apiService = {
 
   async clearChat(id: string): Promise<Meeting> {
     return (await api.delete(`/meetings/${id}/chat`)).data;
+  },
+
+  async renameSpeakers(id: string, renames: Record<string, string>): Promise<Meeting> {
+    try { return (await api.put(`/meetings/${id}/speakers`, { renames })).data; } catch (e) { return fail(e); }
   },
 
   mediaUrl(id: string): string {

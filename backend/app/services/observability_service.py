@@ -1,9 +1,43 @@
+import json
+import logging
 import uuid
 from datetime import datetime, timezone
 
 import httpx
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+def _to_json(value) -> str:
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False, default=str)
+
+
+def _token_usage(usage) -> dict:
+    """OpenAI usage -> {"input": n, "output": n, "total": n}.
+
+    Handles the Responses API (input_tokens / output_tokens) and the older
+    prompt_tokens / completion_tokens names. Duration-based usage (some audio
+    models report seconds, not tokens) is ignored.
+    """
+    if not isinstance(usage, dict):
+        return {}
+    tokens = {
+        "input": usage.get("input_tokens", usage.get("prompt_tokens")),
+        "output": usage.get("output_tokens", usage.get("completion_tokens")),
+        "total": usage.get("total_tokens"),
+    }
+    tokens = {k: int(v) for k, v in tokens.items() if isinstance(v, (int, float))}
+    if "total" not in tokens and {"input", "output"} <= tokens.keys():
+        tokens["total"] = tokens["input"] + tokens["output"]
+    return tokens
+
+
+def _unix_nanos(moment: datetime) -> int:
+    return int(moment.timestamp() * 1_000_000_000)
 
 
 class _NullGeneration:
@@ -26,6 +60,7 @@ class _LangfuseGeneration:
         self._model = model
         self._input = input_data
         self._output = None
+        self._usage = None
         self._start = None
 
     def __enter__(self):
@@ -34,6 +69,7 @@ class _LangfuseGeneration:
 
     def update(self, **kwargs):
         self._output = kwargs.get("output", self._output)
+        self._usage = kwargs.get("usage", self._usage)
 
     def __exit__(self, exc_type, exc, tb):
         self._service.record_generation(
@@ -44,6 +80,7 @@ class _LangfuseGeneration:
             start=self._start,
             end=datetime.now(timezone.utc),
             error=str(exc) if exc else None,
+            usage=self._usage,
         )
         return False
 
@@ -67,36 +104,61 @@ class ObservabilityService:
         return _LangfuseGeneration(self, name, model, input_data)
 
     def record_generation(self, name: str, model: str, input_data: dict,
-                          output, start, end, error: str | None = None):
-        trace_id = uuid.uuid4().hex
-        now = datetime.now(timezone.utc).isoformat()
-        generation = {
-            "id": uuid.uuid4().hex,
-            "traceId": trace_id,
+                          output, start, end, error: str | None = None, usage: dict | None = None):
+        """Send one generation as an OpenTelemetry span.
+
+        Langfuse v4 servers (LANGFUSE_MIGRATION_V4_WRITE_MODE=events_only) reject
+        trace/generation events on /api/public/ingestion; the OTLP endpoint works on
+        both old and new servers, so it is the only one used here.
+        """
+        attributes = {
+            "langfuse.trace.name": name,
+            "langfuse.observation.type": "generation",
+            "langfuse.observation.input": _to_json(input_data),
+            "langfuse.observation.output": _to_json(output),
+            "langfuse.trace.metadata.source": "meetscribe",
+            "gen_ai.request.model": model,
+        }
+        tokens = _token_usage(usage)
+        if tokens:
+            # Langfuse turns these into cost using the model price set under
+            # Settings -> Models in the Langfuse UI.
+            attributes["langfuse.observation.usage_details"] = json.dumps(tokens)
+        if error:
+            attributes["langfuse.observation.level"] = "ERROR"
+            attributes["langfuse.observation.status_message"] = error[:500]
+
+        span = {
+            "traceId": uuid.uuid4().hex,          # 32 hex chars
+            "spanId": uuid.uuid4().hex[:16],      # 16 hex chars
             "name": name,
-            "model": model,
-            "input": input_data,
-            "output": output,
-            "startTime": start.isoformat(),
-            "endTime": end.isoformat(),
+            "kind": 1,
+            "startTimeUnixNano": str(_unix_nanos(start)),
+            "endTimeUnixNano": str(_unix_nanos(end)),
+            "attributes": [{"key": k, "value": {"stringValue": v}} for k, v in attributes.items()]
+            + [{"key": f"gen_ai.usage.{k}_tokens", "value": {"intValue": str(v)}}
+               for k, v in tokens.items() if k in ("input", "output")],
         }
         if error:
-            generation["level"] = "ERROR"
-            generation["statusMessage"] = error[:500]
-        batch = [
-            {"id": uuid.uuid4().hex, "type": "trace-create", "timestamp": now,
-             "body": {"id": trace_id, "name": name, "metadata": {"source": "transcriptor"}}},
-            {"id": uuid.uuid4().hex, "type": "generation-create", "timestamp": now, "body": generation},
-        ]
+            span["status"] = {"code": 2, "message": error[:500]}
+        payload = {"resourceSpans": [{
+            "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "meetscribe"}}]},
+            "scopeSpans": [{"scope": {"name": "meetscribe"}, "spans": [span]}],
+        }]}
+
         try:
-            httpx.post(
-                f"{settings.LANGFUSE_HOST.rstrip('/')}/api/public/ingestion",
+            response = httpx.post(
+                f"{settings.LANGFUSE_HOST.rstrip('/')}/api/public/otel/v1/traces",
                 auth=(settings.LANGFUSE_PUBLIC_KEY, settings.LANGFUSE_SECRET_KEY),
-                json={"batch": batch},
+                json=payload,
                 timeout=10,
             )
-        except Exception:
-            pass  # observability must never break the app
+            if response.status_code >= 300:
+                logger.warning("Langfuse rejected trace '%s': HTTP %s %s",
+                               name, response.status_code, response.text[:300])
+        except Exception as exc:
+            # observability must never break the app, but say why it is not working
+            logger.warning("Could not send trace '%s' to Langfuse: %s", name, exc)
 
     def flush(self):
         pass  # events are sent immediately

@@ -10,21 +10,21 @@ interface ListBlockProps {
 }
 
 const tones = {
-  default: 'border-slate-200 bg-white',
-  warning: 'border-amber-200 bg-amber-50',
-  danger: 'border-red-200 bg-red-50',
+  default: 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900',
+  warning: 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10',
+  danger: 'border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10',
 };
 
-export default function ListBlock({ title, items = [], tone = 'default', onSeek, emptyText = 'لا يوجد' }: ListBlockProps) {
+export default function ListBlock({ title, items = [], tone = 'default', onSeek, emptyText = 'None' }: ListBlockProps) {
   return (
     <section className={`rounded-xl border p-4 ${tones[tone]}`}>
-      <h3 className="mb-2 text-sm font-bold text-slate-700">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold text-neutral-700 dark:text-neutral-300">{title}</h3>
       {items.length === 0 ? (
-        <p className="text-sm text-slate-400">{emptyText}</p>
+        <p className="text-sm text-neutral-400 dark:text-neutral-500">{emptyText}</p>
       ) : (
-        <ul className="list-disc space-y-1 ps-5 text-sm leading-7 text-slate-800">
+        <ul className="list-disc space-y-1 pl-5 text-sm leading-7 text-neutral-800 dark:text-neutral-200">
           {items.map((item, i) => (
-            <li key={i}>{onSeek ? <TimeLinks text={item} onSeek={onSeek} /> : item}</li>
+            <li key={i} dir="auto" className="text-start">{onSeek ? <TimeLinks text={item} onSeek={onSeek} /> : item}</li>
           ))}
         </ul>
       )}

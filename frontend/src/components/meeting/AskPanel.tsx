@@ -12,11 +12,11 @@ interface AskPanelProps {
 }
 
 const suggestions = [
-  'إيه المتطلبات الناقصة أو اللي مش واضحة؟',
-  'مين المسؤول عن إيه، وإيه المواعيد؟',
-  'إيه القرارات اللي اتاخدت؟',
-  'فيه تعارض بين اللي اتقال؟',
-  'إيه الأسئلة اللي لازم أسألها للعميل؟',
+  'What requirements are missing or unclear?',
+  'Who owns what, and what are the deadlines?',
+  'What decisions were made?',
+  'Are there any contradictions in what was said?',
+  'What should I ask the client?',
 ];
 
 export default function AskPanel({ chat, asking, onAsk, onClear, onSeek }: AskPanelProps) {
@@ -35,22 +35,38 @@ export default function AskPanel({ chat, asking, onAsk, onClear, onSeek }: AskPa
     <div>
       <div className="mb-3 flex flex-wrap gap-2">
         {suggestions.map((s) => (
-          <button key={s} onClick={() => send(s)} disabled={asking} className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs text-indigo-700 hover:bg-indigo-100 disabled:opacity-50">
+          <button
+            key={s}
+            onClick={() => send(s)}
+            disabled={asking}
+            className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+          >
             {s}
           </button>
         ))}
       </div>
 
-      <div className="max-h-[50vh] min-h-40 space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4">
-        {chat.length === 0 && <p className="text-sm text-slate-400">اسأل أي حاجة عن الاجتماع. الإجابة من النص والملاحظات بس.</p>}
+      <div className="card max-h-[50vh] min-h-40 space-y-3 overflow-y-auto p-4">
+        {chat.length === 0 && (
+          <p className="text-sm text-neutral-400 dark:text-neutral-500">
+            Ask anything about the meeting. Answers come only from the transcript and your notes.
+          </p>
+        )}
         {chat.map((m, i) => (
-          <div key={i} className={`flex ${m.role === 'user' ? 'justify-start' : 'justify-end'}`}>
-            <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm leading-7 ${m.role === 'user' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-800'}`}>
+          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div
+              dir="auto"
+              className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-start text-sm leading-7 ${
+                m.role === 'user'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200'
+              }`}
+            >
               {m.role === 'assistant' ? <TimeLinks text={m.text} onSeek={onSeek} /> : m.text}
             </div>
           </div>
         ))}
-        {asking && <p className="text-sm text-slate-400">بيفكّر...</p>}
+        {asking && <p className="text-sm text-neutral-400 dark:text-neutral-500">Thinking...</p>}
         <div ref={bottom} />
       </div>
 
@@ -58,14 +74,15 @@ export default function AskPanel({ chat, asking, onAsk, onClear, onSeek }: AskPa
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="اسأل عن المتطلبات، المهام، القرارات..."
-          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+          placeholder="Ask about requirements, tasks, decisions..."
+          dir="auto"
+          className="input flex-1"
         />
-        <button type="submit" disabled={asking || !question.trim()} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-          <Send className="h-4 w-4 -scale-x-100" /> اسأل
+        <button type="submit" disabled={asking || !question.trim()} className="btn-primary">
+          <Send className="h-4 w-4" /> Ask
         </button>
         {chat.length > 0 && (
-          <button type="button" onClick={onClear} title="امسح المحادثة" className="rounded-lg border border-slate-300 px-3 text-slate-500 hover:bg-slate-50">
+          <button type="button" onClick={onClear} title="Clear conversation" className="btn-secondary !px-3">
             <Trash2 className="h-4 w-4" />
           </button>
         )}

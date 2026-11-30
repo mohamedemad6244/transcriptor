@@ -36,6 +36,14 @@ TRANSLATE_FORMAT = """ترجم كل جملة من الجمل دي من العر�
 رجّع JSON فقط بنفس الترتيب ونفس الأرقام: {"segments": [{"i": 0, "en": "..."}]}"""
 
 
+CORRECT_FORMAT = """إنت بتصحح تفريغ صوتي لاجتماع بالعربي المصري فيه كلام إنجليزي.
+المطلوب حاجة واحدة بس: أي كلمة إنجليزي اتكتبت بحروف عربي، اكتبها بالحروف الإنجليزي.
+أمثلة: الصفتوير -> الـ software، الفانكشن -> الـ function، الفيدباك -> الـ feedback، دباج -> debug، الكونفجيريشن -> الـ configuration.
+لو الكلمة موجودة في قايمة المصطلحات اكتبها بنفس الشكل اللي في القايمة بالظبط.
+ممنوع: تغيّر أي كلمة عربي، تصحح النحو، تلخص، تحذف، تضيف، أو تغيّر الترتيب. لو مش متأكد سيب الكلمة زي ما هي.
+رجّع JSON فقط بنفس الترتيب ونفس الأرقام: {"segments": [{"i": 0, "text": "..."}]}"""
+
+
 class LLMService:
     """Summary, requirements gap analysis, translation and questions through the OpenAI Responses API."""
 
@@ -55,9 +63,10 @@ class LLMService:
             response = httpx.post(API_URL, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=600)
             if response.status_code != 200:
                 raise RuntimeError(f"OpenAI LLM error {response.status_code}: {response.text[:300]}")
-            text = self._text_of(response.json())
+            payload = response.json()
+            text = self._text_of(payload)
             try:
-                generation.update(output=text[:20000])
+                generation.update(output=text[:20000], usage=payload.get("usage"))
             except Exception:
                 pass
         observability.flush()
@@ -101,6 +110,14 @@ class LLMService:
         text = self._call(SYSTEM + "\n" + TRANSLATE_FORMAT, user_input, json_mode=True, trace_name="translate")
         data = parse_json(text)
         return data.get("segments", [])
+
+    def correct_terms(self, items: list[dict], glossary: list[str]) -> list[dict]:
+        """items: [{"i": int, "text": str}] -> [{"i": int, "text": str}] with English terms in Latin letters."""
+        import json
+        payload = {"glossary": glossary, "segments": items}
+        user_input = json.dumps(payload, ensure_ascii=False)
+        text = self._call(CORRECT_FORMAT, user_input, json_mode=True, trace_name="correct_terms")
+        return parse_json(text).get("segments", [])
 
     def ask(self, meeting, question: str) -> str:
         history = (meeting.chat or [])[-6:]

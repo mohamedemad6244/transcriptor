@@ -29,12 +29,16 @@ def test_sends_trace_and_generation(monkeypatch):
     with service.generation("summarize", "gpt-test", {"input": "x"}) as generation:
         generation.update(output="y")
 
-    assert sent["url"] == "https://cloud.langfuse.com/api/public/ingestion"
+    assert sent["url"] == "https://cloud.langfuse.com/api/public/otel/v1/traces"
     assert sent["auth"] == ("pk-lf-x", "sk-lf-x")
-    types = [event["type"] for event in sent["json"]["batch"]]
-    assert types == ["trace-create", "generation-create"]
-    body = sent["json"]["batch"][1]["body"]
-    assert body["name"] == "summarize" and body["model"] == "gpt-test" and body["output"] == "y"
+    span = sent["json"]["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+    attrs = {a["key"]: a["value"]["stringValue"] for a in span["attributes"]}
+    assert span["name"] == "summarize"
+    assert len(span["traceId"]) == 32 and len(span["spanId"]) == 16
+    assert attrs["langfuse.observation.type"] == "generation"
+    assert attrs["gen_ai.request.model"] == "gpt-test"
+    assert attrs["langfuse.observation.output"] == "y"
+    assert int(span["endTimeUnixNano"]) >= int(span["startTimeUnixNano"])
 
 
 def test_network_failure_is_ignored(monkeypatch):
@@ -45,3 +49,20 @@ def test_network_failure_is_ignored(monkeypatch):
     service = ObservabilityService()
     with service.generation("ask", "gpt-test", {}):
         pass
+
+
+def test_token_usage_is_sent(monkeypatch):
+    import httpx
+    monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk-lf-x")
+    monkeypatch.setattr(settings, "LANGFUSE_SECRET_KEY", "sk-lf-x")
+    sent = {}
+    monkeypatch.setattr(httpx, "post", lambda url, **kw: sent.update(kw["json"]) or httpx.Response(200))
+    service = ObservabilityService()
+    with service.generation("ask", "gpt-test", {}) as generation:
+        generation.update(output="y", usage={"input_tokens": 1200, "output_tokens": 300, "total_tokens": 1500})
+
+    span = sent["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+    attrs = {a["key"]: a["value"] for a in span["attributes"]}
+    assert attrs["gen_ai.usage.input_tokens"] == {"intValue": "1200"}
+    assert attrs["gen_ai.usage.output_tokens"] == {"intValue": "300"}
+    assert '"total": 1500' in attrs["langfuse.observation.usage_details"]["stringValue"]
