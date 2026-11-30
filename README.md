@@ -40,34 +40,45 @@ frontend/src/
 
 ## Setup (Windows PowerShell, run each line on its own)
 
-ffmpeg is needed for big files and videos (it strips the video track and splits the audio):
+**Python:** install it from python.org (tick "Add python.exe to PATH" and "py launcher"), or
+`winget install -e --id Python.Python.3.12`. The Microsoft Store Python cannot run pip inside a
+virtual environment ("The file cannot be accessed by the system").
+
+**ffmpeg** is required: it splits the audio at pauses so every transcript line has its own time,
+handles big files, and strips the video track. Without it the whole file is sent as one piece.
 
 ```powershell
 winget install Gyan.FFmpeg
 ```
 
-Close and reopen PowerShell, then check `ffmpeg -version`.
+Then close the whole editor (VS Code, Antigravity, ...) and open it again, not just a new
+terminal tab, and check `ffmpeg -version`. (The backend also finds a winget-installed ffmpeg
+on its own if the terminal still has the old PATH.)
 
-Backend:
+Backend (type commands in lowercase if your terminal drops capital letters, PowerShell does
+not care about case):
 
 ```powershell
 cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r app/requirements.txt
-cd ..
+py -3.12 -m venv .venv
+.\.venv\scripts\activate.ps1
+python -m pip install -r app\requirements.txt
 ```
+
+If `activate.ps1` is blocked: `set-executionpolicy -scope currentuser remotesigned`.
 
 Copy `backend/app/.env.example` to `backend/app/.env` and fill it in (OpenAI key is required;
 Odoo and Langfuse are optional - Odoo can also be set later from the Settings page).
 Keep `.env` private: never send keys in chat and never commit it (`.gitignore` blocks it).
+For a real deployment set `APP_ENV=production`: the backend then refuses to start while
+`JWT_SECRET` or `ADMIN_PASSWORD` still have their default values.
 
 ```powershell
-cd backend
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
-Backend runs on http://localhost:8000 (docs at /docs).
+Backend runs on http://localhost:8000 (docs at /docs). Meetings that were being transcribed
+when the server stopped are marked failed at the next start; press Retry on them.
 
 Frontend, in a second PowerShell window:
 
@@ -81,11 +92,11 @@ npm run dev
 Open http://localhost:3000 and sign in with `admin` / `admin123`, then change the password and
 create your team's users.
 
-Tests (no API key needed, OpenAI and Odoo are mocked):
+Tests (no API key needed; OpenAI, Odoo and Langfuse are mocked or switched off):
 
 ```powershell
 cd backend
-pytest app/test
+python -m pytest app/test
 ```
 
 ## Update the existing repo (from the repo root)

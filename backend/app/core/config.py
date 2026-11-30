@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Arabic Meeting Transcriptor"
     PROJECT_VERSION: str = "3.0.0"
 
+    # "production" refuses to start with the default JWT secret or admin password.
+    APP_ENV: str = "development"
+
     # Auth
     JWT_SECRET: str = "change-me-in-production"
     JWT_EXPIRE_HOURS: int = 24 * 7
@@ -73,3 +76,28 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+DEFAULT_JWT_SECRET = "change-me-in-production"
+DEFAULT_ADMIN_PASSWORD = "admin123"
+
+
+def insecure_defaults(current: Settings) -> list[str]:
+    """Names of security settings still at their shipped default values."""
+    problems = []
+    if current.JWT_SECRET == DEFAULT_JWT_SECRET:
+        problems.append("JWT_SECRET")
+    if current.ADMIN_PASSWORD == DEFAULT_ADMIN_PASSWORD:
+        problems.append("ADMIN_PASSWORD")
+    return problems
+
+
+def check_security(current: Settings) -> None:
+    """Fail fast in production, warn in development."""
+    problems = insecure_defaults(current)
+    if not problems:
+        return
+    message = f"{', '.join(problems)} still at the default value; set them in backend/app/.env"
+    if current.APP_ENV.lower() == "production":
+        raise RuntimeError("Refusing to start in production: " + message)
+    import logging
+    logging.getLogger(__name__).warning("SECURITY: %s (fine for local development only)", message)

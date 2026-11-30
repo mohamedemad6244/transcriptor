@@ -26,7 +26,9 @@
 - [x] **Langfuse:** الـ token usage والتكلفة للـ LLM.
 - [x] **تكلفة التفريغ:** usage بالثواني و`TRANSCRIBE_PRICE_PER_MINUTE` (`eaa6cee`).
 - [x] **وقت حقيقي لكل سطر:** تقسيم الصوت عند السكوت (`eaa6cee`). **محتاج ffmpeg على الجهاز.**
-- [x] **Warning في اللوج لما ffmpeg مش موجود** (`2583f88`).
+- [x] **Warning في اللوج لما ffmpeg مش موجود** (`2583f88`)، والـ backend بقى يلاقي ffmpeg بتاع winget بنفسه (`0a0ce73`).
+- [x] **Odoo:** رسالة واضحة لما اسم قاعدة البيانات غلط (`0ce6a73`).
+- [x] **المرحلة 0:** التستات كلها خضرا (التستات كانت بتبعت traces حقيقية لـ Langfuse)، حماية في production عن طريق `APP_ENV`، الاجتماعات العالقة بتتعلّم failed عند التشغيل، وSetup في الـ README. **قرار:** بدل Alembic، استخدمنا نظام الـ `MIGRATIONS` الموجود في `database/db.py` (بيعمل `ALTER TABLE ADD COLUMN` عند التشغيل)، علشان مفيش dependency جديدة ومفيش خطوة migration يدوية. وفيه نسخة احتياطية من الـ DB في `database/backups/`.
 
 ---
 

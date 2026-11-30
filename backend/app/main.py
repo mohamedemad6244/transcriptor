@@ -3,13 +3,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import settings
-from app.database.db import init_db
+from app.core.config import check_security, settings
+from app.database.db import init_db, recover_interrupted_meetings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    check_security(settings)
     init_db()
+    recover_interrupted_meetings()
     yield
 
 

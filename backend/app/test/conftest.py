@@ -8,6 +8,12 @@ os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
 os.environ["CHUNK_SECONDS"] = "15"
 os.environ["ADMIN_USERNAME"] = "admin"
 os.environ["ADMIN_PASSWORD"] = "admin123"
+# Never talk to real services from tests, whatever is in backend/app/.env
+# (env vars win over the .env file in pydantic-settings).
+os.environ["LANGFUSE_PUBLIC_KEY"] = ""
+os.environ["LANGFUSE_SECRET_KEY"] = ""
+os.environ["TRANSCRIPT_LLM_CORRECTION"] = "false"
+os.environ["APP_ENV"] = "development"
 
 import pytest
 from fastapi.testclient import TestClient

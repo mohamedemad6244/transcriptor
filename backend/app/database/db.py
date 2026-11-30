@@ -41,6 +41,27 @@ def _apply_migrations():
         conn.commit()
 
 
+def recover_interrupted_meetings() -> int:
+    """Background work dies with the server process. A meeting left in an in-progress
+    state after a restart would spin forever, so mark it failed; the existing Retry
+    button starts it again."""
+    from app.models.meeting_model import MeetingModel
+    db = SessionLocal()
+    try:
+        stuck = db.query(MeetingModel).filter(MeetingModel.status.in_(["uploaded", "transcribing"])).all()
+        for meeting in stuck:
+            meeting.status = "failed"
+            meeting.error = "The server restarted while this meeting was being transcribed. Press Retry."
+        stuck_translations = db.query(MeetingModel).filter(MeetingModel.translate_status == "translating").all()
+        for meeting in stuck_translations:
+            meeting.translate_status = "failed"
+            meeting.translate_error = "The server restarted during translation. Try again."
+        db.commit()
+        return len(stuck)
+    finally:
+        db.close()
+
+
 def init_db():
     db_file_path = settings.DATABASE_URL.replace("sqlite:///", "")
     os.makedirs(os.path.dirname(os.path.abspath(db_file_path)), exist_ok=True)

@@ -132,7 +132,7 @@ REAL_TRANSCRIBE = _TS.transcribe_file
 REAL_LLM_CALL = _LS._call
 
 
-def test_llm_http_request_format(monkeypatch):
+def test_llm_http_request_format(monkeypatch, tmp_path):
     import httpx
     seen = {}
 
@@ -147,8 +147,7 @@ def test_llm_http_request_format(monkeypatch):
     )
     from app.core.config import settings
     monkeypatch.setattr(settings, "OPENAI_API_KEY", "sk-test")
-    import pathlib
-    f = pathlib.Path("/tmp/x.mp3")
+    f = tmp_path / "x.mp3"
     f.write_bytes(b"abc")
     assert REAL_TRANSCRIBE(_TS(), f) == "مرحبا"
     assert seen["body"].count(b"languages[]") == 2
