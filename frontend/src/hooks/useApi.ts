@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService, MeetingPatch, ProjectBody } from '../services/api';
-import { CostSettings, DashboardTask, Glossary, Project, SearchResult, ShareLink, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
+import { AppSettings, CostSettings, DashboardTask, Glossary, Project, SearchResult, ShareLink, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
 
 const isActive = (status?: string) => status === 'uploaded' || status === 'transcribing';
 
@@ -204,6 +204,23 @@ export function useAddGlossaryTerm() {
   return useMutation<Glossary, Error, string>({
     mutationFn: (term) => apiService.addGlossaryTerm(term),
     onSuccess: (data) => queryClient.setQueryData(['glossary'], data),
+  });
+}
+
+export function useAppSettings() {
+  return useQuery<AppSettings>({ queryKey: ['app-settings'], queryFn: () => apiService.getAppSettings() });
+}
+
+export function useSaveAppSettings() {
+  const queryClient = useQueryClient();
+  return useMutation<AppSettings, Error, Record<string, string | boolean>>({
+    mutationFn: (values) => apiService.saveAppSettings(values),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['app-settings'], data);
+      queryClient.invalidateQueries({ queryKey: ['cost-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['overview'] });
+      queryClient.invalidateQueries({ queryKey: ['odoo-settings'] });
+    },
   });
 }
 

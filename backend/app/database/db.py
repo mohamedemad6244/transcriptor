@@ -80,12 +80,23 @@ def recover_interrupted_meetings() -> int:
         db.close()
 
 
+def _assign_ownerless_meetings():
+    """Meetings uploaded before owners existed go to the first admin (visible to admins
+    and managers anyway; members only see what they uploaded)."""
+    with engine.connect() as conn:
+        admin = conn.exec_driver_sql("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1").scalar()
+        if admin is not None:
+            conn.exec_driver_sql("UPDATE meetings SET owner_id = ? WHERE owner_id IS NULL", (admin,))
+            conn.commit()
+
+
 def init_db():
     db_file_path = settings.DATABASE_URL.replace("sqlite:///", "")
     os.makedirs(os.path.dirname(os.path.abspath(db_file_path)), exist_ok=True)
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     Base.metadata.create_all(bind=engine)
     _apply_migrations()
+    _assign_ownerless_meetings()
 
     # Bootstrap the first admin so the app is never locked out.
     from app.core.security import hash_password

@@ -98,6 +98,8 @@ export interface MeetingListItem {
   open_action_items?: number;
   project_id?: number | null;
   tags?: string[];
+  owner_id?: number | null;
+  owner_name?: string;
 }
 
 export interface Meeting extends MeetingListItem {
@@ -205,6 +207,15 @@ export interface Glossary {
   terms: string[];
   env_terms: string[];
 }
+
+export interface AppSettingField {
+  value: string | number | boolean | null;
+  is_set: boolean | null;   // secrets: only whether a value exists
+  source: 'settings' | '.env';
+  kind: string;
+}
+
+export type AppSettings = Record<string, AppSettingField>;
 
 export interface CostSettings {
   transcribe_price_per_minute: number;

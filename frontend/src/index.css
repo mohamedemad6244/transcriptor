@@ -7,7 +7,22 @@
   body {
     font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
       "Noto Sans Arabic", sans-serif;
-    @apply bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
+    @apply text-neutral-900 antialiased dark:text-neutral-100;
+  }
+
+  /* Soft blue-grey canvas with a faint indigo glow at the top, instead of flat grey. */
+  body {
+    background-color: #f4f6fb;
+    background-image:
+      radial-gradient(1200px 500px at 85% -10%, rgba(99, 102, 241, 0.10), transparent 60%),
+      radial-gradient(900px 400px at 0% 0%, rgba(14, 165, 233, 0.06), transparent 55%);
+    background-attachment: fixed;
+  }
+  .dark body {
+    background-color: #0b0d14;
+    background-image:
+      radial-gradient(1200px 500px at 85% -10%, rgba(99, 102, 241, 0.16), transparent 60%),
+      radial-gradient(900px 400px at 0% 0%, rgba(14, 165, 233, 0.08), transparent 55%);
   }
 
   ::selection {
@@ -17,7 +32,12 @@
 
 @layer components {
   .card {
-    @apply rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900;
+    @apply rounded-xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_1px_3px_rgba(16,24,40,0.06)] dark:border-neutral-800 dark:bg-neutral-900;
+  }
+
+  /* Section title inside a card: icon tile + title + short description */
+  .section-icon {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg;
   }
 
   .input {

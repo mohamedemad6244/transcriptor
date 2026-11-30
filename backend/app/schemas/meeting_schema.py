@@ -53,6 +53,8 @@ class MeetingResponseSchema(BaseModel):
     project_id: Optional[int] = None
     tags: list[str] = []
     diarize: bool = False
+    owner_id: Optional[int] = None
+    owner_name: str = ""
 
     @field_validator("tags", "chat", "assignments", "segments", mode="before")
     @classmethod
@@ -86,6 +88,8 @@ class MeetingListItemSchema(BaseModel):
     open_action_items: int = 0
     project_id: Optional[int] = None
     tags: list[str] = []
+    owner_id: Optional[int] = None
+    owner_name: str = ""
 
     class Config:
         from_attributes = True

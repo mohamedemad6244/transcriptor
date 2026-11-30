@@ -42,10 +42,10 @@ function AuthedApp({ user, onLogout, addToast }: { user: User; onLogout: () => v
   const isAdmin = user.role === 'admin';
 
   return (
-    <AppShell user={user} onLogout={onLogout}>
+    <AppShell user={user} onLogout={onLogout} onNotify={(m) => addToast('success', m)}>
       <Routes>
         <Route path="/" element={<OverviewPage user={user} onOpen={openMeeting} addToast={addToast} />} />
-        <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} />} />
+        <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} showOwner={user.role === 'admin' || user.role === 'manager'} />} />
         <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} canShare={user.role === 'admin' || user.role === 'manager'} />} />
         <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} canUseOdoo={user.role === 'admin' || user.role === 'manager'} />} />
         <Route path="/search" element={<SearchPage />} />
@@ -88,7 +88,7 @@ function Root() {
 
   if (booting) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-50 text-sm text-neutral-400 dark:bg-neutral-950">
+      <div className="flex min-h-screen items-center justify-center text-sm text-neutral-400">
         <Loader2 className="h-5 w-5 animate-spin" />
       </div>
     );

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowLeft, CalendarDays, ChevronDown, ClipboardCheck, Clock, Download, FileText, FolderKanban, Loader2, MessageCircleQuestion,
-  NotebookPen, Pencil, Printer, Share2, Sparkles, Tag, X,
+  NotebookPen, Pencil, Printer, Share2, Sparkles, Tag, UserRound, X,
 } from 'lucide-react';
 import {
   useAddGlossaryTerm, useAsk, useClearChat, useCreateAnalysis, useCreateSummary, useMeeting, useRenameSpeakers, useRetry, useSaveNotes,
@@ -163,6 +163,9 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
             {meeting.duration ? (
               <span className="chip bg-neutral-100 dark:bg-neutral-800"><Clock className="h-3 w-3" /> {formatTime(meeting.duration)}</span>
             ) : null}
+            {canShare && meeting.owner_name && (
+              <span className="chip bg-neutral-100 dark:bg-neutral-800" title={t('Created by')}><UserRound className="h-3 w-3" /> {meeting.owner_name}</span>
+            )}
             <StatusBadge meeting={meeting} />
             <span className={`chip ${project ? projectChip[project.color] : 'bg-neutral-100 dark:bg-neutral-800'} relative`}>
               <FolderKanban className="h-3 w-3" />

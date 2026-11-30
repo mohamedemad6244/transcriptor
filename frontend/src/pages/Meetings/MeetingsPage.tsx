@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AudioLines, Clock, FileAudio, FileVideo, LayoutGrid, List, ListTodo, Plus, Search, Trash2 } from 'lucide-react';
+import { AudioLines, Clock, FileAudio, FileVideo, LayoutGrid, List, ListTodo, Plus, Search, Trash2, UserRound } from 'lucide-react';
 import { useDeleteMeeting, useMeetings, useProjects } from '../../hooks/useApi';
 import ProjectBadge from '../../components/ui/ProjectBadge';
 import EmptyState from '../../components/ui/EmptyState';
@@ -14,6 +14,8 @@ import { MeetingListItem } from '../../types';
 interface MeetingsPageProps {
   onOpen: (id: string) => void;
   addToast: AddToast;
+  /** Admins and managers see every meeting, so show who created it. */
+  showOwner?: boolean;
 }
 
 type StatusFilter = 'all' | 'ready' | 'working' | 'failed';
@@ -41,7 +43,7 @@ function ListSkeleton() {
   );
 }
 
-export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
+export default function MeetingsPage({ onOpen, addToast, showOwner = false }: MeetingsPageProps) {
   const { t, locale } = useI18n();
   const { data: meetings = [], isLoading } = useMeetings();
   const remove = useDeleteMeeting();
@@ -203,6 +205,7 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-neutral-400">
                     <span>{dateOf(m)}</span>
                     {m.duration ? <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> {formatTime(m.duration)}</span> : null}
+                    {showOwner && m.owner_name && <span className="inline-flex items-center gap-1"><UserRound className="h-3 w-3" /> {m.owner_name}</span>}
                   </p>
                 </div>
                 {deleteButton(m)}
@@ -238,7 +241,7 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
                 <span className="min-w-0 flex-1">
                   <span dir="auto" className="block truncate text-start text-sm font-medium text-neutral-900 dark:text-neutral-100">{m.title}</span>
                   <span className="mt-0.5 block text-xs text-neutral-400">
-                    {dateOf(m)}{m.duration ? ` · ${formatTime(m.duration)}` : ''}
+                    {dateOf(m)}{m.duration ? ` · ${formatTime(m.duration)}` : ''}{showOwner && m.owner_name ? ` · ${m.owner_name}` : ''}
                   </span>
                 </span>
                 {!!m.action_items && (

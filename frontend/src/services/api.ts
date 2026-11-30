@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {
-  CostSettings, CreatedUser, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
+  AppSettings, CostSettings, CreatedUser, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
 } from '../types';
 
 export const API_URL: string = (import.meta as any).env?.VITE_API_URL || 'http://127.0.0.1:8000';
@@ -148,6 +148,14 @@ export const apiService = {
 
   async addGlossaryTerm(term: string): Promise<Glossary> {
     try { return (await api.post('/settings/glossary/terms', { term })).data; } catch (e) { return fail(e); }
+  },
+
+  async getAppSettings(): Promise<AppSettings> {
+    try { return (await api.get('/settings/app')).data; } catch (e) { return fail(e); }
+  },
+
+  async saveAppSettings(values: Record<string, string | boolean>): Promise<AppSettings> {
+    try { return (await api.put('/settings/app', values)).data; } catch (e) { return fail(e); }
   },
 
   async getCostSettings(): Promise<CostSettings> {

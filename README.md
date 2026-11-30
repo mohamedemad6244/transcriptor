@@ -150,7 +150,7 @@ Arabic text lives in `frontend/src/i18n/ar.ts`; the English text itself is the k
   by a worker thread inside the backend (no extra process to run). If the backend stops in the
   middle, the job is picked up again at the next start; after 3 interrupted attempts it is marked
   failed with a Retry button.
-- **Who sees which meeting.** `MEETING_VISIBILITY=all` (default): everyone signed in sees every
-  meeting. `MEETING_VISIBILITY=own`: members only see meetings they uploaded; admins and managers
+- **Who sees which meeting.** `MEETING_VISIBILITY=all`: everyone signed in sees every
+  meeting. `MEETING_VISIBILITY=own` (default): members only see meetings they uploaded; admins and managers
   see everything. Share links can only be created by admins and managers.
 - **Frontend tests:** `cd frontend` then `npm test`.

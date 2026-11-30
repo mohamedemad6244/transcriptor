@@ -31,7 +31,7 @@ class Settings(BaseSettings):
 
     # "all": every user sees every meeting. "own": members only see meetings they
     # uploaded (admins and managers still see all).
-    MEETING_VISIBILITY: str = "all"
+    MEETING_VISIBILITY: str = "own"
 
     # Auth
     JWT_SECRET: str = "change-me-in-production"

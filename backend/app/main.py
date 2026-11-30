@@ -11,6 +11,13 @@ from app.database.db import init_db, recover_interrupted_meetings
 async def lifespan(app: FastAPI):
     check_security(settings)
     init_db()
+    from app.database.db import SessionLocal as _Session
+    from app.services import runtime_settings
+    _db = _Session()
+    try:
+        runtime_settings.apply(_db)   # values saved on the Settings page override .env
+    finally:
+        _db.close()
     from app.services.job_queue import get_queue
     queue = get_queue()
     queue.recover()                 # interrupted jobs -> queued again

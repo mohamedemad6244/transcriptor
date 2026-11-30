@@ -6,11 +6,13 @@ import {
 import { User } from '../../types';
 import { useI18n } from '../../i18n';
 import CommandPalette from './CommandPalette';
+import AccountModal from './AccountModal';
 
 interface AppShellProps {
   user: User;
   onLogout: () => void;
   children: React.ReactNode;
+  onNotify?: (message: string) => void;
 }
 
 const roleLabel: Record<string, string> = { admin: 'Admin', manager: 'Manager', member: 'Member' };
@@ -54,11 +56,12 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/settings', label: 'Settings', icon: <Settings className="h-4 w-4" />, adminOnly: true },
 ];
 
-export default function AppShell({ user, onLogout, children }: AppShellProps) {
+export default function AppShell({ user, onLogout, children, onNotify }: AppShellProps) {
   const { dark, toggle } = useTheme();
   const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -105,7 +108,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
   return (
     <div className="min-h-screen lg:ps-60">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 start-0 z-20 hidden w-60 flex-col border-e border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 lg:flex">
+      <aside className="fixed inset-y-0 start-0 z-20 hidden w-60 flex-col border-e border-neutral-200/80 bg-white/85 backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-900/85 lg:flex">
         <button
           onClick={() => navigate('/')}
           className="flex h-14 items-center gap-2.5 border-b border-neutral-200 px-4 font-semibold text-neutral-900 dark:border-neutral-800 dark:text-neutral-100"
@@ -130,15 +133,15 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">{visibleNav.map(navLink)}</nav>
 
         <div className="border-t border-neutral-200 p-3 dark:border-neutral-800">
-          <div className="flex items-center gap-2 rounded-lg px-1 py-1.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+          <button onClick={() => setAccountOpen(true)} title={t('My account')} className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-neutral-100 dark:hover:bg-neutral-800">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-semibold text-white">
               {(user.display_name || user.username).slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">{user.display_name}</p>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">{t(roleLabel[user.role] || user.role)}</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">{t(roleLabel[user.role] || user.role)} · {t('My account')}</p>
             </div>
-          </div>
+          </button>
           <div className="mt-1 flex items-center justify-end gap-1">{utilityButtons}</div>
         </div>
       </aside>
@@ -161,6 +164,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
         </footer>
       </main>
 
+      {accountOpen && <AccountModal user={user} onClose={() => setAccountOpen(false)} onSaved={(m) => onNotify?.(m)} />}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={visibleNav} />
     </div>
   );

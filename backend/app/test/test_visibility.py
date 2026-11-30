@@ -27,10 +27,34 @@ def own_mode(monkeypatch):
     monkeypatch.setattr(settings, "MEETING_VISIBILITY", "own")
 
 
-def test_default_mode_everyone_sees_everything(client, admin_headers):
+def test_all_mode_everyone_sees_everything(client, admin_headers, monkeypatch):
+    monkeypatch.setattr(settings, "MEETING_VISIBILITY", "all")
     alice, alice_id = login(client, admin_headers, "alice_all")
     make("visall1", owner_id=None)
     assert client.get("/meetings/visall1", headers=alice).status_code == 200
+
+
+def test_default_is_own_and_managers_see_who_created_it(client, admin_headers):
+    assert settings.MEETING_VISIBILITY == "own"
+    erin, erin_id = login(client, admin_headers, "erin_own")
+    manager, _ = __import__("app.test.conftest", fromlist=["create_user"]).create_user(client, admin_headers, "mike_mgr", role="manager")
+    make("viserin", owner_id=erin_id)
+    make("visother", owner_id=None)
+    ids = {m["id"] for m in client.get("/meetings", headers=erin).json()["data"]}
+    assert "viserin" in ids and "visother" not in ids
+    listed = {m["id"]: m for m in client.get("/meetings", headers=manager).json()["data"]}
+    assert listed["viserin"]["owner_name"] == "erin_own"
+    assert client.get("/meetings/viserin", headers=manager).json()["owner_name"] == "erin_own"
+
+
+def test_ownerless_meetings_go_to_the_first_admin():
+    from app.database.db import init_db
+    make("visorphan", owner_id=None)
+    init_db()
+    db = SessionLocal()
+    meeting = MeetingRepository.get_meeting_by_id(db, "visorphan")
+    assert meeting.owner_id is not None and meeting.owner.role == "admin"
+    db.close()
 
 
 def test_own_mode_members_see_only_their_meetings(client, admin_headers, own_mode):

@@ -47,3 +47,23 @@ def get_cost_settings(_user=Depends(get_current_user)):
         "transcribe_model": settings.TRANSCRIBE_MODEL,
         "llm_model": settings.LLM_MODEL,
     }
+
+
+# ---------- app settings editable from the Settings page ----------
+
+@router.get("/app")
+def get_app_settings(db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+    from app.services import runtime_settings
+    return runtime_settings.view(db)
+
+
+@router.put("/app")
+def put_app_settings(body: dict, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+    """Body: {NAME: "value"}. "" resets a normal field to .env; secrets keep their value
+    when "" and are removed with {"clear_NAME": true}."""
+    from app.services import runtime_settings
+    try:
+        runtime_settings.save(db, body)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error))
+    return runtime_settings.view(db)

@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import JSON, Boolean, Column, DateTime, Float, Integer, String, Text
+from sqlalchemy.orm import foreign, relationship
 
 from app.database.base import Base
 
@@ -40,3 +41,16 @@ class MeetingModel(Base):
     assignments = Column(JSON, default=list)      # [{task, odoo_task_id, odoo_task_url, assignee_name, assigned_by, assigned_at}]
 
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    # The uploader, for "created by" (no ForeignKey: old rows may point nowhere).
+    owner = relationship(
+        "UserModel",
+        primaryjoin="foreign(MeetingModel.owner_id) == UserModel.id",
+        viewonly=True,
+        lazy="joined",
+    )
+
+    @property
+    def owner_name(self) -> str:
+        return (self.owner.display_name or self.owner.username) if self.owner else ""
+

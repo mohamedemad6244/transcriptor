@@ -44,6 +44,8 @@ def list_item(meeting) -> dict:
         "open_action_items": sum(1 for a in actions if a.get("task") not in assigned),
         "project_id": getattr(meeting, "project_id", None),
         "tags": getattr(meeting, "tags", None) or [],
+        "owner_id": getattr(meeting, "owner_id", None),
+        "owner_name": getattr(meeting, "owner_name", "") or "",
     }
 
 
