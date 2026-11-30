@@ -201,3 +201,58 @@ class AudioService:
         if path.stat().st_size > settings.MAX_UPLOAD_BYTES:
             raise RuntimeError("الملف أكبر من 24MB ومحتاج ffmpeg. نزّله: winget install Gyan.FFmpeg")
         return [(0.0, None, path)]
+
+    # ---- speaker detection (diarization) needs big pieces, not utterances ------------
+
+    def compress(self, path: Path, out_dir: Path) -> Path:
+        """The whole recording as one small mono mp3 (32 kbps: about 14 MB per hour)."""
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / "full.mp3"
+        self._run(["ffmpeg", "-y", "-i", str(path), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", str(out_path)])
+        if not out_path.exists():
+            raise RuntimeError("No audio track found in the file.")
+        return out_path
+
+    def split_long(self, path: Path, out_dir: Path, max_seconds: float) -> list[Piece]:
+        """Pieces of at most max_seconds, cut in the middle of a pause when possible."""
+        duration = self.probe(path)["duration"] or 0.0
+        if duration and duration <= max_seconds:
+            return [(0.0, duration, path)]
+        detect = subprocess.run(
+            ["ffmpeg", "-i", str(path), "-af",
+             f"silencedetect=noise={settings.SILENCE_NOISE_DB}dB:d={settings.SILENCE_MIN_SECONDS}", "-f", "null", "-"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        pause_middles = [(s + min(e, duration)) / 2 for s, e in parse_silences(detect.stderr)]
+        cuts = long_cut_points(duration, max_seconds, pause_middles)
+        pieces: list[Piece] = []
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for index, start in enumerate(cuts):
+            end = cuts[index + 1] if index + 1 < len(cuts) else duration
+            out_path = out_dir / f"long_{index:03d}.mp3"
+            self._run(["ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}", "-i", str(path),
+                       "-ac", "1", "-ar", "16000", "-b:a", "32k", str(out_path)])
+            pieces.append((start, end, out_path))
+        return pieces
+
+    def clip(self, path: Path, start: float, seconds: float, out_path: Path) -> Path:
+        """A short mono wav, used as a voice sample of one speaker."""
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        self._run(["ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{seconds:.3f}", "-i", str(path),
+                   "-vn", "-ac", "1", "-ar", "16000", str(out_path)])
+        return out_path
+
+
+def long_cut_points(duration: float, max_seconds: float, pauses: list[float]) -> list[float]:
+    """Start offsets [0, cut1, ...] with every piece <= max_seconds, preferring a pause
+    in the second half of each window over a hard cut."""
+    points = [0.0]
+    t = 0.0
+    while duration - t > max_seconds:
+        limit = t + max_seconds
+        candidates = [p for p in pauses if t + max_seconds * 0.5 <= p <= limit]
+        cut = max(candidates) if candidates else limit
+        points.append(cut)
+        t = cut
+    return points
+

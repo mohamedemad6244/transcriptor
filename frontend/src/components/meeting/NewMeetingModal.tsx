@@ -19,6 +19,7 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
   const [recording, setRecording] = useState(false);
   const { data: projects = [] } = useProjects();
   const [projectId, setProjectId] = useState<number | null>(defaultProjectId);
+  const [diarize, setDiarize] = useState(false);
 
   const close = () => {
     if (recording && !confirm(t('A recording is running. Stop it and lose the recording?'))) return;
@@ -26,7 +27,7 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
   };
 
   const handleUpload = (file: File, context: string) => {
-    upload.mutate({ file, context, projectId }, {
+    upload.mutate({ file, context, projectId, diarize }, {
       onSuccess: (meeting) => {
         addToast('success', t('Upload complete'), t('Transcription started.'));
         onCreated(meeting.id);
@@ -52,6 +53,15 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
             </select>
           </div>
         )}
+        <label className="mb-4 flex items-start gap-2.5 rounded-xl border border-neutral-200 p-3 text-sm dark:border-neutral-800">
+          <input type="checkbox" checked={diarize} onChange={(e) => setDiarize(e.target.checked)} className="mt-1" />
+          <span>
+            <span className="font-medium text-neutral-800 dark:text-neutral-200">{t('Detect speakers (who said what)')}</span>
+            <span className="mt-0.5 block text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+              {t('Uses a separate speaker model. It cannot use your glossary while listening, so English terms are fixed afterwards by the correction step. If it fails, the normal transcription is used.')}
+            </span>
+          </span>
+        </label>
       </UploadCard>
     </Modal>
   );

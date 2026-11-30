@@ -52,6 +52,7 @@ class MeetingResponseSchema(BaseModel):
     assignments: list[AssignmentSchema] = []
     project_id: Optional[int] = None
     tags: list[str] = []
+    diarize: bool = False
 
     class Config:
         from_attributes = True
@@ -98,6 +99,10 @@ class MeetingUpdateSchema(BaseModel):
     project_id: Optional[int] = None
     clear_project: bool = False
     tags: Optional[list[str]] = None
+
+
+class SpeakersUpdateSchema(BaseModel):
+    renames: dict[str, str]
 
 
 class GlossarySchema(BaseModel):

@@ -78,8 +78,8 @@ export function useMeeting(id: string) {
 
 export function useUploadMeeting() {
   const queryClient = useQueryClient();
-  return useMutation<Meeting, Error, { file: File; context: string; projectId?: number | null }>({
-    mutationFn: ({ file, context, projectId }) => apiService.uploadMeeting(file, context, projectId),
+  return useMutation<Meeting, Error, { file: File; context: string; projectId?: number | null; diarize?: boolean }>({
+    mutationFn: ({ file, context, projectId, diarize }) => apiService.uploadMeeting(file, context, projectId, diarize),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['meetings'] });
       queryClient.invalidateQueries({ queryKey: ['overview'] });

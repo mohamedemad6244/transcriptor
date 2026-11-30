@@ -108,11 +108,12 @@ export const apiService = {
     return data;
   },
 
-  async uploadMeeting(file: File, context: string, projectId?: number | null): Promise<Meeting> {
+  async uploadMeeting(file: File, context: string, projectId?: number | null, diarize = false): Promise<Meeting> {
     const form = new FormData();
     form.append('file', file);
     form.append('context', context);
     if (projectId) form.append('project_id', String(projectId));
+    if (diarize) form.append('diarize', 'true');
     try {
       const { data } = await api.post('/meetings', form);
       return data;

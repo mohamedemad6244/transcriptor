@@ -13,7 +13,7 @@ from app.schemas.meeting_schema import (AskRequestSchema, AskResponseSchema,
                                         MeetingListResponseSchema,
                                         MeetingResponseSchema,
                                         MeetingUpdateSchema, NotesUpdateSchema,
-                                        SegmentUpdateSchema)
+                                        SegmentUpdateSchema, SpeakersUpdateSchema)
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
@@ -52,6 +52,7 @@ def create_meeting(
     file: UploadFile = File(...),
     context: str = Form(""),
     project_id: str = Form(""),
+    diarize: str = Form(""),
     db=Depends(get_db),
     _user=Depends(get_current_user),
 ):
@@ -62,7 +63,9 @@ def create_meeting(
         )
 
     meeting = controller.create_meeting(db, file, context)
-    meeting = MeetingRepository.update_meeting(db, meeting.id, {"owner_id": _user.id})
+    meeting = MeetingRepository.update_meeting(db, meeting.id, {
+        "owner_id": _user.id, "diarize": diarize.strip().lower() in ("1", "true", "yes", "on"),
+    })
     if project_id.strip().isdigit():
         from app.models.project_model import ProjectModel
         if db.get(ProjectModel, int(project_id)):
@@ -127,6 +130,15 @@ def update_meeting(meeting_id: str, body: MeetingUpdateSchema, db=Depends(get_db
         tags = [t.strip()[:40] for t in body.tags if t and t.strip()]
         changes["tags"] = list(dict.fromkeys(tags))[:20]
     return MeetingRepository.update_meeting(db, meeting_id, changes) if changes else get_meeting_or_404(db, meeting_id, _user)
+
+
+@router.put("/{meeting_id}/speakers", response_model=MeetingResponseSchema)
+def rename_speakers(meeting_id: str, body: SpeakersUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Rename speakers everywhere: transcript, English transcript and action-item owners."""
+    from app.services.diarize_service import rename_speakers as speaker_changes
+    meeting = get_meeting_or_404(db, meeting_id, _user)
+    changes = speaker_changes(meeting, body.renames)
+    return MeetingRepository.update_meeting(db, meeting_id, changes) if changes else meeting
 
 
 @router.patch("/{meeting_id}/segments/{index}", response_model=MeetingResponseSchema)

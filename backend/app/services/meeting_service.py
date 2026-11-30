@@ -31,6 +31,11 @@ class MeetingService:
 
         try:
             info = self.audio_service.probe(media)
+            if getattr(meeting, "diarize", False) and self.audio_service.has_ffmpeg():
+                segments = self._try_diarize(db, meeting_id, media, pieces_dir, info)
+                if segments is not None:
+                    self._save(db, meeting_id, segments)
+                    return
             pieces = self.audio_service.split(media, pieces_dir)
             MeetingRepository.update_meeting(db, meeting_id, {
                 "status": "transcribing",
@@ -45,18 +50,43 @@ class MeetingService:
                                  self._audio_seconds(pieces, info["duration"]), meeting_id)
             segments = self._build_segments(pieces, texts, info["duration"])
             segments = self.improve_segments(segments)
-
-            updated = MeetingRepository.update_meeting(db, meeting_id, {
-                "segments": segments, "status": "transcribed", "error": None,
-            })
-            from app.database.db import engine
-            from app.services import search_service
-            search_service.index_meeting(engine, updated)
+            self._save(db, meeting_id, segments)
         except Exception as error:  # keep the media, show the reason in the UI
             logger.error("meeting %s failed: %s", meeting_id, error)
             MeetingRepository.update_meeting(db, meeting_id, {"status": "failed", "error": str(error)})
         finally:
             shutil.rmtree(pieces_dir, ignore_errors=True)
+
+    @staticmethod
+    def _save(db, meeting_id: str, segments: list[dict]) -> None:
+        updated = MeetingRepository.update_meeting(db, meeting_id, {
+            "segments": segments, "status": "transcribed", "error": None,
+        })
+        from app.database.db import engine
+        from app.services import search_service
+        search_service.index_meeting(engine, updated)
+
+    def _try_diarize(self, db, meeting_id, media: Path, workdir: Path, info: dict) -> list[dict] | None:
+        """Transcribe with speaker labels. Returns None (and logs why) when it fails, so
+        the caller falls back to the normal transcription instead of failing the meeting."""
+        from app.services.diarize_service import DiarizeService
+        MeetingRepository.update_meeting(db, meeting_id, {
+            "status": "transcribing", "progress_total": 1, "progress_done": 0,
+            "duration": info["duration"], "has_video": info["has_video"],
+        })
+
+        def on_progress(done: int, total: int) -> None:
+            MeetingRepository.update_meeting(db, meeting_id, {"progress_total": total, "progress_done": done})
+
+        try:
+            segments, seconds = DiarizeService(self.audio_service, self.transcription_service).transcribe(
+                media, workdir / "diarize", on_progress)
+        except Exception as error:
+            logger.warning("meeting %s: speaker detection failed, using normal transcription: %s", meeting_id, error)
+            shutil.rmtree(workdir / "diarize", ignore_errors=True)
+            return None
+        record_transcription(settings.DIARIZE_MODEL, seconds, meeting_id)
+        return self.improve_segments(segments)
 
     def _transcribe_pieces(self, db, meeting_id, pieces, context) -> list[str]:
         texts: list[str] = [""] * len(pieces)

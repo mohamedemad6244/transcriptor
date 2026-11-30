@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = DEFAULT_UPLOAD_DIR
     OPENAI_API_KEY: str = ""
     TRANSCRIBE_MODEL: str = "gpt-transcribe"
+    # Used only for meetings uploaded with "detect speakers". It takes no prompt.
+    DIARIZE_MODEL: str = "gpt-4o-transcribe-diarize"
     LLM_MODEL: str = "gpt-6.2-sol"
     CHUNK_SECONDS: int = 60
     MAX_UPLOAD_BYTES: int = 24 * 1024 * 1024  # OpenAI limit is 25 MB per request

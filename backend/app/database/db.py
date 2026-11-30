@@ -35,6 +35,7 @@ MIGRATIONS = [
     ("meetings", "project_id", "project_id INTEGER"),
     ("meetings", "tags", "tags JSON"),
     ("meetings", "owner_id", "owner_id INTEGER"),
+    ("meetings", "diarize", "diarize BOOLEAN DEFAULT 0"),
 ]
 
 

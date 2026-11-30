@@ -46,6 +46,49 @@ class TranscriptionService:
         observability.flush()
         return text
 
+    def transcribe_diarized(self, path: Path, known_speakers: list[tuple[str, str]] | None = None,
+                            seconds: float | None = None) -> list[dict]:
+        """[{start, end, text, speaker}] with the model's raw speaker labels.
+
+        known_speakers: [(name, data_url)] voice samples (max 4) so a later piece of the
+        same meeting gives the same voice the same name. No prompt is sent: the
+        diarization model rejects it (HTTP 400), so English terms rely on the LLM
+        correction pass afterwards.
+        """
+        key = settings.OPENAI_API_KEY
+        if not key or key.startswith("put-your"):
+            raise RuntimeError("OPENAI_API_KEY is missing in backend/app/.env")
+        data = {
+            "model": settings.DIARIZE_MODEL,
+            "language": "ar",
+            "response_format": "diarized_json",
+            "chunking_strategy": "auto",
+        }
+        if known_speakers:
+            data["known_speaker_names[]"] = [name for name, _ in known_speakers]
+            data["known_speaker_references[]"] = [url for _, url in known_speakers]
+
+        with observability.generation("transcribe_diarize", settings.DIARIZE_MODEL, {"file": path.name}) as generation:
+            payload = self._post_with_retry(key, data, path.name, path.read_bytes())
+            raw = payload.get("segments") or []
+            segments = [
+                {"start": float(seg.get("start") or 0), "end": float(seg.get("end") or 0),
+                 "text": str(seg.get("text") or "").strip(), "speaker": str(seg.get("speaker") or "").strip()}
+                for seg in raw if str(seg.get("text") or "").strip()
+            ]
+            if not segments and (payload.get("text") or "").strip():
+                segments = [{"start": 0.0, "end": float(seconds or 0), "text": payload["text"].strip(), "speaker": ""}]
+            if not segments:
+                raise RuntimeError("The speaker model returned no transcript.")
+            usage = payload.get("usage")
+            try:
+                generation.update(output=(payload.get("text") or "")[:20000], usage=usage,
+                                  metadata={"raw_usage": usage, "audio_seconds": seconds},
+                                  cost=self._cost(usage, seconds))
+            except Exception:
+                pass
+        return segments
+
     @staticmethod
     def _cost(usage, seconds: float | None) -> float | None:
         """Cost from TRANSCRIBE_PRICE_PER_MINUTE (0 = not set, Langfuse prices it instead).

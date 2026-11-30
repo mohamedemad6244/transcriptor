@@ -106,6 +106,7 @@ export interface Meeting extends MeetingListItem {
   assignments: Assignment[];
   project_id?: number | null;
   tags?: string[];
+  diarize?: boolean;
 }
 
 export interface OdooSettings {

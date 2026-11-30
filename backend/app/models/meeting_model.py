@@ -35,6 +35,7 @@ class MeetingModel(Base):
     chat = Column(JSON, default=list)             # [{role, text}]
     project_id = Column(Integer, nullable=True, index=True)
     owner_id = Column(Integer, nullable=True, index=True)  # user who uploaded it
+    diarize = Column(Boolean, default=False)  # transcribe with speaker labels
     tags = Column(JSON, default=list)
     assignments = Column(JSON, default=list)      # [{task, odoo_task_id, odoo_task_url, assignee_name, assigned_by, assigned_at}]
 

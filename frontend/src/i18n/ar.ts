@@ -205,6 +205,11 @@ export const ar: Record<string, string> = {
   'Shared with MeetScribe': 'متشارك عن طريق MeetScribe',
   'Shared with MeetScribe · link valid until {date}': 'متشارك عن طريق MeetScribe · اللينك شغال لحد {date}',
 
+  // Speakers
+  'Detect speakers (who said what)': 'تحديد المتكلمين (مين قال إيه)',
+  'Uses a separate speaker model. It cannot use your glossary while listening, so English terms are fixed afterwards by the correction step. If it fails, the normal transcription is used.':
+    'بيستخدم موديل منفصل للمتكلمين. الموديل ده مش بياخد قايمة المصطلحات وهو بيسمع، فالكلمات الإنجليزي بتتصلح بعدين في خطوة التصحيح. ولو فشل، بيتعمل التفريغ العادي.',
+
   // Login
   'Sign in to your workspace': 'سجّل الدخول لمساحة العمل',
   'Username': 'اسم المستخدم',
