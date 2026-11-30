@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -7,6 +8,21 @@ from pathlib import Path
 
 from app.core.config import settings
 from app.utils.logger import logger
+
+
+def _add_winget_ffmpeg_to_path() -> None:
+    """A terminal opened before `winget install Gyan.FFmpeg` keeps the old PATH, so the
+    backend would not see ffmpeg until the IDE is restarted. winget puts its command
+    aliases in one known folder; add it to this process's PATH if ffmpeg is there."""
+    if shutil.which("ffmpeg"):
+        return
+    links = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links"
+    if (links / "ffmpeg.exe").exists():
+        os.environ["PATH"] = str(links) + os.pathsep + os.environ.get("PATH", "")
+        logger.info("ffmpeg found in %s (added to PATH for this process)", links)
+
+
+_add_winget_ffmpeg_to_path()
 
 # (start_seconds, end_seconds or None if unknown, piece_path)
 Piece = tuple[float, float | None, Path]
