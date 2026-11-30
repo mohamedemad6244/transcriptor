@@ -22,7 +22,19 @@ class OdooService:
         return xmlrpc.client.ServerProxy(f"{self.url}/xmlrpc/2/object")
 
     def _uid(self) -> int:
-        uid = self._common().authenticate(self.db, self.username, self.api_key, {})
+        try:
+            uid = self._common().authenticate(self.db, self.username, self.api_key, {})
+        except xmlrpc.client.Fault as fault:
+            # Odoo answers an unknown database with a long server traceback ending in
+            # KeyError: '<name>' or 'database "<name>" does not exist'. Say it plainly.
+            text = str(fault.faultString)
+            if f"KeyError: '{self.db}'" in text or "does not exist" in text:
+                raise RuntimeError(
+                    f"Odoo database '{self.db}' was not found on {self.url}. Use the technical "
+                    "database name, not the company name: open Odoo in the browser, press F12, "
+                    "and type odoo.info.db in the Console."
+                ) from None
+            raise RuntimeError(f"Odoo error: {text.strip().splitlines()[-1][:300]}") from None
         if not uid:
             raise RuntimeError("Odoo رفض الدخول. اتأكد من الرابط واسم القاعدة والمستخدم والـ API key.")
         return uid

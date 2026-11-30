@@ -105,3 +105,17 @@ def test_settings_roundtrip_and_assign(client, admin_headers, fake_xmlrpc):
     # unassign
     r = client.delete("/odoo/assign/assign1", params={"task": "اعمل login"}, headers=h)
     assert r.status_code == 200 and r.json()["assignments"] == []
+
+
+def test_unknown_database_gives_clear_message(monkeypatch):
+    import xmlrpc.client
+    from app.services.odoo_service import OdooService
+
+    class Common:
+        def authenticate(self, *args):
+            raise xmlrpc.client.Fault(1, "Traceback (most recent call last):\n ...\nKeyError: 'Alfa Software'\n")
+
+    monkeypatch.setattr(OdooService, "_common", lambda self: Common())
+    service = OdooService("https://odoo.example.com", "Alfa Software", "me@example.com", "k" * 40)
+    with pytest.raises(RuntimeError, match="database 'Alfa Software' was not found"):
+        service._uid()
