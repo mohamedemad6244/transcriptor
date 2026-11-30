@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {
-  CostSettings, DashboardTask, Glossary, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
+  CostSettings, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
 } from '../types';
 
 export const API_URL: string = (import.meta as any).env?.VITE_API_URL || 'http://127.0.0.1:8000';
@@ -42,6 +42,14 @@ api.interceptors.response.use(
 function fail(error: any): never {
   const detail = error?.response?.data?.detail;
   throw new Error(typeof detail === 'string' ? detail : error?.message || 'Something went wrong');
+}
+
+export interface MeetingPatch {
+  title?: string;
+  context?: string;
+  project_id?: number | null;
+  clear_project?: boolean;
+  tags?: string[];
 }
 
 export const apiService = {
@@ -100,17 +108,18 @@ export const apiService = {
     return data;
   },
 
-  async uploadMeeting(file: File, context: string): Promise<Meeting> {
+  async uploadMeeting(file: File, context: string, projectId?: number | null): Promise<Meeting> {
     const form = new FormData();
     form.append('file', file);
     form.append('context', context);
+    if (projectId) form.append('project_id', String(projectId));
     try {
       const { data } = await api.post('/meetings', form);
       return data;
     } catch (e) { return fail(e); }
   },
 
-  async updateMeeting(id: string, body: { title?: string; context?: string }): Promise<Meeting> {
+  async updateMeeting(id: string, body: MeetingPatch): Promise<Meeting> {
     try { return (await api.patch(`/meetings/${id}`, body)).data; } catch (e) { return fail(e); }
   },
 
@@ -177,7 +186,54 @@ export const apiService = {
     return `${API_URL}/meetings/${id}/media?token=${encodeURIComponent(authStore.token || '')}`;
   },
 
-  async downloadExport(id: string, format: 'md' | 'txt'): Promise<void> {
+  // ---------- projects ----------
+  async getProjects(): Promise<Project[]> {
+    try { return (await api.get('/projects')).data; } catch (e) { return fail(e); }
+  },
+
+  async saveProject(body: { id?: number; name: string; client: string; color: string }): Promise<Project> {
+    try {
+      const { id, ...rest } = body;
+      return (id ? await api.put(`/projects/${id}`, rest) : await api.post('/projects', rest)).data;
+    } catch (e) { return fail(e); }
+  },
+
+  async deleteProject(id: number): Promise<void> {
+    try { await api.delete(`/projects/${id}`); } catch (e) { fail(e); }
+  },
+
+  // ---------- search ----------
+  async search(q: string, projectId?: number | null): Promise<SearchResult[]> {
+    try {
+      const params: Record<string, string> = { q };
+      if (projectId) params.project_id = String(projectId);
+      return (await api.get('/search', { params })).data.results;
+    } catch (e) { return fail(e); }
+  },
+
+  // ---------- sharing ----------
+  async getShares(meetingId: string): Promise<ShareLink[]> {
+    try { return (await api.get(`/meetings/${meetingId}/shares`)).data; } catch (e) { return fail(e); }
+  },
+
+  async createShare(meetingId: string, body: { days: number | null; include_transcript: boolean }): Promise<ShareLink> {
+    try { return (await api.post(`/meetings/${meetingId}/shares`, body)).data; } catch (e) { return fail(e); }
+  },
+
+  async revokeShare(token: string): Promise<void> {
+    try { await api.delete(`/shares/${token}`); } catch (e) { fail(e); }
+  },
+
+  /** Public page: plain request without the login token. */
+  async getPublicShare(token: string): Promise<PublicShare> {
+    try { return (await axios.get(`${API_URL}/public/shares/${token}`)).data; } catch (e) { return fail(e); }
+  },
+
+  shareUrl(token: string): string {
+    return `${window.location.origin}/share/${token}`;
+  },
+
+  async downloadExport(id: string, format: 'md' | 'txt' | 'docx'): Promise<void> {
     const { data } = await api.get(`/meetings/${id}/export`, { params: { format }, responseType: 'blob' });
     const url = URL.createObjectURL(data);
     const link = document.createElement('a');

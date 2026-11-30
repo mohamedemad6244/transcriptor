@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiService } from '../services/api';
-import { CostSettings, DashboardTask, Glossary, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
+import { apiService, MeetingPatch } from '../services/api';
+import { CostSettings, DashboardTask, Glossary, Project, SearchResult, ShareLink, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
 
 const isActive = (status?: string) => status === 'uploaded' || status === 'transcribing';
 
@@ -78,8 +78,8 @@ export function useMeeting(id: string) {
 
 export function useUploadMeeting() {
   const queryClient = useQueryClient();
-  return useMutation<Meeting, Error, { file: File; context: string }>({
-    mutationFn: ({ file, context }) => apiService.uploadMeeting(file, context),
+  return useMutation<Meeting, Error, { file: File; context: string; projectId?: number | null }>({
+    mutationFn: ({ file, context, projectId }) => apiService.uploadMeeting(file, context, projectId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['meetings'] });
       queryClient.invalidateQueries({ queryKey: ['overview'] });
@@ -119,7 +119,61 @@ export const useTranslate = (id: string) => useMeetingMutation<void>(() => apiSe
 export const useRetry = (id: string) => useMeetingMutation<void>(() => apiService.retry(id));
 export const useClearChat = (id: string) => useMeetingMutation<void>(() => apiService.clearChat(id));
 export const useUpdateMeeting = (id: string) =>
-  useMeetingMutation<{ title?: string; context?: string }>((body) => apiService.updateMeeting(id, body));
+  useMeetingMutation<MeetingPatch>((body) => apiService.updateMeeting(id, body));
+
+// ---------- projects / search / sharing ----------
+
+export function useProjects() {
+  return useQuery<Project[]>({ queryKey: ['projects'], queryFn: () => apiService.getProjects(), staleTime: 30000 });
+}
+
+export function useSaveProject() {
+  const queryClient = useQueryClient();
+  return useMutation<Project, Error, { id?: number; name: string; client: string; color: string }>({
+    mutationFn: (body) => apiService.saveProject(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects'] }),
+  });
+}
+
+export function useDeleteProject() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, number>({
+    mutationFn: (id) => apiService.deleteProject(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['meetings'] });
+    },
+  });
+}
+
+export function useSearch(q: string, projectId?: number | null) {
+  return useQuery<SearchResult[]>({
+    queryKey: ['search', q, projectId ?? null],
+    queryFn: () => apiService.search(q, projectId),
+    enabled: q.trim().length >= 2,
+    staleTime: 10000,
+  });
+}
+
+export function useShares(meetingId: string, enabled: boolean) {
+  return useQuery<ShareLink[]>({ queryKey: ['shares', meetingId], queryFn: () => apiService.getShares(meetingId), enabled });
+}
+
+export function useCreateShare(meetingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation<ShareLink, Error, { days: number | null; include_transcript: boolean }>({
+    mutationFn: (body) => apiService.createShare(meetingId, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shares', meetingId] }),
+  });
+}
+
+export function useRevokeShare(meetingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: (token) => apiService.revokeShare(token),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shares', meetingId] }),
+  });
+}
 export const useUpdateSegment = (id: string) =>
   useMeetingMutation<{ index: number; text: string }>(({ index, text }) => apiService.updateSegment(id, index, text));
 

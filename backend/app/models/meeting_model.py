@@ -33,6 +33,8 @@ class MeetingModel(Base):
     summary = Column(JSON, nullable=True)
     analysis = Column(JSON, nullable=True)
     chat = Column(JSON, default=list)             # [{role, text}]
+    project_id = Column(Integer, nullable=True, index=True)
+    tags = Column(JSON, default=list)
     assignments = Column(JSON, default=list)      # [{task, odoo_task_id, odoo_task_url, assignee_name, assigned_by, assigned_at}]
 
     created_at = Column(DateTime, default=datetime.utcnow)

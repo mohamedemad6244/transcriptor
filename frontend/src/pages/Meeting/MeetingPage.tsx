@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, ArrowLeft, CalendarDays, ClipboardCheck, Clock, Download, FileText, Loader2, MessageCircleQuestion, NotebookPen, Pencil, Sparkles,
+  AlertCircle, ArrowLeft, CalendarDays, ChevronDown, ClipboardCheck, Clock, Download, FileText, FolderKanban, Loader2, MessageCircleQuestion,
+  NotebookPen, Pencil, Printer, Share2, Sparkles, Tag, X,
 } from 'lucide-react';
 import {
   useAddGlossaryTerm, useAsk, useClearChat, useCreateAnalysis, useCreateSummary, useMeeting, useRenameSpeakers, useRetry, useSaveNotes,
-  useTranslate, useUpdateMeeting, useUpdateSegment,
+  useProjects, useTranslate, useUpdateMeeting, useUpdateSegment,
 } from '../../hooks/useApi';
 import { apiService } from '../../services/api';
 import PlayerPanel from '../../components/meeting/PlayerPanel';
@@ -15,12 +16,16 @@ import RequirementsPanel from '../../components/meeting/RequirementsPanel';
 import NotesPanel from '../../components/meeting/NotesPanel';
 import AskPanel from '../../components/meeting/AskPanel';
 import StatusBadge from '../../components/meeting/StatusBadge';
+import ShareModal from '../../components/meeting/ShareModal';
+import { projectChip } from '../../components/ui/ProjectBadge';
 import { formatTime } from '../../utils/time';
 import { useI18n } from '../../i18n';
 
 interface MeetingPageProps {
   meetingId: string;
   addToast: (type: 'success' | 'error' | 'info', title: string, description?: string) => void;
+  /** Admins and managers can create public share links. */
+  canShare?: boolean;
 }
 
 type Tab = 'transcript' | 'summary' | 'requirements' | 'notes' | 'ask';
@@ -33,12 +38,16 @@ const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: 'ask', label: 'Ask', icon: <MessageCircleQuestion className="h-4 w-4" /> },
 ];
 
-export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
+export default function MeetingPage({ meetingId, addToast, canShare = false }: MeetingPageProps) {
   const { t, locale } = useI18n();
   const { data: meeting, isLoading, isError } = useMeeting(meetingId);
   const updateMeeting = useUpdateMeeting(meetingId);
   const updateSegment = useUpdateSegment(meetingId);
   const addTerm = useAddGlossaryTerm();
+  const { data: projects = [] } = useProjects();
+  const [shareOpen, setShareOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [tagDraft, setTagDraft] = useState('');
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const summary = useCreateSummary(meetingId);
@@ -93,6 +102,21 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
   const ready = meeting.status === 'transcribed';
   const pct = meeting.progress_total ? Math.round((meeting.progress_done / meeting.progress_total) * 100) : 0;
 
+  const project = projects.find((p) => p.id === meeting.project_id);
+  const tags = meeting.tags || [];
+  const setProject = (value: string) =>
+    updateMeeting.mutate(value ? { project_id: Number(value) } : { clear_project: true }, { onError: onError(t('Save failed')) });
+  const saveTags = (next: string[]) => updateMeeting.mutate({ tags: next }, { onError: onError(t('Save failed')) });
+  const addTag = () => {
+    const value = tagDraft.trim();
+    if (value && !tags.includes(value)) saveTags([...tags, value]);
+    setTagDraft('');
+  };
+  const exportAs = (format: 'md' | 'txt' | 'docx') => {
+    setExportOpen(false);
+    apiService.downloadExport(meeting.id, format).catch(onError(t('Export failed')));
+  };
+
   const saveTitle = () => {
     const title = titleDraft.trim();
     setEditingTitle(false);
@@ -140,6 +164,36 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
               <span className="chip bg-neutral-100 dark:bg-neutral-800"><Clock className="h-3 w-3" /> {formatTime(meeting.duration)}</span>
             ) : null}
             <StatusBadge meeting={meeting} />
+            <span className={`chip ${project ? projectChip[project.color] : 'bg-neutral-100 dark:bg-neutral-800'} relative`}>
+              <FolderKanban className="h-3 w-3" />
+              <select
+                value={meeting.project_id ?? ''}
+                onChange={(e) => setProject(e.target.value)}
+                className="max-w-40 cursor-pointer appearance-none bg-transparent pe-3 outline-none"
+                title={t('Project')}
+              >
+                <option value="">{t('No project')}</option>
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              <ChevronDown className="pointer-events-none absolute end-1.5 h-3 w-3 opacity-60" />
+            </span>
+            {tags.map((tag) => (
+              <span key={tag} dir="auto" className="chip bg-neutral-100 dark:bg-neutral-800">
+                <Tag className="h-3 w-3" /> {tag}
+                <button onClick={() => saveTags(tags.filter((x) => x !== tag))} aria-label={t('Remove')} className="opacity-50 hover:opacity-100">
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+            <input
+              value={tagDraft}
+              dir="auto"
+              onChange={(e) => setTagDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') addTag(); }}
+              onBlur={addTag}
+              placeholder={t('+ tag')}
+              className="w-20 rounded-full border border-dashed border-neutral-300 bg-transparent px-2 py-0.5 text-xs outline-none focus:w-32 focus:border-indigo-400 dark:border-neutral-700"
+            />
           </div>
           {meeting.context && (
             <p dir="auto" className="mt-2 text-start text-sm text-neutral-500 dark:text-neutral-400">{meeting.context}</p>
@@ -147,12 +201,26 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
         </div>
         {ready && (
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => apiService.downloadExport(meeting.id, 'md').catch(onError(t('Export failed')))} className="btn-secondary !py-1.5 text-xs">
-              <Download className="h-3.5 w-3.5" /> {t('Full report (.md)')}
-            </button>
-            <button onClick={() => apiService.downloadExport(meeting.id, 'txt').catch(onError(t('Export failed')))} className="btn-secondary !py-1.5 text-xs">
-              <Download className="h-3.5 w-3.5" /> {t('Transcript (.txt)')}
-            </button>
+            <div className="relative">
+              <button onClick={() => setExportOpen((v) => !v)} className="btn-secondary !py-1.5 text-xs">
+                <Download className="h-3.5 w-3.5" /> {t('Export')} <ChevronDown className="h-3 w-3" />
+              </button>
+              {exportOpen && (
+                <div className="absolute end-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 text-sm shadow-xl dark:border-neutral-800 dark:bg-neutral-900" onMouseLeave={() => setExportOpen(false)}>
+                  <button onClick={() => exportAs('docx')} className="block w-full px-3 py-2 text-start hover:bg-neutral-50 dark:hover:bg-neutral-800">{t('Word report (.docx)')}</button>
+                  <a href={`/print/${meeting.id}`} target="_blank" rel="noreferrer" onClick={() => setExportOpen(false)} className="flex items-center gap-2 px-3 py-2 hover:bg-neutral-50 dark:hover:bg-neutral-800">
+                    <Printer className="h-3.5 w-3.5" /> {t('PDF (print view)')}
+                  </a>
+                  <button onClick={() => exportAs('md')} className="block w-full px-3 py-2 text-start hover:bg-neutral-50 dark:hover:bg-neutral-800">{t('Full report (.md)')}</button>
+                  <button onClick={() => exportAs('txt')} className="block w-full px-3 py-2 text-start hover:bg-neutral-50 dark:hover:bg-neutral-800">{t('Transcript (.txt)')}</button>
+                </div>
+              )}
+            </div>
+            {canShare && (
+              <button onClick={() => setShareOpen(true)} className="btn-primary !py-1.5 text-xs">
+                <Share2 className="h-3.5 w-3.5" /> {t('Share')}
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -285,6 +353,8 @@ export default function MeetingPage({ meetingId, addToast }: MeetingPageProps) {
           )}
         </>
       )}
+
+      {shareOpen && <ShareModal meetingId={meeting.id} onClose={() => setShareOpen(false)} addToast={addToast} />}
     </div>
   );
 }

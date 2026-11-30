@@ -11,6 +11,7 @@ from app.models.meeting_model import MeetingModel  # noqa: F401
 from app.models.settings_model import AppSettingModel  # noqa: F401
 from app.models.user_model import UserModel  # noqa: F401
 from app.models.usage_model import UsageLogModel  # noqa: F401
+from app.models.project_model import ProjectModel, ShareLinkModel  # noqa: F401
 
 engine = create_engine(
     settings.DATABASE_URL,
@@ -30,6 +31,8 @@ MIGRATIONS = [
     ("meetings", "translate_status", "translate_status VARCHAR DEFAULT '' NOT NULL"),
     ("meetings", "translate_error", "translate_error TEXT"),
     ("meetings", "assignments", "assignments JSON"),
+    ("meetings", "project_id", "project_id INTEGER"),
+    ("meetings", "tags", "tags JSON"),
 ]
 
 

@@ -48,6 +48,7 @@ def create_meeting(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     context: str = Form(""),
+    project_id: str = Form(""),
     db=Depends(get_db),
     _user=Depends(get_current_user),
 ):
@@ -58,6 +59,10 @@ def create_meeting(
         )
 
     meeting = controller.create_meeting(db, file, context)
+    if project_id.strip().isdigit():
+        from app.models.project_model import ProjectModel
+        if db.get(ProjectModel, int(project_id)):
+            meeting = MeetingRepository.update_meeting(db, meeting.id, {"project_id": int(project_id)})
     background_tasks.add_task(controller.process_meeting, meeting.id)
     return meeting
 
@@ -78,6 +83,9 @@ def get_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_u
 def delete_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
     get_meeting_or_404(db, meeting_id)
     deleted = controller.delete_meeting(db, meeting_id)
+    from app.database.db import engine
+    from app.services import search_service
+    search_service.remove_meeting(engine, meeting_id)
     return {"message": "Meeting deleted", "deleted": deleted}
 
 
@@ -102,6 +110,16 @@ def update_meeting(meeting_id: str, body: MeetingUpdateSchema, db=Depends(get_db
         changes["title"] = title[:200]
     if body.context is not None:
         changes["context"] = body.context.strip()[:500]
+    if body.clear_project:
+        changes["project_id"] = None
+    elif body.project_id is not None:
+        from app.models.project_model import ProjectModel
+        if not db.get(ProjectModel, body.project_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        changes["project_id"] = body.project_id
+    if body.tags is not None:
+        tags = [t.strip()[:40] for t in body.tags if t and t.strip()]
+        changes["tags"] = list(dict.fromkeys(tags))[:20]
     return MeetingRepository.update_meeting(db, meeting_id, changes) if changes else get_meeting_or_404(db, meeting_id)
 
 
@@ -120,7 +138,11 @@ def update_segment(meeting_id: str, index: int, body: SegmentUpdateSchema, db=De
     changes = {"segments": segments}
     if segments_en is not None:
         changes["segments_en"] = segments_en
-    return MeetingRepository.update_meeting(db, meeting_id, changes)
+    updated = MeetingRepository.update_meeting(db, meeting_id, changes)
+    from app.database.db import engine
+    from app.services import search_service
+    search_service.index_meeting(engine, updated)
+    return updated
 
 
 # =========================
@@ -208,6 +230,14 @@ def translate_meeting(meeting_id: str, background_tasks: BackgroundTasks,
 @router.get("/{meeting_id}/export", response_class=PlainTextResponse)
 def export_meeting(meeting_id: str, format: str = "md", db=Depends(get_db), _user=Depends(get_current_user)):
     meeting = get_meeting_or_404(db, meeting_id)
+    if format == "docx":
+        from fastapi.responses import Response
+        from app.services.export_service import to_docx
+        return Response(
+            to_docx(meeting),
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": f'attachment; filename="{meeting.id}.docx"'},
+        )
     if format == "txt":
         body, name = controller.export_text(meeting), f"{meeting.id}.txt"
     else:

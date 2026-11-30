@@ -9,6 +9,7 @@ import MeetingPage from './pages/Meeting/MeetingPage';
 import ProjectsPage from './pages/Projects/ProjectsPage';
 import SearchPage from './pages/Search/SearchPage';
 import SharePage from './pages/Share/SharePage';
+import PrintPage from './pages/Meeting/PrintPage';
 import TasksPage from './pages/Tasks/TasksPage';
 import SettingsPage from './pages/Settings/SettingsPage';
 import UsersPage from './pages/Users/UsersPage';
@@ -29,9 +30,9 @@ const queryClient = new QueryClient({
 
 export type AddToast = (type: 'success' | 'error' | 'info', title: string, description?: string) => void;
 
-function MeetingRoute({ addToast }: { addToast: AddToast }) {
+function MeetingRoute({ addToast, canShare }: { addToast: AddToast; canShare: boolean }) {
   const { id = '' } = useParams();
-  return <MeetingPage key={id} meetingId={id} addToast={addToast} />;
+  return <MeetingPage key={id} meetingId={id} addToast={addToast} canShare={canShare} />;
 }
 
 function AuthedApp({ user, onLogout, addToast }: { user: User; onLogout: () => void; addToast: AddToast }) {
@@ -44,7 +45,7 @@ function AuthedApp({ user, onLogout, addToast }: { user: User; onLogout: () => v
       <Routes>
         <Route path="/" element={<OverviewPage user={user} onOpen={openMeeting} addToast={addToast} />} />
         <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} />} />
-        <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} />} />
+        <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} canShare={user.role === 'admin' || user.role === 'manager'} />} />
         <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/tasks" element={<TasksPage user={user} addToast={addToast} />} />
@@ -97,6 +98,8 @@ function Root() {
       <Routes>
         {/* Public, read-only shared meeting: works without signing in. */}
         <Route path="/share/:token" element={<SharePage />} />
+        {/* Print view has no sidebar; it needs a signed-in user like the meeting itself. */}
+        <Route path="/print/:id" element={user ? <PrintPage /> : <LoginPage onLogin={(session) => setUser(session.user)} />} />
         <Route
           path="*"
           element={

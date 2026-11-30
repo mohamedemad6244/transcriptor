@@ -50,6 +50,8 @@ class MeetingResponseSchema(BaseModel):
     analysis: Optional[dict[str, Any]] = None
     chat: list[ChatMessageSchema] = []
     assignments: list[AssignmentSchema] = []
+    project_id: Optional[int] = None
+    tags: list[str] = []
 
     class Config:
         from_attributes = True
@@ -70,6 +72,8 @@ class MeetingListItemSchema(BaseModel):
     summary_excerpt: str = ""
     action_items: int = 0
     open_action_items: int = 0
+    project_id: Optional[int] = None
+    tags: list[str] = []
 
     class Config:
         from_attributes = True
@@ -91,6 +95,9 @@ class SegmentUpdateSchema(BaseModel):
 class MeetingUpdateSchema(BaseModel):
     title: Optional[str] = None
     context: Optional[str] = None
+    project_id: Optional[int] = None
+    clear_project: bool = False
+    tags: Optional[list[str]] = None
 
 
 class GlossarySchema(BaseModel):

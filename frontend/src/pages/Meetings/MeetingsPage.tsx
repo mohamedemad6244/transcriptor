@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AudioLines, Clock, FileAudio, FileVideo, LayoutGrid, List, ListTodo, Plus, Search, Trash2 } from 'lucide-react';
-import { useDeleteMeeting, useMeetings } from '../../hooks/useApi';
+import { useDeleteMeeting, useMeetings, useProjects } from '../../hooks/useApi';
+import ProjectBadge from '../../components/ui/ProjectBadge';
 import EmptyState from '../../components/ui/EmptyState';
 import StatusBadge from '../../components/meeting/StatusBadge';
 import NewMeetingModal from '../../components/meeting/NewMeetingModal';
@@ -44,6 +45,7 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
   const { t, locale } = useI18n();
   const { data: meetings = [], isLoading } = useMeetings();
   const remove = useDeleteMeeting();
+  const { data: projects = [] } = useProjects();
   const [newOpen, setNewOpen] = useState(false);
 
   // Filters live in the URL so a refresh or a shared link keeps them.
@@ -53,6 +55,7 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
   const sort = (params.get('sort') as Sort) || 'newest';
   const view = params.get('view') === 'list' ? 'list' : 'grid';
   const page = Math.max(1, Number(params.get('page') || 1));
+  const projectFilter = params.get('project') || '';
   const setParam = (key: string, value: string, defaultValue: string) =>
     setParams((p) => {
       if (value === defaultValue) p.delete(key); else p.set(key, value);
@@ -64,13 +67,14 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
     const query = q.trim().toLowerCase();
     const list = meetings.filter((m) =>
       matchesStatus(m, status)
+      && (!projectFilter || (projectFilter === 'none' ? !m.project_id : String(m.project_id) === projectFilter))
       && (!query || m.title.toLowerCase().includes(query) || (m.summary_excerpt || '').toLowerCase().includes(query)));
     const sorted = [...list];
     if (sort === 'oldest') sorted.reverse();
     if (sort === 'longest') sorted.sort((a, b) => (b.duration || 0) - (a.duration || 0));
     if (sort === 'title') sorted.sort((a, b) => a.title.localeCompare(b.title, locale));
     return sorted;
-  }, [meetings, q, status, sort, locale]);
+  }, [meetings, q, status, sort, locale, projectFilter]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const shown = filtered.slice((Math.min(page, pages) - 1) * PAGE_SIZE, Math.min(page, pages) * PAGE_SIZE);
@@ -145,6 +149,13 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
             </button>
           ))}
         </div>
+        {projects.length > 0 && (
+          <select value={projectFilter} onChange={(e) => setParam('project', e.target.value, '')} className="input !w-auto !py-2 text-xs">
+            <option value="">{t('All projects')}</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <option value="none">{t('No project')}</option>
+          </select>
+        )}
         <select value={sort} onChange={(e) => setParam('sort', e.target.value, 'newest')} className="input !w-auto !py-2 text-xs">
           <option value="newest">{t('Newest first')}</option>
           <option value="oldest">{t('Oldest first')}</option>
@@ -196,6 +207,14 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
                 </div>
                 {deleteButton(m)}
               </div>
+              {(m.project_id || (m.tags || []).length > 0) && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  <ProjectBadge project={projects.find((p) => p.id === m.project_id)} />
+                  {(m.tags || []).slice(0, 3).map((tag) => (
+                    <span key={tag} dir="auto" className="chip bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">#{tag}</span>
+                  ))}
+                </div>
+              )}
               <p dir="auto" className="mt-3 line-clamp-2 min-h-10 text-start text-xs leading-5 text-neutral-500 dark:text-neutral-400">
                 {m.summary_excerpt || (m.status === 'transcribed' ? t('No summary yet') : '')}
               </p>
@@ -243,7 +262,14 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
         </div>
       )}
 
-      {newOpen && <NewMeetingModal onClose={() => setNewOpen(false)} onCreated={(id) => { setNewOpen(false); onOpen(id); }} addToast={addToast} />}
+      {newOpen && (
+        <NewMeetingModal
+          defaultProjectId={projectFilter && projectFilter !== 'none' ? Number(projectFilter) : null}
+          onClose={() => setNewOpen(false)}
+          onCreated={(id) => { setNewOpen(false); onOpen(id); }}
+          addToast={addToast}
+        />
+      )}
     </div>
   );
 }

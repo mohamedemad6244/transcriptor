@@ -1,0 +1,135 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+
+from app.core.deps import get_current_user, get_db, require_roles
+from app.database.db import engine
+from app.models.meeting_model import MeetingModel
+from app.models.project_model import ProjectModel
+from app.services import search_service, share_service
+from app.services.dashboard_service import list_item
+
+router = APIRouter(tags=["Projects, search, sharing"])
+
+COLORS = {"indigo", "emerald", "amber", "rose", "sky", "violet"}
+
+
+class ProjectBody(BaseModel):
+    name: str
+    client: str = ""
+    color: str = "indigo"
+
+
+class ShareBody(BaseModel):
+    days: int | None = 30
+    include_transcript: bool = False
+
+
+def _project_dict(project, meetings: list) -> dict:
+    mine = [m for m in meetings if m.project_id == project.id]
+    return {
+        "id": project.id, "name": project.name, "client": project.client or "", "color": project.color or "indigo",
+        "meetings": len(mine),
+        "minutes": round(sum((m.duration or 0) for m in mine) / 60, 1),
+        "open_action_items": sum(list_item(m)["open_action_items"] for m in mine),
+    }
+
+
+def _clean(body: ProjectBody) -> dict:
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The name cannot be empty")
+    return {"name": name[:120], "client": body.client.strip()[:120],
+            "color": body.color if body.color in COLORS else "indigo"}
+
+
+# ---------- projects ----------
+
+@router.get("/projects")
+def list_projects(db=Depends(get_db), _user=Depends(get_current_user)):
+    meetings = db.query(MeetingModel).all()
+    projects = db.query(ProjectModel).order_by(ProjectModel.name).all()
+    return [_project_dict(p, meetings) for p in projects]
+
+
+@router.post("/projects")
+def create_project(body: ProjectBody, db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
+    project = ProjectModel(created_at=datetime.utcnow(), **_clean(body))
+    db.add(project)
+    db.commit()
+    db.refresh(project)
+    return _project_dict(project, [])
+
+
+@router.put("/projects/{project_id}")
+def update_project(project_id: int, body: ProjectBody, db=Depends(get_db),
+                   _user=Depends(require_roles("admin", "manager"))):
+    project = db.get(ProjectModel, project_id)
+    if not project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    for key, value in _clean(body).items():
+        setattr(project, key, value)
+    db.commit()
+    return _project_dict(project, db.query(MeetingModel).filter(MeetingModel.project_id == project_id).all())
+
+
+@router.delete("/projects/{project_id}")
+def delete_project(project_id: int, db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
+    """Deletes the project only; its meetings stay, without a project."""
+    project = db.get(ProjectModel, project_id)
+    if not project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    db.query(MeetingModel).filter(MeetingModel.project_id == project_id).update({"project_id": None})
+    db.delete(project)
+    db.commit()
+    return {"deleted": True}
+
+
+# ---------- search ----------
+
+@router.get("/search")
+def search(q: str, project_id: int | None = None, db=Depends(get_db), _user=Depends(get_current_user)):
+    return {"query": q, "results": search_service.search(db, engine, q, project_id)}
+
+
+# ---------- sharing ----------
+
+def _link_dict(link) -> dict:
+    return {"token": link.token, "created_by": link.created_by,
+            "created_at": link.created_at.isoformat() if link.created_at else None,
+            "expires_at": link.expires_at.isoformat() if link.expires_at else None,
+            "include_transcript": bool(link.include_transcript)}
+
+
+@router.post("/meetings/{meeting_id}/shares")
+def create_share(meeting_id: str, body: ShareBody, db=Depends(get_db),
+                 user=Depends(require_roles("admin", "manager"))):
+    if not db.get(MeetingModel, meeting_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    days = body.days if body.days and body.days > 0 else None
+    link = share_service.create(db, meeting_id, user.display_name or user.username,
+                                min(days, 365) if days else None, body.include_transcript)
+    return _link_dict(link)
+
+
+@router.get("/meetings/{meeting_id}/shares")
+def list_shares(meeting_id: str, db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
+    return [_link_dict(link) for link in share_service.list_for(db, meeting_id)]
+
+
+@router.delete("/shares/{share_token}")
+def revoke_share(share_token: str, db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
+    if not share_service.revoke(db, share_token):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found")
+    return {"revoked": True}
+
+
+@router.get("/public/shares/{share_token}")
+def public_share(share_token: str, db=Depends(get_db)):
+    """No login. Every failure answers the same way, so tokens cannot be probed."""
+    link = share_service.resolve(db, share_token)
+    meeting = db.get(MeetingModel, link.meeting_id) if link else None
+    if not link or not meeting:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This link is not valid")
+    return share_service.public_view(meeting, link)

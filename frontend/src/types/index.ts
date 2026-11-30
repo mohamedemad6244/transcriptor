@@ -104,6 +104,8 @@ export interface Meeting extends MeetingListItem {
   analysis?: MeetingAnalysis | null;
   chat: ChatMessage[];
   assignments: Assignment[];
+  project_id?: number | null;
+  tags?: string[];
 }
 
 export interface OdooSettings {
@@ -139,6 +141,52 @@ export interface DashboardTask {
   assigned_by?: string | null;
   assigned_at?: string | null;
   deadline?: string | null;
+}
+
+export type ProjectColor = 'indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'violet';
+
+export interface Project {
+  id: number;
+  name: string;
+  client: string;
+  color: ProjectColor;
+  meetings: number;
+  minutes: number;
+  open_action_items: number;
+}
+
+export interface SearchResult {
+  meeting_id: string;
+  meeting_title: string;
+  meeting_date: string | null;
+  project_id: number | null;
+  index: number;
+  start: number;
+  text: string;
+}
+
+export interface ShareLink {
+  token: string;
+  created_by: string;
+  created_at: string | null;
+  expires_at: string | null;
+  include_transcript: boolean;
+}
+
+export interface PublicShare {
+  title: string;
+  date: string | null;
+  duration: number | null;
+  summary: {
+    summary: string;
+    decisions: string[];
+    action_items: { task: string; owner?: string | null; due?: string | null }[];
+    risks: string[];
+    open_questions: string[];
+    next_steps: string[];
+  } | null;
+  transcript: { start: number; text: string; speaker?: string | null }[] | null;
+  expires_at: string | null;
 }
 
 export interface Glossary {

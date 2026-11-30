@@ -46,9 +46,12 @@ class MeetingService:
             segments = self._build_segments(pieces, texts, info["duration"])
             segments = self.improve_segments(segments)
 
-            MeetingRepository.update_meeting(db, meeting_id, {
+            updated = MeetingRepository.update_meeting(db, meeting_id, {
                 "segments": segments, "status": "transcribed", "error": None,
             })
+            from app.database.db import engine
+            from app.services import search_service
+            search_service.index_meeting(engine, updated)
         except Exception as error:  # keep the media, show the reason in the UI
             logger.error("meeting %s failed: %s", meeting_id, error)
             MeetingRepository.update_meeting(db, meeting_id, {"status": "failed", "error": str(error)})

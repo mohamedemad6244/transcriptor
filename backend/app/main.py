@@ -12,6 +12,9 @@ async def lifespan(app: FastAPI):
     check_security(settings)
     init_db()
     recover_interrupted_meetings()
+    from app.database.db import SessionLocal, engine
+    from app.services import search_service
+    search_service.backfill(engine, SessionLocal)
     yield
 
 
@@ -37,7 +40,7 @@ app.add_middleware(
 
 
 from app.api.routes.v1 import (auth_routes, dashboard_routes, meeting_routes, odoo_routes,
-                               settings_routes)
+                               projects_routes, settings_routes)
 
 
 # =========================
@@ -49,6 +52,7 @@ app.include_router(meeting_routes.router)
 app.include_router(odoo_routes.router)
 app.include_router(dashboard_routes.router)
 app.include_router(settings_routes.router)
+app.include_router(projects_routes.router)
 
 
 @app.get("/")

@@ -89,3 +89,8 @@
   font-size: 0.95rem;
   line-height: 1.9;
 }
+
+@media print {
+  body { background: white !important; }
+  .print-avoid-break { break-inside: avoid; }
+}
