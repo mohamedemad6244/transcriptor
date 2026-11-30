@@ -13,6 +13,31 @@ export interface User {
   odoo_user_id?: number | null;
   odoo_user_name?: string;
   reset_requested_at?: string | null;
+  hold_until?: string | null;
+  status_reason?: string;
+  last_login_at?: string | null;
+}
+
+export interface UserHistoryTask {
+  meeting_id: string;
+  meeting_title: string;
+  task: string;
+  owner?: string | null;
+  due?: string | null;
+  time?: string | null;
+  assigned?: boolean;
+  odoo_task_url?: string | null;
+  assignee_name?: string | null;
+  deadline?: string | null;
+  assigned_by?: string | null;
+  assigned_at?: string | null;
+}
+
+export interface UserHistory {
+  stats: { meetings: number; minutes: number; action_items: number; sent_to_odoo: number; assigned_to_them: number };
+  meetings: MeetingListItem[];
+  tasks: UserHistoryTask[];
+  assigned_to_them: UserHistoryTask[];
 }
 
 export interface CreatedUser extends User {

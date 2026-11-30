@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {
-  AppSettings, CostSettings, CreatedUser, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
+  AppSettings, CostSettings, CreatedUser, UserHistory, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
 } from '../types';
 
 export const API_URL: string = (import.meta as any).env?.VITE_API_URL || 'http://127.0.0.1:8000';
@@ -212,6 +212,14 @@ export const apiService = {
   /** Login page "forgot password": public, always answers ok. */
   async requestPasswordReset(username: string): Promise<void> {
     try { await axios.post(`${API_URL}/auth/password-reset-requests`, { username }); } catch (e) { fail(e); }
+  },
+
+  async setUserStatus(userId: number, body: { action: 'hold' | 'block' | 'activate'; until?: string; reason?: string }): Promise<User> {
+    try { return (await api.post(`/auth/users/${userId}/status`, body)).data; } catch (e) { return fail(e); }
+  },
+
+  async getUserHistory(userId: number): Promise<UserHistory> {
+    try { return (await api.get(`/auth/users/${userId}/history`)).data; } catch (e) { return fail(e); }
   },
 
   async resetPassword(userId: number): Promise<CreatedUser> {

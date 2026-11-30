@@ -15,9 +15,22 @@ class AuthController:
         user = UserRepository.get_by_username(db, username.strip())
         if not user or not verify_password(password, user.password_hash):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="اسم المستخدم أو كلمة السر غلط")
-        if not user.is_active:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="الحساب متوقف. كلم الأدمن.")
+        AuthController.check_can_sign_in(user)
+        from datetime import datetime
+        user = UserRepository.update(db, user.id, {"last_login_at": datetime.utcnow()})
         return {"token": create_token(user.id, user.username, user.role), "user": user}
+
+    @staticmethod
+    def check_can_sign_in(user) -> None:
+        """Blocked and on-hold accounts cannot sign in or use an existing session."""
+        from datetime import datetime
+        reason = f" ({user.status_reason})" if user.status_reason else ""
+        if not user.is_active:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"This account is blocked{reason}. Contact your admin.")
+        if user.hold_until and user.hold_until > datetime.utcnow():
+            until = user.hold_until.strftime("%Y-%m-%d %H:%M")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                detail=f"This account is on hold until {until} UTC{reason}.")
 
     @staticmethod
     def create_user(db, body):
@@ -98,9 +111,36 @@ class AuthController:
         return UserRepository.update(db, user_id, data)
 
     @staticmethod
+    def set_status(db, user_id: int, body, actor):
+        """hold (until a date), block (until unblocked) or activate."""
+        from datetime import datetime
+        user = UserRepository.get_by_id(db, user_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستخدم مش موجود")
+        if user.id == actor.id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot hold or block your own account")
+        reason = (body.reason or "").strip()[:300]
+        if body.action == "hold":
+            until = body.until.replace(tzinfo=None) if body.until else None
+            if not until or until <= datetime.utcnow():
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Choose a date in the future")
+            data = {"hold_until": until, "status_reason": reason, "is_active": True}
+        elif body.action == "block":
+            data = {"is_active": False, "hold_until": None, "status_reason": reason}
+        elif body.action == "activate":
+            data = {"is_active": True, "hold_until": None, "status_reason": ""}
+        else:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="action must be hold, block or activate")
+        return UserRepository.update(db, user_id, data)
+
+    @staticmethod
     def delete_user(db, user_id: int, actor):
         if user_id == actor.id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="مينفعش تمسح حسابك")
+        # keep their meetings: they move to the admin who removes the account
+        from app.models.meeting_model import MeetingModel
+        db.query(MeetingModel).filter(MeetingModel.owner_id == user_id).update({"owner_id": actor.id})
+        db.commit()
         user = UserRepository.delete(db, user_id)
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستخدم مش موجود")

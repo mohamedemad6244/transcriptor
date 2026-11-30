@@ -36,6 +36,9 @@ def get_current_user(
     user = UserRepository.get_by_id(db, int(payload["sub"]))
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="الحساب غير متاح")
+    from datetime import datetime
+    if user.hold_until and user.hold_until > datetime.utcnow():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="This account is on hold")
     # A temporary password only opens the "choose your password" step.
     if user.must_change_password and request.url.path not in PASSWORD_CHANGE_PATHS:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="password_change_required")

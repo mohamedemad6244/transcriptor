@@ -1,11 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { BellRing, KeyRound, Loader2, MailPlus, Search, Shield, ShieldCheck, Trash2, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import {
-  useCreateUser, useDeleteUser, useOdooSettings, useResetPassword, useUpdateUser, useUsers,
+  Ban, BellRing, History, KeyRound, Loader2, MailPlus, MoreHorizontal, PauseCircle, PlayCircle, Search, Shield, ShieldCheck, Trash2,
+  UserCheck, UserPlus, Users, UserX,
+} from 'lucide-react';
+import {
+  useCreateUser, useDeleteUser, useOdooSettings, useResetPassword, useSetUserStatus, useUpdateUser, useUsers,
 } from '../../hooks/useApi';
 import InviteModal from '../../components/users/InviteModal';
 import OdooUserPicker from '../../components/users/OdooUserPicker';
 import PasswordModal from '../../components/users/PasswordModal';
+import StatusModal from '../../components/users/StatusModal';
+import UserDrawer from '../../components/users/UserDrawer';
 import Modal from '../../components/ui/Modal';
 import { CreatedUser, Role, User } from '../../types';
 import { useI18n } from '../../i18n';
@@ -95,6 +100,8 @@ function NewUserModal({ odooReady, onClose, onCreated, addToast }: {
   );
 }
 
+const isOnHold = (u: User) => !!u.hold_until && new Date(u.hold_until + 'Z') > new Date();
+
 export default function UsersPage({ me, addToast }: UsersPageProps) {
   const { t, locale } = useI18n();
   const users = useUsers(true);
@@ -107,6 +114,10 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
   const [newOpen, setNewOpen] = useState(false);
   const [invite, setInvite] = useState<{ user: CreatedUser; reset: boolean } | null>(null);
   const [passwordFor, setPasswordFor] = useState<User | null>(null);
+  const [statusFor, setStatusFor] = useState<{ user: User; action: 'hold' | 'block' } | null>(null);
+  const [menuFor, setMenuFor] = useState<number | null>(null);
+  const [viewing, setViewing] = useState<User | null>(null);
+  const setStatus = useSetUserStatus();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<Role | ''>('');
 
@@ -118,11 +129,54 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
   }, [all, query, roleFilter]);
 
   const onError = (err: unknown) => addToast('error', t('Update failed'), (err as Error).message);
+
+  const statusChip = (u: User) => {
+    if (!u.is_active) {
+      return <span title={u.status_reason || ''} className="chip bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"><Ban className="h-3 w-3" /> {t('Blocked')}</span>;
+    }
+    if (isOnHold(u)) {
+      return (
+        <span title={u.status_reason || ''} className="chip bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+          <PauseCircle className="h-3 w-3" /> {t('On hold until {date}', { date: new Date(u.hold_until + 'Z').toLocaleDateString(locale, { dateStyle: 'medium' }) })}
+        </span>
+      );
+    }
+    if (u.reset_requested_at) return <span className="chip bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"><BellRing className="h-3 w-3" /> {t('Asked for a new password')}</span>;
+    if (u.must_change_password) return <span className="chip bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"><MailPlus className="h-3 w-3" /> {t('Invited, not signed in yet')}</span>;
+    return <span className="chip bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"><UserCheck className="h-3 w-3" /> {t('Active')}</span>;
+  };
+
+  const activate = (u: User) => setStatus.mutate({ id: u.id, action: 'activate' }, {
+    onSuccess: () => addToast('success', t('{name} can sign in again', { name: u.display_name })), onError,
+  });
+  const remove = (u: User) => {
+    if (!confirm(t('Remove {name}? Their meetings are kept and move to you.', { name: u.display_name }))) return;
+    deleteUser.mutate(u.id, {
+      onSuccess: () => { setViewing(null); addToast('info', t('User removed'), u.display_name); },
+      onError: (err) => addToast('error', t('Delete failed'), (err as Error).message),
+    });
+  };
+
+  /** Hold / block / reactivate / remove, used by the row menu and the user panel. */
+  const userActions = (u: User) => {
+    const list: { label: string; icon: React.ReactNode; run: () => void; danger?: boolean }[] = [];
+    if (!u.is_active || isOnHold(u)) {
+      list.push({ label: t('Reactivate'), icon: <PlayCircle className="h-4 w-4" />, run: () => activate(u) });
+    }
+    if (u.is_active && !isOnHold(u)) {
+      list.push({ label: t('Put on hold'), icon: <PauseCircle className="h-4 w-4" />, run: () => setStatusFor({ user: u, action: 'hold' }) });
+    }
+    if (u.is_active) {
+      list.push({ label: t('Block account'), icon: <Ban className="h-4 w-4" />, run: () => setStatusFor({ user: u, action: 'block' }) });
+    }
+    list.push({ label: t('Remove user'), icon: <Trash2 className="h-4 w-4" />, run: () => remove(u), danger: true });
+    return list;
+  };
   const stats = [
     { label: t('All users'), value: all.length, icon: <Users className="h-4 w-4" />, tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300' },
     { label: t('Admins and managers'), value: all.filter((u) => u.role !== 'member').length, icon: <Shield className="h-4 w-4" />, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
     { label: t('Waiting for first sign-in'), value: all.filter((u) => u.must_change_password).length, icon: <MailPlus className="h-4 w-4" />, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
-    { label: t('Disabled'), value: all.filter((u) => !u.is_active).length, icon: <UserX className="h-4 w-4" />, tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' },
+    { label: t('Blocked or on hold'), value: all.filter((u) => !u.is_active || isOnHold(u)).length, icon: <UserX className="h-4 w-4" />, tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' },
   ];
 
   return (
@@ -208,9 +262,9 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
               {shown.map((u) => {
                 const isMe = u.id === me.id;
                 return (
-                  <tr key={u.id} className="hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30">
+                  <tr key={u.id} className={`hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30 ${!u.is_active || isOnHold(u) ? 'opacity-70' : ''}`}>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
+                      <button onClick={() => setViewing(u)} title={t('Open history')} className="flex items-center gap-3 text-start">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-semibold text-white">
                           {(u.display_name || u.username).slice(0, 1).toUpperCase()}
                         </span>
@@ -220,7 +274,7 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                           </p>
                           <p dir="ltr" className="text-start text-xs text-neutral-400">@{u.username} · {new Date(u.created_at + 'Z').toLocaleDateString(locale)}</p>
                         </div>
-                      </div>
+                      </button>
                     </td>
                     <td className="px-4 py-3">
                       {isMe ? (
@@ -239,36 +293,31 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                             { id: u.id, body: id ? { odoo_user_id: id, odoo_user_name: name } : { clear_odoo_user: true } }, { onError })} />
                       </td>
                     )}
+                    <td className="px-4 py-3">{statusChip(u)}</td>
                     <td className="px-4 py-3">
-                      {!u.is_active ? (
-                        <span className="chip bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"><UserX className="h-3 w-3" /> {t('Disabled')}</span>
-                      ) : u.reset_requested_at ? (
-                        <span className="chip bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"><BellRing className="h-3 w-3" /> {t('Asked for a new password')}</span>
-                      ) : u.must_change_password ? (
-                        <span className="chip bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"><MailPlus className="h-3 w-3" /> {t('Invited, not signed in yet')}</span>
-                      ) : (
-                        <span className="chip bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"><UserCheck className="h-3 w-3" /> {t('Active')}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
+                      <div className="relative flex justify-end gap-1">
+                        <button onClick={() => setViewing(u)} title={t('Open history')} className="icon-btn"><History className="h-4 w-4" /></button>
                         <button onClick={() => setPasswordFor(u)} title={isMe ? t('Change my password') : t('Password')} className="icon-btn">
                           <KeyRound className="h-4 w-4" />
                         </button>
-                        {!isMe && (<>
-                          <button onClick={() => updateUser.mutate({ id: u.id, body: { is_active: !u.is_active } }, { onError })}
-                            title={u.is_active ? t('Disable') : t('Enable')} className="icon-btn">
-                            {u.is_active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+                        {!isMe && (
+                          <button onClick={() => setMenuFor(menuFor === u.id ? null : u.id)} title={t('More actions')} className="icon-btn">
+                            <MoreHorizontal className="h-4 w-4" />
                           </button>
-                          <button
-                            onClick={() => {
-                              if (confirm(t('Delete {name} permanently?', { name: u.display_name }))) {
-                                deleteUser.mutate(u.id, { onError: (err) => addToast('error', t('Delete failed'), (err as Error).message) });
-                              }
-                            }}
-                            title={t('Delete')} className="icon-btn hover:text-red-600 dark:hover:text-red-400"
-                          ><Trash2 className="h-4 w-4" /></button>
-                        </>)}
+                        )}
+                        {menuFor === u.id && (
+                          <>
+                            <div className="fixed inset-0 z-10" onClick={() => setMenuFor(null)} />
+                            <div className="absolute end-0 top-9 z-20 w-56 overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 text-start text-sm shadow-xl dark:border-neutral-700 dark:bg-neutral-900">
+                              {userActions(u).map((a) => (
+                                <button key={a.label} onClick={() => { setMenuFor(null); a.run(); }}
+                                  className={`flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-neutral-50 dark:hover:bg-neutral-800 ${a.danger ? 'text-red-600 dark:text-red-400' : ''}`}>
+                                  {a.icon} {a.label}
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -287,6 +336,22 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
           onCreated={(created) => { setNewOpen(false); setInvite({ user: created, reset: false }); }} />
       )}
       {invite && <InviteModal user={invite.user} reset={invite.reset} onClose={() => setInvite(null)} />}
+      {statusFor && (
+        <StatusModal user={statusFor.user} action={statusFor.action} onClose={() => setStatusFor(null)}
+          onDone={(m) => addToast('success', m)} onError={(m) => addToast('error', t('Update failed'), m)} />
+      )}
+      {viewing && (
+        <UserDrawer
+          user={all.find((u) => u.id === viewing.id) || viewing}
+          statusChip={statusChip(all.find((u) => u.id === viewing.id) || viewing)}
+          onClose={() => setViewing(null)}
+          actions={viewing.id === me.id ? undefined : userActions(all.find((u) => u.id === viewing.id) || viewing).map((a) => (
+            <button key={a.label} onClick={a.run} className={`${a.danger ? 'btn-secondary text-red-600 dark:text-red-400' : 'btn-secondary'} !py-1.5 text-xs`}>
+              {a.icon} {a.label}
+            </button>
+          ))}
+        />
+      )}
       {passwordFor && (
         <PasswordModal
           user={passwordFor}

@@ -20,8 +20,11 @@ class UserResponseSchema(BaseModel):
     odoo_user_id: Optional[int] = None
     odoo_user_name: str = ""
     reset_requested_at: Optional[datetime] = None
+    hold_until: Optional[datetime] = None
+    status_reason: str = ""
+    last_login_at: Optional[datetime] = None
 
-    @field_validator("odoo_user_name", mode="before")
+    @field_validator("odoo_user_name", "status_reason", mode="before")
     @classmethod
     def _none_is_blank(cls, value):
         return value or ""
@@ -67,6 +70,12 @@ class PasswordChangeSchema(BaseModel):
 
 class UserCreatedSchema(UserResponseSchema):
     temporary_password: str  # shown once so the admin can send it
+
+
+class UserStatusSchema(BaseModel):
+    action: str                         # hold | block | activate
+    until: Optional[datetime] = None    # hold: reopen at this time
+    reason: str = ""
 
 
 class ResetRequestSchema(BaseModel):

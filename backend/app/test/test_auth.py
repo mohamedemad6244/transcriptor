@@ -103,3 +103,54 @@ def test_forgot_password_request_flow(client, admin_headers):
     # the admin resets: request cleared, temporary password issued
     reset = client.post(f"/auth/users/{user_id}/reset-password", headers=admin_headers).json()
     assert reset["reset_requested_at"] is None and reset["temporary_password"]
+
+
+def test_hold_block_activate_and_remove(client, admin_headers):
+    from datetime import datetime, timedelta
+    from app.test.conftest import create_user
+    headers, uid = create_user(client, admin_headers, "status1", password="secret1")
+    login = lambda: client.post("/auth/login", json={"username": "status1", "password": "secret1"})
+
+    # hold: no sign-in, current session stops, reason shown
+    until = (datetime.utcnow() + timedelta(days=2)).isoformat()
+    r = client.post(f"/auth/users/{uid}/status", headers=admin_headers, json={"action": "hold", "until": until, "reason": "vacation"})
+    assert r.json()["hold_until"] and r.json()["status_reason"] == "vacation"
+    assert login().status_code == 403 and "on hold" in login().json()["detail"]
+    assert client.get("/meetings", headers=headers).status_code == 401
+    past = (datetime.utcnow() - timedelta(days=1)).isoformat()
+    assert client.post(f"/auth/users/{uid}/status", headers=admin_headers, json={"action": "hold", "until": past}).status_code == 422
+
+    # block, then activate
+    client.post(f"/auth/users/{uid}/status", headers=admin_headers, json={"action": "block", "reason": "left the company"})
+    assert "blocked" in login().json()["detail"]
+    client.post(f"/auth/users/{uid}/status", headers=admin_headers, json={"action": "activate"})
+    r = login()
+    assert r.status_code == 200 and r.json()["user"]["last_login_at"]
+
+    # an admin cannot hold or block themselves
+    me = client.get("/auth/me", headers=admin_headers).json()
+    assert client.post(f"/auth/users/{me['id']}/status", headers=admin_headers, json={"action": "block"}).status_code == 400
+
+
+def test_history_and_remove_keeps_meetings(client, admin_headers):
+    from app.database.db import SessionLocal
+    from app.repositories.meeting_repository import MeetingRepository
+    from app.test.conftest import create_user
+    _, uid = create_user(client, admin_headers, "hist1")
+    client.put(f"/auth/users/{uid}", headers=admin_headers, json={"odoo_user_id": 5, "odoo_user_name": "Hist One"})
+    db = SessionLocal()
+    MeetingRepository.create_meeting(db, id="hist1m", title="Kickoff", filename="a.mp3", media_path="a.mp3",
+                                     status="transcribed", owner_id=uid, duration=600,
+                                     summary={"action_items": [{"task": "write spec"}, {"task": "call client"}]},
+                                     assignments=[{"task": "write spec", "assignee_name": "Hist One", "odoo_task_url": "u"}])
+    db.close()
+    h = client.get(f"/auth/users/{uid}/history", headers=admin_headers).json()
+    assert h["stats"] == {"meetings": 1, "minutes": 10.0, "action_items": 2, "sent_to_odoo": 1, "assigned_to_them": 1}
+    assert h["meetings"][0]["id"] == "hist1m"
+    assert h["assigned_to_them"][0]["task"] == "write spec"
+
+    me = client.get("/auth/me", headers=admin_headers).json()
+    assert client.delete(f"/auth/users/{uid}", headers=admin_headers).status_code == 200
+    db = SessionLocal()
+    assert MeetingRepository.get_meeting_by_id(db, "hist1m").owner_id == me["id"]   # meeting kept, moved to the admin
+    db.close()

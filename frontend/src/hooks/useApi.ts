@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiService, MeetingPatch, ProjectBody } from '../services/api';
-import { AppSettings, CostSettings, DashboardTask, Glossary, Project, SearchResult, ShareLink, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
+import { AppSettings, CostSettings, DashboardTask, UserHistory, Glossary, Project, SearchResult, ShareLink, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
 
 const isActive = (status?: string) => status === 'uploaded' || status === 'transcribing';
 
@@ -23,6 +23,22 @@ export function useCreateUser() {
     mutationFn: (body: { username: string; display_name: string; password?: string; role: Role; odoo_user_id?: number | null; odoo_user_name?: string }) =>
       apiService.createUser(body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  });
+}
+
+export function useSetUserStatus() {
+  const queryClient = useQueryClient();
+  return useMutation<User, Error, { id: number; action: 'hold' | 'block' | 'activate'; until?: string; reason?: string }>({
+    mutationFn: ({ id, ...body }) => apiService.setUserStatus(id, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  });
+}
+
+export function useUserHistory(userId: number | null) {
+  return useQuery<UserHistory>({
+    queryKey: ['user-history', userId],
+    queryFn: () => apiService.getUserHistory(userId!),
+    enabled: userId !== null,
   });
 }
 
