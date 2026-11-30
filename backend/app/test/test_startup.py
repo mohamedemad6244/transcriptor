@@ -36,3 +36,24 @@ def test_interrupted_meetings_are_marked_failed(tmp_path):
     assert "Retry" in MeetingRepository.get_meeting_by_id(db, "stuck1").error
     assert MeetingRepository.get_meeting_by_id(db, "done1").status == "transcribed"
     db.close()
+
+
+def test_rows_from_before_new_columns_still_load(tmp_path):
+    """Columns added by ALTER TABLE are NULL on old rows; the API must still return them."""
+    from sqlalchemy import text
+    from app.database.db import engine
+    from app.schemas.meeting_schema import MeetingResponseSchema
+    init_db()
+    db = SessionLocal()
+    MeetingRepository.create_meeting(db, id="oldrow1", title="t", filename="a.mp3", media_path="a.mp3", status="transcribed")
+    db.close()
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE meetings SET tags = NULL, chat = NULL, assignments = NULL WHERE id = 'oldrow1'"))
+
+    db = SessionLocal()
+    MeetingResponseSchema.model_validate(MeetingRepository.get_meeting_by_id(db, "oldrow1"))  # tolerant schema
+    db.close()
+
+    init_db()  # the startup backfill fixes the data itself
+    with engine.begin() as conn:
+        assert conn.execute(text("SELECT tags FROM meetings WHERE id = 'oldrow1'")).scalar() == "[]"

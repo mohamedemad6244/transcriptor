@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class SegmentSchema(BaseModel):
@@ -53,6 +53,17 @@ class MeetingResponseSchema(BaseModel):
     project_id: Optional[int] = None
     tags: list[str] = []
     diarize: bool = False
+
+    @field_validator("tags", "chat", "assignments", "segments", mode="before")
+    @classmethod
+    def _none_is_empty(cls, value):
+        """Rows created before a column existed hold NULL there."""
+        return [] if value is None else value
+
+    @field_validator("diarize", mode="before")
+    @classmethod
+    def _none_is_false(cls, value):
+        return bool(value)
 
     class Config:
         from_attributes = True

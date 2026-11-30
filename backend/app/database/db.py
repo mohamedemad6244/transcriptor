@@ -45,6 +45,9 @@ def _apply_migrations():
             existing = {row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})")}
             if column not in existing:
                 conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {ddl}")
+        # ALTER TABLE leaves old rows NULL; list columns must hold a list for the API.
+        for column in ("tags", "assignments", "chat", "segments"):
+            conn.exec_driver_sql(f"UPDATE meetings SET {column} = '[]' WHERE {column} IS NULL")
         conn.commit()
 
 
