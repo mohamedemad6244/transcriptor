@@ -22,16 +22,20 @@ def test_admin_manages_users(client, admin_headers):
     assert client.post("/auth/users", headers=admin_headers,
                        json={"username": "sara", "password": "secret1"}).status_code == 409
 
-    # member login + cannot manage users
-    member = client.post("/auth/login", json={"username": "sara", "password": "secret1"})
-    assert member.status_code == 200
-    member_headers = {"Authorization": f"Bearer {member.json()['token']}"}
+    # first login: must choose a new password before anything else
+    from app.test.conftest import activate_user
+    first = client.post("/auth/login", json={"username": "sara", "password": "secret1"})
+    assert first.json()["user"]["must_change_password"] is True
+    temp_headers = {"Authorization": f"Bearer {first.json()['token']}"}
+    assert client.get("/meetings", headers=temp_headers).json()["detail"] == "password_change_required"
+    assert client.get("/auth/me", headers=temp_headers).status_code == 200
+    member_headers = activate_user(client, "sara", "secret1", "secret9")
     assert client.get("/auth/users", headers=member_headers).status_code == 403
 
     # deactivate blocks login
     r = client.put(f"/auth/users/{user_id}", headers=admin_headers, json={"is_active": False})
     assert r.json()["is_active"] is False
-    assert client.post("/auth/login", json={"username": "sara", "password": "secret1"}).status_code == 403
+    assert client.post("/auth/login", json={"username": "sara", "password": "secret9"}).status_code == 403
     assert client.get("/meetings", headers=member_headers).status_code == 401
 
     # admin cannot deactivate self
@@ -42,12 +46,27 @@ def test_admin_manages_users(client, admin_headers):
 
 
 def test_change_password(client, admin_headers):
-    client.post("/auth/users", headers=admin_headers,
-                json={"username": "mona", "password": "secret1", "role": "member"})
-    headers = {"Authorization": "Bearer " + client.post(
-        "/auth/login", json={"username": "mona", "password": "secret1"}).json()["token"]}
+    from app.test.conftest import create_user
+    headers, _ = create_user(client, admin_headers, "mona", password="secret1")
     assert client.put("/auth/me/password", headers=headers,
                       json={"old_password": "wrong", "new_password": "secret2"}).status_code == 400
     assert client.put("/auth/me/password", headers=headers,
                       json={"old_password": "secret1", "new_password": "secret2"}).status_code == 200
     assert client.post("/auth/login", json={"username": "mona", "password": "secret2"}).status_code == 200
+
+
+def test_temporary_password_and_reset(client, admin_headers):
+    r = client.post("/auth/users", headers=admin_headers, json={"username": "newbie", "role": "member"})
+    temp = r.json()["temporary_password"]
+    assert len(temp) == 10 and r.json()["must_change_password"] is True
+    login = client.post("/auth/login", json={"username": "newbie", "password": temp})
+    headers = {"Authorization": f"Bearer {login.json()['token']}"}
+    # the temporary password cannot be kept
+    assert client.put("/auth/me/password", headers=headers, json={"old_password": temp, "new_password": temp}).status_code == 400
+    assert client.put("/auth/me/password", headers=headers, json={"old_password": temp, "new_password": "mine123"}).json()["must_change_password"] is False
+    assert client.get("/meetings", headers=headers).status_code == 200
+
+    reset = client.post(f"/auth/users/{r.json()['id']}/reset-password", headers=admin_headers).json()
+    assert reset["must_change_password"] is True and reset["temporary_password"] != temp
+    assert client.post("/auth/login", json={"username": "newbie", "password": "mine123"}).status_code == 401
+    assert client.post("/auth/login", json={"username": "newbie", "password": reset["temporary_password"]}).status_code == 200

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class LoginRequestSchema(BaseModel):
@@ -16,6 +16,12 @@ class UserResponseSchema(BaseModel):
     role: str
     is_active: bool
     created_at: datetime
+    must_change_password: bool = False
+
+    @field_validator("must_change_password", mode="before")
+    @classmethod
+    def _none_is_false(cls, value):
+        return bool(value)
 
     class Config:
         from_attributes = True
@@ -29,7 +35,8 @@ class LoginResponseSchema(BaseModel):
 class UserCreateSchema(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     display_name: str = ""
-    password: str = Field(min_length=6)
+    # empty = generate a temporary password; either way the user must change it at first login
+    password: Optional[str] = None
     role: str = "member"  # admin | manager | member
 
 
@@ -43,6 +50,10 @@ class UserUpdateSchema(BaseModel):
 class PasswordChangeSchema(BaseModel):
     old_password: str
     new_password: str = Field(min_length=6)
+
+
+class UserCreatedSchema(UserResponseSchema):
+    temporary_password: str  # shown once so the admin can send it
 
 
 class UserListResponseSchema(BaseModel):

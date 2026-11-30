@@ -14,5 +14,7 @@ class UserModel(Base):
     password_hash = Column(String, nullable=False)
     role = Column(String, nullable=False, default="member")  # admin | manager | member
     is_active = Column(Boolean, default=True)
+    # set when an admin creates the user or resets the password: the user must pick their own
+    must_change_password = Column(Boolean, default=False)
 
     created_at = Column(DateTime, default=datetime.utcnow)

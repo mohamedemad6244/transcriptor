@@ -5,7 +5,7 @@ from app.core.deps import get_current_user, get_db, require_roles
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth_schema import (LoginRequestSchema, LoginResponseSchema,
                                      PasswordChangeSchema, UserCreateSchema,
-                                     UserListResponseSchema, UserResponseSchema,
+                                     UserCreatedSchema, UserListResponseSchema, UserResponseSchema,
                                      UserUpdateSchema)
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -34,9 +34,15 @@ def list_users(db=Depends(get_db), _admin=Depends(require_roles("admin"))):
     return {"count": len(users), "data": users}
 
 
-@router.post("/users", response_model=UserResponseSchema)
+@router.post("/users", response_model=UserCreatedSchema)
 def create_user(body: UserCreateSchema, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
     return controller.create_user(db, body)
+
+
+@router.post("/users/{user_id}/reset-password", response_model=UserCreatedSchema)
+def reset_password(user_id: int, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+    """New temporary password; the user must change it at the next login."""
+    return controller.reset_password(db, user_id)
 
 
 @router.put("/users/{user_id}", response_model=UserResponseSchema)

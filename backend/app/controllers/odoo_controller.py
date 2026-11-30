@@ -96,6 +96,8 @@ class OdooController:
                 items.append({
                     "meeting_id": meeting.id,
                     "meeting_title": meeting.title,
+                    "project_id": getattr(meeting, "project_id", None),
+                    "meeting_date": meeting.created_at.isoformat() if meeting.created_at else None,
                     "task": action.get("task", ""),
                     "owner": action.get("owner"),
                     "due": action.get("due"),

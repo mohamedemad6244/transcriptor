@@ -9,6 +9,11 @@ export interface User {
   role: Role;
   is_active: boolean;
   created_at: string;
+  must_change_password?: boolean;
+}
+
+export interface CreatedUser extends User {
+  temporary_password: string;
 }
 
 export interface LoginResponse {
@@ -131,6 +136,8 @@ export interface OdooUser {
 export interface DashboardTask {
   meeting_id: string;
   meeting_title: string;
+  project_id?: number | null;
+  meeting_date?: string | null;
   task: string;
   owner?: string | null;
   due?: string | null;
@@ -154,6 +161,8 @@ export interface Project {
   meetings: number;
   minutes: number;
   open_action_items: number;
+  odoo_project_id?: number | null;
+  odoo_project_name?: string;
 }
 
 export interface SearchResult {

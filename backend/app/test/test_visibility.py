@@ -8,13 +8,8 @@ from app.services import search_service
 
 
 def login(client, admin_headers, username):
-    client.post("/auth/users", json={"username": username, "display_name": username, "password": "secret1", "role": "member"},
-                headers=admin_headers)
-    token = client.post("/auth/login", json={"username": username, "password": "secret1"}).json()["token"]
-    db = SessionLocal()
-    user_id = UserRepository.get_by_username(db, username).id
-    db.close()
-    return {"Authorization": f"Bearer {token}"}, user_id
+    from app.test.conftest import create_user
+    return create_user(client, admin_headers, username)
 
 
 def make(mid, owner_id):

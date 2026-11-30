@@ -210,6 +210,56 @@ export const ar: Record<string, string> = {
   'Uses a separate speaker model. It cannot use your glossary while listening, so English terms are fixed afterwards by the correction step. If it fails, the normal transcription is used.':
     'بيستخدم موديل منفصل للمتكلمين. الموديل ده مش بياخد قايمة المصطلحات وهو بيسمع، فالكلمات الإنجليزي بتتصلح بعدين في خطوة التصحيح. ولو فشل، بيتعمل التفريغ العادي.',
 
+  // Tasks page
+  'Action items from your meetings. Pick the ones to send to Odoo.': 'المهام اللي طلعت من اجتماعاتك. اختار اللي عايز تبعته لـ Odoo.',
+  'Open': 'مفتوحة',
+  'In Odoo': 'في Odoo',
+  'Search tasks, owners or meetings': 'ابحث في المهام أو المسؤولين أو الاجتماعات',
+  'Select all shown': 'اختار كل اللي ظاهر',
+  'No tasks match these filters.': 'مفيش مهام بالفلاتر دي.',
+  'Send to Odoo': 'ابعت لـ Odoo',
+  '{n} task selected': 'مهمة واحدة متحددة',
+  '{n} tasks selected': '{n} مهام متحددة',
+  'Clear selection': 'شيل التحديد',
+  'Odoo project': 'مشروع Odoo',
+  'Search {n} Odoo projects': 'ابحث في {n} مشروع في Odoo',
+  'Send {n} task to Odoo': 'ابعت المهمة لـ Odoo',
+  'Send {n} tasks to Odoo': 'ابعت {n} مهام لـ Odoo',
+
+  // Projects <-> Odoo
+  'Odoo project (tasks are sent here)': 'مشروع Odoo (المهام بتتبعت هنا)',
+  'Not linked': 'مش مربوط',
+  'Not linked to Odoo': 'مش مربوط بـ Odoo',
+  'Connect Odoo in Settings first.': 'اربط Odoo من الإعدادات الأول.',
+  'Could not load Odoo projects:': 'مقدرتش أجيب مشاريع Odoo:',
+
+  // Users: invite and first password
+  'Temporary password (empty = generate one)': 'كلمة سر مؤقتة (سيبها فاضية وهتتعمل لوحدها)',
+  'The user signs in with a temporary password and must choose their own the first time.':
+    'المستخدم بيدخل بكلمة سر مؤقتة، ولازم يختار كلمة السر بتاعته أول مرة.',
+  'Invited, not signed in yet': 'اتبعتله دعوة، لسه مدخلش',
+  'Reset password': 'كلمة سر جديدة',
+  'Give {name} a new temporary password? The current password stops working.':
+    'تدّي {name} كلمة سر مؤقتة جديدة؟ كلمة السر الحالية هتبطل تشتغل.',
+  'User created': 'المستخدم اتعمل',
+  'New temporary password': 'كلمة سر مؤقتة جديدة',
+  'Send these details to {name}. The temporary password is shown only now.':
+    'ابعت البيانات دي لـ {name}. كلمة السر المؤقتة بتظهر دلوقتي بس.',
+  'Temporary password': 'كلمة السر المؤقتة',
+  'Copy message': 'انسخ الرسالة',
+  'Copied': 'اتنسخت',
+  'Email': 'إيميل',
+  'Your MeetScribe account': 'حسابك على MeetScribe',
+  'Hi {name},\n\nYou have an account on MeetScribe.\nLink: {url}\nUsername: {username}\nTemporary password: {password}\n\nYou will choose your own password the first time you sign in.':
+    'أهلاً {name}،\n\nاتعملك حساب على MeetScribe.\nاللينك: {url}\nاسم المستخدم: {username}\nكلمة السر المؤقتة: {password}\n\nأول ما تدخل هتختار كلمة السر بتاعتك.',
+  'Welcome, {name}': 'أهلاً يا {name}',
+  'You signed in with a temporary password. Choose your own to continue.': 'دخلت بكلمة سر مؤقتة. اختار كلمة السر بتاعتك علشان تكمّل.',
+  'New password': 'كلمة السر الجديدة',
+  'Repeat the new password': 'اكتب كلمة السر الجديدة تاني',
+  'Save my password': 'احفظ كلمة السر',
+  'The new password needs at least 6 characters.': 'كلمة السر الجديدة لازم تكون 6 حروف على الأقل.',
+  'The two new passwords are not the same.': 'كلمتين السر الجداد مش زي بعض.',
+
   // Login
   'Sign in to your workspace': 'سجّل الدخول لمساحة العمل',
   'Username': 'اسم المستخدم',

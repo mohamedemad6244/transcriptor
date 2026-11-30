@@ -1,4 +1,4 @@
-from fastapi import Depends, Header, HTTPException, Query, status
+from fastapi import Depends, Header, HTTPException, Query, status, Request
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_token
@@ -14,7 +14,11 @@ def get_db():
         db.close()
 
 
+PASSWORD_CHANGE_PATHS = {"/auth/me", "/auth/me/password"}
+
+
 def get_current_user(
+    request: Request,
     authorization: str = Header(None),
     token: str = Query(None),  # the <video> player cannot send headers, so media accepts ?token=
     db: Session = Depends(get_db),
@@ -32,6 +36,9 @@ def get_current_user(
     user = UserRepository.get_by_id(db, int(payload["sub"]))
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="الحساب غير متاح")
+    # A temporary password only opens the "choose your password" step.
+    if user.must_change_password and request.url.path not in PASSWORD_CHANGE_PATHS:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="password_change_required")
     return user
 
 

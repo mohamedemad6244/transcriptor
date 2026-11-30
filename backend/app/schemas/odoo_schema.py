@@ -52,6 +52,8 @@ class AssignRequestSchema(BaseModel):
 class DashboardTaskSchema(BaseModel):
     meeting_id: str
     meeting_title: str
+    project_id: Optional[int] = None
+    meeting_date: Optional[str] = None
     task: str
     owner: Optional[str] = None
     due: Optional[str] = None

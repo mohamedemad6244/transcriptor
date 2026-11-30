@@ -14,6 +14,9 @@ class ProjectModel(Base):
     name = Column(String, nullable=False)
     client = Column(String, default="")
     color = Column(String, default="indigo")
+    # tasks from this project's meetings go to this Odoo project by default
+    odoo_project_id = Column(Integer, nullable=True)
+    odoo_project_name = Column(String, default="")
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

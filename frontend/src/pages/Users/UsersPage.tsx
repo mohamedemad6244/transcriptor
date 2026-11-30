@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Loader2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
-import { useCreateUser, useDeleteUser, useUpdateUser, useUsers } from '../../hooks/useApi';
-import { Role, User } from '../../types';
+import { KeyRound, Loader2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { useCreateUser, useDeleteUser, useResetPassword, useUpdateUser, useUsers } from '../../hooks/useApi';
+import InviteModal from '../../components/users/InviteModal';
+import { CreatedUser, Role, User } from '../../types';
 import { useI18n } from '../../i18n';
 
 interface UsersPageProps {
@@ -21,6 +22,8 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
   const deleteUser = useDeleteUser();
+  const resetPassword = useResetPassword();
+  const [invite, setInvite] = useState<{ user: CreatedUser; reset: boolean } | null>(null);
 
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -29,10 +32,10 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
 
   const onCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    createUser.mutate({ username: username.trim(), display_name: displayName.trim(), password, role }, {
-      onSuccess: () => {
+    createUser.mutate({ username: username.trim(), display_name: displayName.trim(), password: password || undefined, role }, {
+      onSuccess: (created) => {
         setUsername(''); setDisplayName(''); setPassword(''); setRole('member');
-        addToast('success', t('User added'));
+        setInvite({ user: created as CreatedUser, reset: false });
       },
       onError: (err) => addToast('error', t('Could not add user'), (err as Error).message),
     });
@@ -60,16 +63,17 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
         <div className="grid gap-3 sm:grid-cols-2">
           <input dir="ltr" value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t('Username')} className={inputCls} />
           <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={t('Display name (optional)')} className={inputCls} />
-          <input dir="ltr" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('Password (min 6 characters)')} className={inputCls} />
+          <input dir="ltr" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('Temporary password (empty = generate one)')} className={inputCls} />
           <select value={role} onChange={(e) => setRole(e.target.value as Role)} className="input">
             <option value="member">{t('Member')}</option>
             <option value="manager">{t('Manager')}</option>
             <option value="admin">{t('Admin')}</option>
           </select>
         </div>
-        <button type="submit" disabled={createUser.isPending || username.trim().length < 3 || password.length < 6} className="btn-primary mt-3">
+        <button type="submit" disabled={createUser.isPending || username.trim().length < 3 || (password.length > 0 && password.length < 6)} className="btn-primary mt-3">
           {createUser.isPending && <Loader2 className="h-4 w-4 animate-spin" />} {t('Add user')}
         </button>
+        <p className="mt-2 text-xs text-neutral-400">{t('The user signs in with a temporary password and must choose their own the first time.')}</p>
       </form>
 
       <section className="card divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -84,6 +88,9 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
               </p>
               <p className="mt-0.5 flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
                 <ShieldCheck className="h-3.5 w-3.5" /> {t(roleLabel[u.role] || u.role)}
+                {u.must_change_password && (
+                  <span className="rounded bg-amber-100 px-1.5 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">{t('Invited, not signed in yet')}</span>
+                )}
                 {!u.is_active && (
                   <span className="rounded bg-red-100 px-1.5 text-red-700 dark:bg-red-500/15 dark:text-red-300">{t('Disabled')}</span>
                 )}
@@ -112,6 +119,19 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                 </button>
                 <button
                   onClick={() => {
+                    if (!confirm(t('Give {name} a new temporary password? The current password stops working.', { name: u.display_name }))) return;
+                    resetPassword.mutate(u.id, {
+                      onSuccess: (created) => setInvite({ user: created, reset: true }),
+                      onError: (err) => addToast('error', t('Update failed'), (err as Error).message),
+                    });
+                  }}
+                  title={t('Reset password')}
+                  className="btn-secondary !px-2.5 !py-1.5 text-xs"
+                >
+                  <KeyRound className="h-3.5 w-3.5" /> {t('Reset password')}
+                </button>
+                <button
+                  onClick={() => {
                     if (confirm(t('Delete {name} permanently?', { name: u.display_name }))) {
                       deleteUser.mutate(u.id, { onError: (err) => addToast('error', t('Delete failed'), (err as Error).message) });
                     }
@@ -125,6 +145,8 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
           </div>
         ))}
       </section>
+
+      {invite && <InviteModal user={invite.user} reset={invite.reset} onClose={() => setInvite(null)} />}
     </div>
   );
 }

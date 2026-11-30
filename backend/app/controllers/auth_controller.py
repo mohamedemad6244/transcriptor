@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import HTTPException, status
 
 from app.core.security import create_token, hash_password, verify_password
@@ -24,13 +26,36 @@ class AuthController:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="الدور لازم يكون admin أو manager أو member")
         if UserRepository.get_by_username(db, username):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="اسم المستخدم ده موجود")
-        return UserRepository.create(
+        password = (body.password or "").strip()
+        if password and len(password) < 6:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Password must be at least 6 characters")
+        temporary = password or AuthController.temporary_password()
+        user = UserRepository.create(
             db,
             username=username,
             display_name=body.display_name.strip() or username,
-            password_hash=hash_password(body.password),
+            password_hash=hash_password(temporary),
             role=body.role,
+            must_change_password=True,
         )
+        user.temporary_password = temporary
+        return user
+
+    @staticmethod
+    def temporary_password() -> str:
+        # readable: no 0/O/1/l confusion, 10 characters
+        alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"
+        return "".join(secrets.choice(alphabet) for _ in range(10))
+
+    @staticmethod
+    def reset_password(db, user_id: int):
+        user = UserRepository.get_by_id(db, user_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="المستخدم مش موجود")
+        temporary = AuthController.temporary_password()
+        user = UserRepository.update(db, user_id, {"password_hash": hash_password(temporary), "must_change_password": True})
+        user.temporary_password = temporary
+        return user
 
     @staticmethod
     def update_user(db, user_id: int, body, actor):
@@ -67,4 +92,6 @@ class AuthController:
     def change_password(db, user, old_password: str, new_password: str):
         if not verify_password(old_password, user.password_hash):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="كلمة السر الحالية غلط")
-        return UserRepository.update(db, user.id, {"password_hash": hash_password(new_password)})
+        if verify_password(new_password, user.password_hash):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Choose a password different from the temporary one")
+        return UserRepository.update(db, user.id, {"password_hash": hash_password(new_password), "must_change_password": False})

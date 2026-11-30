@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, FolderKanban, ListTodo, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useDeleteProject, useProjects, useSaveProject } from '../../hooks/useApi';
+import { Clock, ExternalLink, FolderKanban, Link2, ListTodo, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useDeleteProject, useOdooProjects, useOdooSettings, useProjects, useSaveProject } from '../../hooks/useApi';
 import Modal from '../../components/ui/Modal';
 import EmptyState from '../../components/ui/EmptyState';
 import { PROJECT_COLORS, projectDot } from '../../components/ui/ProjectBadge';
@@ -12,18 +12,50 @@ import { Project, ProjectColor } from '../../types';
 interface ProjectsPageProps {
   onOpen: (id: string) => void;
   addToast: AddToast;
+  /** Admins and managers can link projects to Odoo. */
+  canUseOdoo?: boolean;
 }
 
-function ProjectForm({ project, onClose, addToast }: { project: Partial<Project> | null; onClose: () => void; addToast: AddToast }) {
+function OdooProjectPicker({ value, onChange }: { value: number | null; onChange: (id: number | null, name: string) => void }) {
+  const { t } = useI18n();
+  const odoo = useOdooProjects(true);
+  const [filter, setFilter] = useState('');
+  if (odoo.isLoading) return <p className="flex items-center gap-2 text-xs text-neutral-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Loading projects...')}</p>;
+  if (odoo.error) return <p className="text-xs text-red-600">{t('Could not load Odoo projects:')} {(odoo.error as Error).message}</p>;
+  const all = odoo.data || [];
+  const shown = all.filter((p) => !filter || p.name.toLowerCase().includes(filter.toLowerCase()) || p.id === value);
+  return (
+    <div className="space-y-2">
+      <input dir="auto" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Search {n} Odoo projects', { n: all.length })} className="input !py-1.5 text-sm" />
+      <select
+        value={value ?? ''}
+        onChange={(e) => {
+          const id = e.target.value ? Number(e.target.value) : null;
+          onChange(id, all.find((p) => p.id === id)?.name || '');
+        }}
+        className="input"
+      >
+        <option value="">{t('Not linked')}</option>
+        {shown.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function ProjectForm({ project, onClose, addToast, canUseOdoo }: { project: Partial<Project> | null; onClose: () => void; addToast: AddToast; canUseOdoo: boolean }) {
   const { t } = useI18n();
   const save = useSaveProject();
   const [name, setName] = useState(project?.name ?? '');
   const [client, setClient] = useState(project?.client ?? '');
   const [color, setColor] = useState<ProjectColor>((project?.color as ProjectColor) ?? 'indigo');
+  const [odooId, setOdooId] = useState<number | null>(project?.odoo_project_id ?? null);
+  const [odooName, setOdooName] = useState(project?.odoo_project_name ?? '');
+  const odooSettings = useOdooSettings(canUseOdoo);
+  const odooReady = canUseOdoo && !!odooSettings.data?.url && !!odooSettings.data?.db;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    save.mutate({ id: project?.id, name, client, color }, {
+    save.mutate({ id: project?.id, name, client, color, odoo_project_id: odooId, odoo_project_name: odooName }, {
       onSuccess: () => { addToast('success', project?.id ? t('Project updated') : t('Project created')); onClose(); },
       onError: (err) => addToast('error', t('Save failed'), err.message),
     });
@@ -54,6 +86,16 @@ function ProjectForm({ project, onClose, addToast }: { project: Partial<Project>
             ))}
           </div>
         </div>
+        {canUseOdoo && (
+          <div>
+            <label className="label">{t('Odoo project (tasks are sent here)')}</label>
+            {odooReady ? (
+              <OdooProjectPicker value={odooId} onChange={(id, n) => { setOdooId(id); setOdooName(n); }} />
+            ) : (
+              <p className="text-xs text-neutral-400">{t('Connect Odoo in Settings first.')}</p>
+            )}
+          </div>
+        )}
         <button type="submit" disabled={!name.trim() || save.isPending} className="btn-primary w-full justify-center">
           {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />} {t('Save')}
         </button>
@@ -62,7 +104,7 @@ function ProjectForm({ project, onClose, addToast }: { project: Partial<Project>
   );
 }
 
-export default function ProjectsPage({ addToast }: ProjectsPageProps) {
+export default function ProjectsPage({ addToast, canUseOdoo = false }: ProjectsPageProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { data: projects = [], isLoading } = useProjects();
@@ -105,6 +147,13 @@ export default function ProjectsPage({ addToast }: ProjectsPageProps) {
               <button onClick={() => navigate(`/meetings?project=${p.id}`)} className="min-w-0 flex-1 text-start">
                 <span dir="auto" className="block truncate text-start font-medium text-neutral-900 hover:text-indigo-600 dark:text-neutral-100 dark:hover:text-indigo-400">{p.name}</span>
                 {p.client && <span dir="auto" className="block truncate text-start text-xs text-neutral-500">{p.client}</span>}
+                {p.odoo_project_id ? (
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                    <Link2 className="h-3 w-3" /> Odoo: <span dir="auto">{p.odoo_project_name || `#${p.odoo_project_id}`}</span>
+                  </span>
+                ) : canUseOdoo ? (
+                  <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-neutral-400"><ExternalLink className="h-3 w-3" /> {t('Not linked to Odoo')}</span>
+                ) : null}
               </button>
               <div className="flex opacity-0 transition-opacity group-hover:opacity-100">
                 <button onClick={() => setEditing(p)} title={t('Edit project')} className="icon-btn !p-1"><Pencil className="h-3.5 w-3.5" /></button>
@@ -129,7 +178,7 @@ export default function ProjectsPage({ addToast }: ProjectsPageProps) {
         ))}
       </div>
 
-      {editing !== undefined && <ProjectForm project={editing} onClose={() => setEditing(undefined)} addToast={addToast} />}
+      {editing !== undefined && <ProjectForm project={editing} onClose={() => setEditing(undefined)} addToast={addToast} canUseOdoo={canUseOdoo} />}
     </div>
   );
 }

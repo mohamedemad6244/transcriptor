@@ -115,9 +115,9 @@ def test_revoked_expired_and_unknown_links_all_404(client, admin_headers):
 
 
 def test_members_cannot_create_share_links(client, admin_headers):
-    client.post("/auth/users", json={"username": "viewer1", "display_name": "V", "password": "secret1", "role": "member"},
-                headers=admin_headers)
-    token = client.post("/auth/login", json={"username": "viewer1", "password": "secret1"}).json()["token"]
+    from app.test.conftest import create_user
+    member_headers, _ = create_user(client, admin_headers, "viewer1")
+    token = member_headers["Authorization"].split()[1]
     make("sh4")
     r = client.post("/meetings/sh4/shares", json={"days": 7}, headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 403
@@ -132,3 +132,13 @@ def test_docx_export_is_a_word_file_with_rtl(client, admin_headers):
     with zipfile.ZipFile(io.BytesIO(r.content)) as z:
         body = z.read("word/document.xml").decode("utf-8")
     assert "invoice" in body and "<w:bidi/>" in body and "راجع الفاتورة" in body
+
+
+def test_project_links_to_an_odoo_project(client, admin_headers):
+    r = client.post("/projects", json={"name": "ERP", "odoo_project_id": 42, "odoo_project_name": "ERP rollout"},
+                    headers=admin_headers).json()
+    assert r["odoo_project_id"] == 42 and r["odoo_project_name"] == "ERP rollout"
+    # unlinking clears the stored name too
+    r = client.put(f"/projects/{r['id']}", json={"name": "ERP", "odoo_project_id": None, "odoo_project_name": "x"},
+                   headers=admin_headers).json()
+    assert r["odoo_project_id"] is None and r["odoo_project_name"] == ""

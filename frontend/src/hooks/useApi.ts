@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiService, MeetingPatch } from '../services/api';
+import { apiService, MeetingPatch, ProjectBody } from '../services/api';
 import { CostSettings, DashboardTask, Glossary, Project, SearchResult, ShareLink, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User } from '../types';
 
 const isActive = (status?: string) => status === 'uploaded' || status === 'transcribing';
@@ -20,8 +20,16 @@ export function useUsers(enabled: boolean) {
 export function useCreateUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { username: string; display_name: string; password: string; role: Role }) =>
+    mutationFn: (body: { username: string; display_name: string; password?: string; role: Role }) =>
       apiService.createUser(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  });
+}
+
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: number) => apiService.resetPassword(userId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   });
 }
@@ -129,7 +137,7 @@ export function useProjects() {
 
 export function useSaveProject() {
   const queryClient = useQueryClient();
-  return useMutation<Project, Error, { id?: number; name: string; client: string; color: string }>({
+  return useMutation<Project, Error, ProjectBody>({
     mutationFn: (body) => apiService.saveProject(body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects'] }),
   });

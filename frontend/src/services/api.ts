@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {
-  CostSettings, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
+  CostSettings, CreatedUser, DashboardTask, Glossary, Project, PublicShare, SearchResult, ShareLink, LoginResponse, Meeting, MeetingListItem, Overview, OdooProject, OdooSettings, OdooUser, Role, User,
 } from '../types';
 
 export const API_URL: string = (import.meta as any).env?.VITE_API_URL || 'http://127.0.0.1:8000';
@@ -44,6 +44,15 @@ function fail(error: any): never {
   throw new Error(typeof detail === 'string' ? detail : error?.message || 'Something went wrong');
 }
 
+export interface ProjectBody {
+  id?: number;
+  name: string;
+  client: string;
+  color: string;
+  odoo_project_id?: number | null;
+  odoo_project_name?: string;
+}
+
 export interface MeetingPatch {
   title?: string;
   context?: string;
@@ -74,7 +83,7 @@ export const apiService = {
     return (await api.get('/auth/users')).data.data;
   },
 
-  async createUser(body: { username: string; display_name: string; password: string; role: Role }): Promise<User> {
+  async createUser(body: { username: string; display_name: string; password?: string; role: Role }): Promise<CreatedUser> {
     try {
       return (await api.post('/auth/users', body)).data;
     } catch (e) { return fail(e); }
@@ -192,7 +201,11 @@ export const apiService = {
     try { return (await api.get('/projects')).data; } catch (e) { return fail(e); }
   },
 
-  async saveProject(body: { id?: number; name: string; client: string; color: string }): Promise<Project> {
+  async resetPassword(userId: number): Promise<CreatedUser> {
+    try { return (await api.post(`/auth/users/${userId}/reset-password`)).data; } catch (e) { return fail(e); }
+  },
+
+  async saveProject(body: ProjectBody): Promise<Project> {
     try {
       const { id, ...rest } = body;
       return (id ? await api.put(`/projects/${id}`, rest) : await api.post('/projects', rest)).data;

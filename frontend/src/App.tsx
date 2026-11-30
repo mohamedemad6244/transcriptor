@@ -14,6 +14,7 @@ import TasksPage from './pages/Tasks/TasksPage';
 import SettingsPage from './pages/Settings/SettingsPage';
 import UsersPage from './pages/Users/UsersPage';
 import LoginPage from './pages/Login/LoginPage';
+import ChangePasswordPage from './pages/Login/ChangePasswordPage';
 import ToastContainer, { ToastMessage } from './components/ui/Toast';
 import { authStore, apiService } from './services/api';
 import { I18nProvider } from './i18n';
@@ -46,7 +47,7 @@ function AuthedApp({ user, onLogout, addToast }: { user: User; onLogout: () => v
         <Route path="/" element={<OverviewPage user={user} onOpen={openMeeting} addToast={addToast} />} />
         <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} />} />
         <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} canShare={user.role === 'admin' || user.role === 'manager'} />} />
-        <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} />} />
+        <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} canUseOdoo={user.role === 'admin' || user.role === 'manager'} />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/tasks" element={<TasksPage user={user} addToast={addToast} />} />
         <Route path="/users" element={isAdmin ? <UsersPage me={user} addToast={addToast} /> : <Navigate to="/" replace />} />
@@ -103,7 +104,9 @@ function Root() {
         <Route
           path="*"
           element={
-            user ? (
+            user && user.must_change_password ? (
+              <ChangePasswordPage user={user} onChanged={setUser} onLogout={() => { authStore.clear(); setUser(null); }} />
+            ) : user ? (
               <AuthedApp user={user} addToast={addToast} onLogout={() => { authStore.clear(); setUser(null); }} />
             ) : (
               <LoginPage onLogin={(session) => setUser(session.user)} />

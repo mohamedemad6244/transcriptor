@@ -19,6 +19,8 @@ class ProjectBody(BaseModel):
     name: str
     client: str = ""
     color: str = "indigo"
+    odoo_project_id: int | None = None
+    odoo_project_name: str = ""
 
 
 class ShareBody(BaseModel):
@@ -30,6 +32,7 @@ def _project_dict(project, meetings: list) -> dict:
     mine = [m for m in meetings if m.project_id == project.id]
     return {
         "id": project.id, "name": project.name, "client": project.client or "", "color": project.color or "indigo",
+        "odoo_project_id": project.odoo_project_id, "odoo_project_name": project.odoo_project_name or "",
         "meetings": len(mine),
         "minutes": round(sum((m.duration or 0) for m in mine) / 60, 1),
         "open_action_items": sum(list_item(m)["open_action_items"] for m in mine),
@@ -41,7 +44,9 @@ def _clean(body: ProjectBody) -> dict:
     if not name:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The name cannot be empty")
     return {"name": name[:120], "client": body.client.strip()[:120],
-            "color": body.color if body.color in COLORS else "indigo"}
+            "color": body.color if body.color in COLORS else "indigo",
+            "odoo_project_id": body.odoo_project_id or None,
+            "odoo_project_name": (body.odoo_project_name or "").strip()[:200] if body.odoo_project_id else ""}
 
 
 # ---------- projects ----------
