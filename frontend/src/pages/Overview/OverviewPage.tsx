@@ -114,7 +114,7 @@ export default function OverviewPage({ user, onOpen, addToast }: OverviewPagePro
 
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Activity */}
-        <section className="card p-5 lg:col-span-3">
+        <section className="card flex flex-col p-5 lg:col-span-3">
           <WeeklyChart weeks={data.weekly} />
         </section>
 
@@ -133,7 +133,7 @@ export default function OverviewPage({ user, onOpen, addToast }: OverviewPagePro
               <CheckCircle2 className="h-4 w-4 text-emerald-500" /> {t('No open action items')}
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="max-h-[28rem] space-y-2 overflow-y-auto pe-1">
               {data.open_tasks.map((task, i) => (
                 <li key={i}>
                   <button
@@ -170,7 +170,7 @@ export default function OverviewPage({ user, onOpen, addToast }: OverviewPagePro
             action={<button onClick={() => setNewOpen(true)} className="btn-primary mt-4"><Plus className="h-4 w-4" /> {t('New meeting')}</button>}
           />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {data.recent_meetings.map((m) => (
               <button
                 key={m.id}

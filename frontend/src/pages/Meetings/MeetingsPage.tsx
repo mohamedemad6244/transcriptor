@@ -29,7 +29,7 @@ function matchesStatus(m: MeetingListItem, filter: StatusFilter) {
 
 function ListSkeleton() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <div key={i} className="card h-36 animate-pulse p-4">
           <div className="h-3.5 w-1/2 rounded bg-neutral-100 dark:bg-neutral-800" />
@@ -186,7 +186,7 @@ export default function MeetingsPage({ onOpen, addToast }: MeetingsPageProps) {
       )}
 
       {view === 'grid' ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {shown.map((m) => (
             <div
               key={m.id}

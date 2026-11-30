@@ -143,7 +143,7 @@ export default function SettingsPage({ addToast }: SettingsPageProps) {
   };
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="max-w-4xl space-y-4">
       <header className="mb-2">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
           <SettingsIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> {t('Settings')}

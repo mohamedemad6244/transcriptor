@@ -154,7 +154,7 @@ export default function AppShell({ user, onLogout, children }: AppShellProps) {
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-6 lg:px-8">
         {children}
         <footer className="mt-12 border-t border-neutral-200 pt-6 text-center text-xs text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
           {t('Summaries and analysis are generated from the transcript. Review the transcript before acting on any decision or task.')}

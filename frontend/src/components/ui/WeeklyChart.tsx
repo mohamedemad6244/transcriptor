@@ -17,7 +17,7 @@ export default function WeeklyChart({ weeks }: WeeklyChartProps) {
   const shown = hover !== null ? weeks[hover] : weeks[weeks.length - 1];
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">{t('Recorded minutes per week')}</h3>
         {shown && (
@@ -28,7 +28,7 @@ export default function WeeklyChart({ weeks }: WeeklyChartProps) {
           </span>
         )}
       </div>
-      <div className="flex h-40 items-end gap-1.5" dir="ltr" onMouseLeave={() => setHover(null)}>
+      <div className="flex min-h-48 flex-1 items-end gap-1.5" dir="ltr" onMouseLeave={() => setHover(null)}>
         {weeks.map((w, i) => {
           const height = w.minutes > 0 ? Math.max(4, (w.minutes / max) * 100) : 2;
           const active = hover === i || (hover === null && i === weeks.length - 1);

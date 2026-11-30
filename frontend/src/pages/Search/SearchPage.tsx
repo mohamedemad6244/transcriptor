@@ -44,7 +44,7 @@ export default function SearchPage() {
   }, [results]);
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <h1 className="mb-1 flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
         <Search className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> {t('Search')}
       </h1>

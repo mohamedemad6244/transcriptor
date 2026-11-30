@@ -43,7 +43,7 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
     'rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-indigo-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200';
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <header className="mb-6">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
           <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> {t('Users')}

@@ -212,7 +212,7 @@ export default function TranscriptPanel({
         </div>
       )}
 
-      <div className="card max-h-[60vh] divide-y divide-neutral-100 overflow-y-auto dark:divide-neutral-800">
+      <div className="card max-h-[calc(100vh-19rem)] min-h-[24rem] divide-y divide-neutral-100 overflow-y-auto dark:divide-neutral-800">
         {segments.map((segment, index) => {
           if (!matchesQuery(index)) return null;
           const active = index === activeIndex;
