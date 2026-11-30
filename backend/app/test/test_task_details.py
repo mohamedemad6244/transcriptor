@@ -90,3 +90,10 @@ def test_descriptions_stay_short():
     long_summary = SimpleNamespace(**{**meeting().__dict__, "summary": {"summary": "One. Two. Three. Four.", "action_items": []}})
     [plain] = task_draft_service.drafts(long_summary, ["x"], use_ai=False)
     assert plain["markdown"].startswith("## Brief\nOne. Two.\n")
+
+
+def test_quote_from_one_huge_segment_is_clipped():
+    huge = SimpleNamespace(**{**meeting().__dict__, "segments": [{"start": 0.0, "text": "كلمة " * 1500}]})
+    lines = task_draft_service.quote(huge, "00:00")
+    assert len(lines) == 1
+    assert len(lines[0]) <= task_draft_service.MAX_LINE_CHARS + 20 and lines[0].endswith("…")

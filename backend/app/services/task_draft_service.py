@@ -16,6 +16,8 @@ from app.utils.time_utils import format_timestamp
 
 QUOTE_WINDOW_SECONDS = 12
 MAX_QUOTE_LINES = 4
+MAX_LINE_CHARS = 220      # old meetings can be one huge segment
+MAX_QUOTE_CHARS = 600
 MAX_REQUIREMENTS = 4
 MAX_ACCEPTANCE = 3
 
@@ -43,8 +45,21 @@ def quote(meeting, time_label: str | None) -> list[str]:
         start = float(seg.get("start", 0))
         if at - QUOTE_WINDOW_SECONDS <= start <= at + QUOTE_WINDOW_SECONDS:
             speaker = f"{seg['speaker']}: " if seg.get("speaker") else ""
-            lines.append(f"[{format_timestamp(start)}] {speaker}{seg.get('text', '').strip()}")
-    return lines[:MAX_QUOTE_LINES]
+            lines.append(f"[{format_timestamp(start)}] {speaker}{_clip(seg.get('text', '').strip(), MAX_LINE_CHARS)}")
+    kept, used = [], 0
+    for line in lines[:MAX_QUOTE_LINES]:
+        if used + len(line) > MAX_QUOTE_CHARS and kept:
+            break
+        kept.append(line)
+        used += len(line)
+    return kept
+
+
+def _clip(text: str, limit: int) -> str:
+    """Cut at a word boundary and mark the cut."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(" ،,.") + " …"
 
 
 def _first_sentences(text: str, count: int) -> str:
