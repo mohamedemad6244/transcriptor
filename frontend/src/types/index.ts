@@ -16,6 +16,8 @@ export interface User {
   hold_until?: string | null;
   status_reason?: string;
   last_login_at?: string | null;
+  odoo_login?: string;
+  odoo_key_set?: boolean;
 }
 
 export interface UserHistoryTask {
@@ -23,6 +25,7 @@ export interface UserHistoryTask {
   meeting_title: string;
   task: string;
   owner?: string | null;
+  owner_odoo_user_id?: number | null;
   due?: string | null;
   time?: string | null;
   assigned?: boolean;
@@ -66,6 +69,7 @@ export interface ChatMessage {
 export interface ActionItem {
   task: string;
   owner?: string | null;
+  odoo_user_id?: number | null;
   due?: string | null;
   time?: string | null;
 }
@@ -106,6 +110,9 @@ export interface Assignment {
   assigned_by: string;
   assigned_at: string;
   deadline?: string | null;
+  odoo_stage?: string | null;
+  odoo_closed?: boolean | null;
+  synced_at?: string | null;
 }
 
 export interface MeetingListItem {
@@ -122,6 +129,12 @@ export interface MeetingListItem {
   summary_excerpt?: string;
   action_items?: number;
   open_action_items?: number;
+  has_summary?: boolean;
+  decisions?: number;
+  requirements?: number;
+  unclear?: number;
+  speakers?: number;
+  has_notes?: boolean;
   project_id?: number | null;
   tags?: string[];
   owner_id?: number | null;
@@ -170,6 +183,7 @@ export interface DashboardTask {
   meeting_date?: string | null;
   task: string;
   owner?: string | null;
+  owner_odoo_user_id?: number | null;
   due?: string | null;
   time?: string | null;
   assigned: boolean;
@@ -179,6 +193,9 @@ export interface DashboardTask {
   assigned_by?: string | null;
   assigned_at?: string | null;
   deadline?: string | null;
+  odoo_closed?: boolean | null;
+  odoo_stage?: string | null;
+  synced_at?: string | null;
 }
 
 export type ProjectColor = 'indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'violet';
@@ -298,4 +315,22 @@ export interface Overview {
   cost_this_month: CostSummary;
   recent_meetings: MeetingListItem[];
   open_tasks: OpenTask[];
+  insights?: OverviewInsights;
+}
+
+export interface OverviewInsights {
+  avg_minutes: number;
+  no_summary: number;
+  no_analysis: number;
+  no_project: number;
+  action_items: number;
+  tasks_no_owner: number;
+  tasks_no_due: number;
+  sent_to_odoo: number;
+  done_in_odoo: number;
+  unclear: number;
+  conflicts: number;
+  risks: number;
+  top_owners: { name: string; tasks: number }[];
+  top_project: { id: number; name: string; minutes: number } | null;
 }

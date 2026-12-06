@@ -57,7 +57,7 @@ export default function StatusModal({ user, action, onClose, onDone, onError }: 
             <div className="mb-2 flex flex-wrap gap-1.5">
               {PRESETS.map((d) => (
                 <button type="button" key={d} onClick={() => setUntil(inDays(d))}
-                  className={`chip border ${until === inDays(d) ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' : 'border-neutral-200 dark:border-neutral-700'}`}>
+                  className={`chip border ${until === inDays(d) ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' : 'border-neutral-200 dark:border-neutral-700'}`}>
                   {t(d === 1 ? '{n} day' : '{n} days', { n: d })}
                 </button>
               ))}

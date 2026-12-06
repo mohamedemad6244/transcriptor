@@ -34,13 +34,61 @@ class OdooController:
         return OdooController.get_settings(db)
 
     @staticmethod
-    def _service(db) -> OdooService:
+    def _service(db, user=None) -> OdooService:
+        """The Odoo connection. With a user who saved their own Odoo key, calls run as that
+        person (Odoo shows them as the author and applies their rights); otherwise the shared
+        company connection from the Settings page is used."""
+        url = SettingsRepository.get(db, "odoo_url", settings.ODOO_URL)
+        database = SettingsRepository.get(db, "odoo_db", settings.ODOO_DB)
+        login = (getattr(user, "odoo_login", "") or "").strip()
+        token = getattr(user, "odoo_api_key_enc", "") or ""
+        if login and token:
+            from app.core.secret_box import decrypt
+            key = decrypt(token)
+            if key is None:
+                raise RuntimeError("Your saved Odoo API key can no longer be read. Save it again under My account.")
+            return OdooService(url, database, login, key)
         return OdooService(
-            SettingsRepository.get(db, "odoo_url", settings.ODOO_URL),
-            SettingsRepository.get(db, "odoo_db", settings.ODOO_DB),
+            url, database,
             SettingsRepository.get(db, "odoo_username", settings.ODOO_USERNAME),
             SettingsRepository.get(db, "odoo_api_key", settings.ODOO_API_KEY),
         )
+
+    # ---------- personal key (any user) ----------
+
+    @staticmethod
+    def save_personal_key(db, user, login: str, api_key: str):
+        """Check the login + key against Odoo, then store them (key encrypted) and link the
+        user to that Odoo account."""
+        from app.core.secret_box import encrypt
+        login, api_key = login.strip(), api_key.strip()
+        service = OdooService(
+            SettingsRepository.get(db, "odoo_url", settings.ODOO_URL),
+            SettingsRepository.get(db, "odoo_db", settings.ODOO_DB),
+            login, api_key,
+        )
+        uid = service._uid()   # raises with a clear message when Odoo refuses
+        name = ""
+        try:
+            rows = service._models().execute_kw(service.db, uid, api_key, "res.users", "read", [[uid]], {"fields": ["name"]})
+            name = rows[0]["name"] if rows else ""
+        except Exception:
+            pass
+        user.odoo_login = login
+        user.odoo_api_key_enc = encrypt(api_key)
+        user.odoo_user_id = uid
+        user.odoo_user_name = name or login
+        db.commit()
+        db.refresh(user)
+        return user
+
+    @staticmethod
+    def remove_personal_key(db, user):
+        user.odoo_login = ""
+        user.odoo_api_key_enc = ""
+        db.commit()
+        db.refresh(user)
+        return user
 
     # ---------- connection ----------
 
@@ -56,7 +104,7 @@ class OdooController:
     # ---------- assignment ----------
 
     def assign(self, db, meeting, body, actor):
-        service = self._service(db)
+        service = self._service(db, actor)
         assignments = list(meeting.assignments or [])
         for item in body.items:
             result = service.create_task(
@@ -81,6 +129,35 @@ class OdooController:
         MeetingRepository.update_meeting(db, meeting.id, {"assignments": assignments})
         return MeetingRepository.get_meeting_by_id(db, meeting.id)
 
+    def sync_tasks(self, db, user=None):
+        """Bring sent tasks in line with Odoo: forget tasks deleted there (they become open
+        again here) and store each remaining task's stage and done flag."""
+        from datetime import datetime
+        from app.services.visibility import visible
+        meetings = [m for m in visible(user, MeetingRepository.get_all_meetings(db)) if m.assignments]
+        ids = [a.get("odoo_task_id") for m in meetings for a in m.assignments if a.get("odoo_task_id")]
+        # Always the shared connection: a personal key may not see every task, and an
+        # unseen task would be taken for deleted.
+        states = self._service(db).task_states(ids)
+        removed, done, total = 0, 0, 0
+        now = datetime.utcnow().isoformat(timespec="seconds")
+        for meeting in meetings:
+            kept = []
+            for a in meeting.assignments:
+                tid = a.get("odoo_task_id")
+                if tid and tid not in states:
+                    removed += 1
+                    continue
+                if tid:
+                    a = {**a, "odoo_closed": states[tid]["closed"], "odoo_stage": states[tid]["stage"], "synced_at": now,
+                         "deadline": states[tid].get("deadline") or a.get("deadline")}
+                    done += int(states[tid]["closed"])
+                total += 1
+                kept.append(a)
+            if kept != meeting.assignments:
+                MeetingRepository.update_meeting(db, meeting.id, {"assignments": kept})
+        return {"total": total, "done": done, "removed": removed, "synced_at": now}
+
     # ---------- dashboard ----------
 
     @staticmethod
@@ -100,6 +177,7 @@ class OdooController:
                     "meeting_date": meeting.created_at.isoformat() if meeting.created_at else None,
                     "task": action.get("task", ""),
                     "owner": action.get("owner"),
+                    "owner_odoo_user_id": action.get("odoo_user_id"),
                     "due": action.get("due"),
                     "time": action.get("time"),
                     "assigned": bool(record),
@@ -109,5 +187,8 @@ class OdooController:
                     "assigned_by": record.get("assigned_by") if record else None,
                     "assigned_at": record.get("assigned_at") if record else None,
                     "deadline": record.get("deadline") if record else None,
+                    "odoo_closed": record.get("odoo_closed") if record else None,
+                    "odoo_stage": record.get("odoo_stage") if record else None,
+                    "synced_at": record.get("synced_at") if record else None,
                 })
         return {"count": len(items), "data": items}

@@ -3,7 +3,9 @@ from fastapi import APIRouter, Depends
 from app.controllers.auth_controller import AuthController
 from app.core.deps import get_current_user, get_db, require_roles
 from app.repositories.user_repository import UserRepository
-from app.schemas.auth_schema import (LoginRequestSchema, LoginResponseSchema,
+from fastapi import HTTPException, status
+
+from app.schemas.auth_schema import (LoginRequestSchema, LoginResponseSchema, OdooKeySchema,
                                      PasswordChangeSchema, ResetRequestSchema, UserCreateSchema, UserStatusSchema,
                                      UserCreatedSchema, UserListResponseSchema, UserResponseSchema,
                                      UserUpdateSchema)
@@ -33,6 +35,24 @@ def me(user=Depends(get_current_user)):
 @router.put("/me/password", response_model=UserResponseSchema)
 def change_password(body: PasswordChangeSchema, user=Depends(get_current_user), db=Depends(get_db)):
     return controller.change_password(db, user, body.old_password, body.new_password)
+
+
+@router.put("/me/odoo-key", response_model=UserResponseSchema)
+def save_my_odoo_key(body: OdooKeySchema, user=Depends(get_current_user), db=Depends(get_db)):
+    """Optional: my own Odoo login + API key. Checked against Odoo before it is saved."""
+    from app.controllers.odoo_controller import OdooController
+    if not body.login.strip() or not body.api_key.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Enter your Odoo login and API key.")
+    try:
+        return OdooController.save_personal_key(db, user, body.login, body.api_key)
+    except Exception as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
+
+
+@router.delete("/me/odoo-key", response_model=UserResponseSchema)
+def remove_my_odoo_key(user=Depends(get_current_user), db=Depends(get_db)):
+    from app.controllers.odoo_controller import OdooController
+    return OdooController.remove_personal_key(db, user)
 
 
 @router.get("/users", response_model=UserListResponseSchema)

@@ -42,6 +42,12 @@ def list_item(meeting) -> dict:
         "summary_excerpt": excerpt(meeting),
         "action_items": len(actions),
         "open_action_items": sum(1 for a in actions if a.get("task") not in assigned),
+        "has_summary": bool((meeting.summary or {}).get("summary")),
+        "decisions": len((meeting.summary or {}).get("decisions") or []),
+        "requirements": len((meeting.analysis or {}).get("requirements") or []),
+        "unclear": len((meeting.analysis or {}).get("unclear") or []) + len((meeting.analysis or {}).get("missing") or []),
+        "speakers": len({s.get("speaker") for s in (meeting.segments or []) if s.get("speaker")}),
+        "has_notes": bool((meeting.notes or "").strip()),
         "project_id": getattr(meeting, "project_id", None),
         "tags": getattr(meeting, "tags", None) or [],
         "owner_id": getattr(meeting, "owner_id", None),
@@ -119,4 +125,52 @@ def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
         "cost_this_month": cost_of(usage_rows),
         "recent_meetings": [list_item(m) for m in meetings[:6]],
         "open_tasks": open_tasks[:8],
+        "insights": insights(db, meetings),
+    }
+
+
+def insights(db, meetings) -> dict:
+    """Small facts for the Overview page, all from data already stored (no Odoo call)."""
+    from collections import Counter
+    from app.models.project_model import ProjectModel
+
+    ready = [m for m in meetings if m.status == "transcribed"]
+    actions = [(m, a) for m in ready for a in _action_items(m)]
+    sent = [a for m in ready for a in (m.assignments or []) if a.get("odoo_task_id")]
+
+    owners = Counter((a.get("owner") or "").strip() for _, a in actions if (a.get("owner") or "").strip())
+    no_owner = sum(1 for _, a in actions if not (a.get("owner") or "").strip())
+    no_due = sum(1 for _, a in actions if not (a.get("due") or "").strip())
+
+    unclear = sum(len((m.analysis or {}).get("unclear") or []) + len((m.analysis or {}).get("missing") or []) for m in ready)
+    conflicts = sum(len((m.analysis or {}).get("conflicts") or []) for m in ready)
+    risks = sum(len((m.summary or {}).get("risks") or []) for m in ready)
+
+    minutes_by_project = Counter()
+    for m in ready:
+        if getattr(m, "project_id", None):
+            minutes_by_project[m.project_id] += (m.duration or 0) / 60
+    top_project = None
+    if minutes_by_project:
+        pid, minutes = minutes_by_project.most_common(1)[0]
+        project = db.query(ProjectModel).filter(ProjectModel.id == pid).first()
+        if project:
+            top_project = {"id": pid, "name": project.name, "minutes": round(minutes)}
+
+    durations = [m.duration for m in ready if m.duration]
+    return {
+        "avg_minutes": round(sum(durations) / len(durations) / 60, 1) if durations else 0,
+        "no_summary": sum(1 for m in ready if not (m.summary or {}).get("summary")),
+        "no_analysis": sum(1 for m in ready if not m.analysis),
+        "no_project": sum(1 for m in ready if not getattr(m, "project_id", None)),
+        "action_items": len(actions),
+        "tasks_no_owner": no_owner,
+        "tasks_no_due": no_due,
+        "sent_to_odoo": len(sent),
+        "done_in_odoo": sum(1 for a in sent if a.get("odoo_closed")),
+        "unclear": unclear,
+        "conflicts": conflicts,
+        "risks": risks,
+        "top_owners": [{"name": n, "tasks": c} for n, c in owners.most_common(5)],
+        "top_project": top_project,
     }

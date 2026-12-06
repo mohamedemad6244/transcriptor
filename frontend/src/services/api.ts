@@ -73,6 +73,18 @@ export const apiService = {
     return (await api.get('/auth/me')).data;
   },
 
+  async saveMyOdooKey(login: string, apiKey: string): Promise<User> {
+    try {
+      return (await api.put('/auth/me/odoo-key', { login, api_key: apiKey })).data;
+    } catch (e) { return fail(e); }
+  },
+
+  async removeMyOdooKey(): Promise<User> {
+    try {
+      return (await api.delete('/auth/me/odoo-key')).data;
+    } catch (e) { return fail(e); }
+  },
+
   async changePassword(oldPassword: string, newPassword: string): Promise<User> {
     try {
       return (await api.put('/auth/me/password', { old_password: oldPassword, new_password: newPassword })).data;
@@ -164,6 +176,10 @@ export const apiService = {
 
   async deleteMeeting(id: string): Promise<void> {
     await api.delete(`/meetings/${id}`);
+  },
+
+  async updateActionItem(id: string, index: number, body: { owner?: string; odoo_user_id?: number | null; clear_odoo_user?: boolean; due?: string }): Promise<Meeting> {
+    try { return (await api.patch(`/meetings/${id}/action-items/${index}`, body)).data; } catch (e) { return fail(e); }
   },
 
   async saveNotes(id: string, notes: string): Promise<Meeting> {
@@ -311,6 +327,26 @@ export const apiService = {
 
   async getDashboardTasks(): Promise<DashboardTask[]> {
     try { return (await api.get('/dashboard/tasks')).data.data; } catch (e) { return fail(e); }
+  },
+
+  async sendOdooEmail(body: { to: string; odoo_user_id?: number | null; subject: string; message: string }): Promise<{ state: string; to: string; from: string }> {
+    try { return (await api.post('/odoo/send-email', body)).data; } catch (e) { return fail(e); }
+  },
+
+  async sendOdooChat(odooUserId: number, message: string): Promise<{ to: string }> {
+    try { return (await api.post('/odoo/send-chat', { odoo_user_id: odooUserId, message })).data; } catch (e) { return fail(e); }
+  },
+
+  async getOdooSender(): Promise<{ email: string; name: string } | null> {
+    try { return (await api.get('/odoo/sender')).data; } catch { return null; }
+  },
+
+  async getOdooUserEmail(id: number): Promise<string> {
+    try { return (await api.get(`/odoo/users/${id}/email`)).data.email; } catch { return ''; }
+  },
+
+  async syncOdooTasks(): Promise<{ total: number; done: number; removed: number; synced_at: string }> {
+    try { return (await api.post('/odoo/tasks/sync')).data; } catch (e) { return fail(e); }
   },
 
   async assignTasks(meetingId: string, body: {

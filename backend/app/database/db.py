@@ -39,6 +39,8 @@ MIGRATIONS = [
     ("users", "must_change_password", "must_change_password BOOLEAN DEFAULT 0"),
     ("users", "odoo_user_id", "odoo_user_id INTEGER"),
     ("users", "odoo_user_name", "odoo_user_name VARCHAR DEFAULT ''"),
+    ("users", "odoo_login", "odoo_login VARCHAR DEFAULT ''"),
+    ("users", "odoo_api_key_enc", "odoo_api_key_enc VARCHAR DEFAULT ''"),
     ("users", "reset_requested_at", "reset_requested_at DATETIME"),
     ("users", "hold_until", "hold_until DATETIME"),
     ("users", "status_reason", "status_reason VARCHAR DEFAULT ''"),

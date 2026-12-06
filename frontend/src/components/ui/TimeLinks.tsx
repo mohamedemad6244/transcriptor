@@ -18,12 +18,14 @@ export default function TimeLinks({ text, onSeek }: TimeLinksProps) {
             type="button"
             dir="ltr"
             onClick={() => onSeek(parseTime(part.slice(1, -1)))}
-            className="mx-0.5 rounded bg-indigo-50 px-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
+            className="mx-0.5 rounded bg-blue-50 px-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
           >
             {part.slice(1, -1)}
           </button>
         ) : (
-          <React.Fragment key={index}>{part}</React.Fragment>
+          <React.Fragment key={index}>
+            {part.split(/\*\*(.+?)\*\*/g).map((piece, j) => (j % 2 === 1 ? <strong key={j}>{piece}</strong> : piece))}
+          </React.Fragment>
         ),
       )}
     </>

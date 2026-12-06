@@ -26,6 +26,9 @@ class AssignmentSchema(BaseModel):
     assigned_by: str = ""
     assigned_at: str = ""
     deadline: Optional[str] = None
+    odoo_stage: Optional[str] = None
+    odoo_closed: Optional[bool] = None
+    synced_at: Optional[str] = None
 
 
 class MeetingResponseSchema(BaseModel):
@@ -86,6 +89,12 @@ class MeetingListItemSchema(BaseModel):
     summary_excerpt: str = ""
     action_items: int = 0
     open_action_items: int = 0
+    has_summary: bool = False
+    decisions: int = 0
+    requirements: int = 0
+    unclear: int = 0
+    speakers: int = 0
+    has_notes: bool = False
     project_id: Optional[int] = None
     tags: list[str] = []
     owner_id: Optional[int] = None
@@ -102,6 +111,14 @@ class MeetingListResponseSchema(BaseModel):
 
 class NotesUpdateSchema(BaseModel):
     notes: str
+
+
+class ActionItemUpdateSchema(BaseModel):
+    """Edit one action item of the summary. Send only the fields to change."""
+    owner: Optional[str] = None          # free text, or the Odoo user's name
+    odoo_user_id: Optional[int] = None   # set when the owner was picked from Odoo
+    clear_odoo_user: bool = False
+    due: Optional[str] = None            # usually YYYY-MM-DD; "" clears it
 
 
 class SegmentUpdateSchema(BaseModel):

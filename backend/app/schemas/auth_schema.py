@@ -23,8 +23,10 @@ class UserResponseSchema(BaseModel):
     hold_until: Optional[datetime] = None
     status_reason: str = ""
     last_login_at: Optional[datetime] = None
+    odoo_login: str = ""
+    odoo_key_set: bool = False   # never the key itself
 
-    @field_validator("odoo_user_name", "status_reason", mode="before")
+    @field_validator("odoo_user_name", "status_reason", "odoo_login", mode="before")
     @classmethod
     def _none_is_blank(cls, value):
         return value or ""
@@ -85,3 +87,8 @@ class ResetRequestSchema(BaseModel):
 class UserListResponseSchema(BaseModel):
     count: int
     data: list[UserResponseSchema]
+
+
+class OdooKeySchema(BaseModel):
+    login: str          # the Odoo login (usually the email used to sign in to Odoo)
+    api_key: str

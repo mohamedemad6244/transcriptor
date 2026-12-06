@@ -4,6 +4,7 @@ import UploadCard from './UploadCard';
 import { useProjects, useUploadMeeting } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
+import Select from '../../components/ui/Select';
 
 interface NewMeetingModalProps {
   onClose: () => void;
@@ -47,10 +48,9 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
         {projects.length > 0 && (
           <div className="mb-4">
             <label className="label">{t('Project (optional)')}</label>
-            <select value={projectId ?? ''} onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : null)} className="input">
-              <option value="">{t('No project')}</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <Select className="w-full" value={projectId ? String(projectId) : ''}
+              onChange={(v) => setProjectId(v ? Number(v) : null)}
+              options={[{ value: '', label: t('No project') }, ...projects.map((p) => ({ value: String(p.id), label: p.name }))]} />
           </div>
         )}
         <label className="mb-4 flex items-start gap-2.5 rounded-xl border border-neutral-200 p-3 text-sm dark:border-neutral-800">

@@ -8,6 +8,7 @@ import {
 import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
 import { AppSettings } from '../../types';
+import Select from '../../components/ui/Select';
 
 interface SettingsPageProps {
   addToast: AddToast;
@@ -16,7 +17,7 @@ interface SettingsPageProps {
 type SectionKey = 'ai' | 'costs' | 'glossary' | 'odoo' | 'langfuse' | 'access';
 
 const SECTIONS: { key: SectionKey; label: string; icon: React.ReactNode; tone: string }[] = [
-  { key: 'ai', label: 'AI and transcription', icon: <Bot className="h-4 w-4" />, tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300' },
+  { key: 'ai', label: 'AI and transcription', icon: <Bot className="h-4 w-4" />, tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300' },
   { key: 'costs', label: 'Prices', icon: <CircleDollarSign className="h-4 w-4" />, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
   { key: 'glossary', label: 'Glossary', icon: <BookA className="h-4 w-4" />, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
   { key: 'odoo', label: 'Odoo connection', icon: <Cable className="h-4 w-4" />, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
@@ -46,7 +47,7 @@ function SourceTag({ source }: { source?: string }) {
   if (!source) return null;
   return (
     <span className={`ms-2 rounded px-1.5 py-0.5 text-[10px] font-medium ${source === 'settings'
-      ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300'
+      ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300'
       : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800'}`}>
       {source === 'settings' ? t('set here') : t('from .env')}
     </span>
@@ -124,9 +125,8 @@ function AppSettingsForm({ keys, addToast, secrets = [], extra }: {
                     {isSecret && field?.is_set && <span className="ms-2 text-[10px] text-emerald-600">● {t('saved')}</span>}
                   </label>
                   {k.type === 'select' ? (
-                    <select value={String(draft[k.name] ?? '')} onChange={(e) => setDraft({ ...draft, [k.name]: e.target.value })} className="input">
-                      {k.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
+                    <Select className="w-full" value={String(draft[k.name] ?? '')} onChange={(v) => setDraft({ ...draft, [k.name]: v })}
+                      options={k.options!.map((o) => ({ value: String(o.value), label: o.label }))} />
                   ) : (
                     <input
                       dir="ltr"
@@ -181,7 +181,7 @@ function GlossaryEditor({ addToast }: SettingsPageProps) {
       <div className="flex min-h-10 flex-wrap gap-1.5 rounded-xl border border-dashed border-neutral-200 p-2.5 dark:border-neutral-700">
         {terms.length === 0 && envTerms.length === 0 && <span className="text-xs text-neutral-400">{t('No terms yet')}</span>}
         {terms.map((term) => (
-          <span key={term} dir="auto" className="chip bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+          <span key={term} dir="auto" className="chip bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
             {term}
             <button onClick={() => setTerms(terms.filter((x) => x !== term))} aria-label={t('Remove')} className="opacity-60 hover:opacity-100">
               <X className="h-3 w-3" />
@@ -316,7 +316,7 @@ export default function SettingsPage({ addToast }: SettingsPageProps) {
     <div>
       <header className="mb-5">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-          <SettingsIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> {t('Settings')}
+          <SettingsIcon className="h-5 w-5 text-blue-600 dark:text-blue-400" /> {t('Settings')}
         </h1>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t('Everything here is saved in the app and applied right away.')}</p>
       </header>

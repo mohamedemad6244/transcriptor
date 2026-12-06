@@ -5,6 +5,7 @@ import { useCreateShare, useRevokeShare, useShares } from '../../hooks/useApi';
 import { apiService } from '../../services/api';
 import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
+import Select from '../../components/ui/Select';
 
 interface ShareModalProps {
   meetingId: string;
@@ -48,13 +49,10 @@ export default function ShareModal({ meetingId, onClose, addToast }: ShareModalP
       <div className="space-y-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-sm text-neutral-600 dark:text-neutral-300">{t('Link valid for')}</label>
-          <select value={days} onChange={(e) => setDays(e.target.value)} className="input !w-auto !py-1.5 text-sm">
-            <option value="1">{t('1 day')}</option>
-            <option value="7">{t('7 days')}</option>
-            <option value="30">{t('30 days')}</option>
-            <option value="90">{t('90 days')}</option>
-            <option value="never">{t('No expiry')}</option>
-          </select>
+          <Select value={days} onChange={setDays} options={[
+            { value: '1', label: t('1 day') }, { value: '7', label: t('7 days') }, { value: '30', label: t('30 days') },
+            { value: '90', label: t('90 days') }, { value: 'never', label: t('No expiry') },
+          ]} />
         </div>
         <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
           <input type="checkbox" checked={withTranscript} onChange={(e) => setWithTranscript(e.target.checked)} />

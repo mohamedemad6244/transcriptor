@@ -23,12 +23,12 @@ export default function StatusBadge({ meeting, withBar = false }: { meeting: Mee
   const pct = meeting.progress_total ? Math.round((meeting.progress_done / meeting.progress_total) * 100) : 0;
   return (
     <span className="inline-flex flex-col gap-1">
-      <span className="chip bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">
+      <span className="chip bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
         <Loader2 className="h-3 w-3 animate-spin" /> {t('Transcribing')}{meeting.progress_total ? ` ${pct}%` : '...'}
       </span>
       {withBar && meeting.progress_total > 0 && (
-        <span className="block h-1 w-24 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-500/20">
-          <span className="block h-full bg-indigo-600 transition-all dark:bg-indigo-400" style={{ width: `${pct}%` }} />
+        <span className="block h-1 w-24 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-500/20">
+          <span className="block h-full bg-blue-600 transition-all dark:bg-blue-400" style={{ width: `${pct}%` }} />
         </span>
       )}
     </span>

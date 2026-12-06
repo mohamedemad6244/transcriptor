@@ -17,7 +17,7 @@ function ForgotPassword({ initialUsername }: { initialUsername: string }) {
   if (!open) {
     return (
       <p className="mt-4 text-center text-xs">
-        <button onClick={() => { setName(initialUsername); setOpen(true); }} className="text-indigo-600 hover:underline dark:text-indigo-400">
+        <button onClick={() => { setName(initialUsername); setOpen(true); }} className="text-blue-600 hover:underline dark:text-blue-400">
           {t('Forgot your password?')}
         </button>
       </p>
@@ -77,7 +77,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center">
-          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/25">
+          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
             <AudioLines className="h-6 w-6" />
           </span>
           <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">MeetScribe</h1>

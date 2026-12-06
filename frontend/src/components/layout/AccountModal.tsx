@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { KeyRound, Link2, Loader2, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { KeyRound, Link2, Loader2, PlugZap, ShieldCheck, Trash2 } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { apiService } from '../../services/api';
 import { useI18n } from '../../i18n';
@@ -12,8 +12,11 @@ interface AccountModalProps {
 }
 
 /** "My account": who I am, and change my password. Available to every user. */
-export default function AccountModal({ user, onClose, onSaved }: AccountModalProps) {
+export default function AccountModal({ user: initialUser, onClose, onSaved }: AccountModalProps) {
   const { t } = useI18n();
+  const [user, setUser] = useState(initialUser);
+  // the copy held by the app can be older than a key saved earlier in this session
+  useEffect(() => { apiService.me().then(setUser).catch(() => {}); }, []);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -40,7 +43,7 @@ export default function AccountModal({ user, onClose, onSaved }: AccountModalPro
   return (
     <Modal title={t('My account')} onClose={onClose} width="max-w-md">
       <div className="mb-5 flex items-center gap-3 rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/50">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-base font-semibold text-white">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-600 text-base font-semibold text-white">
           {(user.display_name || user.username).slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
@@ -54,7 +57,7 @@ export default function AccountModal({ user, onClose, onSaved }: AccountModalPro
       </div>
 
       <form onSubmit={submit} className="space-y-3" autoComplete="off">
-        <h3 className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="h-4 w-4 text-indigo-600" /> {t('Change password')}</h3>
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="h-4 w-4 text-blue-600" /> {t('Change password')}</h3>
         <div>
           <label className="label">{t('Current password')}</label>
           <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" className="input" />
@@ -74,6 +77,87 @@ export default function AccountModal({ user, onClose, onSaved }: AccountModalPro
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} {t('Change password')}
         </button>
       </form>
+
+      <OdooKeySection user={user} onChange={(u, message) => { setUser(u); onSaved(message); }} />
     </Modal>
+  );
+}
+
+/** Optional personal Odoo key: tasks and messages I send then come from my own Odoo account. */
+function OdooKeySection({ user, onChange }: { user: User; onChange: (user: User, message: string) => void }) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [login, setLogin] = useState(user.odoo_login || '');
+  const [key, setKey] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const updated = await apiService.saveMyOdooKey(login.trim(), key.trim());
+      setKey('');
+      setEditing(false);
+      onChange(updated, t('Odoo key saved'));
+    } catch (err: any) {
+      setError(err?.message || t('Something went wrong'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      onChange(await apiService.removeMyOdooKey(), t('Odoo key removed'));
+    } catch (err: any) {
+      setError(err?.message || t('Something went wrong'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="mt-6 border-t border-neutral-200 pt-5 dark:border-neutral-800">
+      <h3 className="flex items-center gap-2 text-sm font-semibold"><PlugZap className="h-4 w-4 text-blue-600" /> {t('My Odoo key (optional)')}</h3>
+      <p className="mt-1 text-xs leading-5 text-neutral-500">
+        {t('With your own key, tasks and messages you send to Odoo come from your Odoo account and follow your Odoo rights. Without one, the company connection is used.')}
+      </p>
+
+      {user.odoo_key_set && !editing ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
+          <span className="flex-1 text-emerald-800 dark:text-emerald-200">
+            {t('Connected as')} <b dir="ltr">{user.odoo_login}</b>
+          </span>
+          <button type="button" onClick={() => setEditing(true)} className="btn-secondary px-3 py-1.5 text-xs">{t('Change')}</button>
+          <button type="button" onClick={remove} disabled={busy} className="btn-secondary px-3 py-1.5 text-xs text-red-600">
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} {t('Remove')}
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={save} className="mt-3 space-y-3" autoComplete="off">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label">{t('Odoo login')}</label>
+              <input value={login} onChange={(e) => setLogin(e.target.value)} placeholder="name@company.com" dir="ltr" className="input" />
+            </div>
+            <div>
+              <label className="label">{t('Odoo API key')}</label>
+              <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="new-password" dir="ltr" className="input" />
+            </div>
+          </div>
+          <p className="text-xs text-neutral-500">{t('In Odoo: your avatar, then My Profile (Preferences), Account Security, New API Key.')}</p>
+          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>}
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy || !login.trim() || !key.trim()} className="btn-primary flex-1">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlugZap className="h-4 w-4" />} {t('Check and save')}
+            </button>
+            {user.odoo_key_set && <button type="button" onClick={() => { setEditing(false); setError(''); }} className="btn-secondary">{t('Cancel')}</button>}
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

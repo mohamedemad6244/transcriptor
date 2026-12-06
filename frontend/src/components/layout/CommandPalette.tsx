@@ -85,7 +85,7 @@ export default function CommandPalette({ open, onClose, items }: CommandPaletteP
                 onMouseEnter={() => setActive(index)}
                 onClick={() => go(entry)}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm ${
-                  index === active ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' : 'text-neutral-700 dark:text-neutral-300'
+                  index === active ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' : 'text-neutral-700 dark:text-neutral-300'
                 }`}
               >
                 <span className="text-neutral-400">{entry.icon}</span>

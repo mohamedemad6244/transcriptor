@@ -5,18 +5,30 @@ import { useMeeting } from '../../hooks/useApi';
 import { formatTime } from '../../utils/time';
 import { useI18n } from '../../i18n';
 
-function List({ title, items }: { title: string; items?: string[] }) {
-  if (!items?.length) return null;
+/** Numbered section with a coloured heading bar; kept together on one page when small. */
+function Section({ n, title, children, tone = 'indigo', breakable = false }: {
+  n: number; title: string; children: React.ReactNode; tone?: 'indigo' | 'amber' | 'red' | 'emerald'; breakable?: boolean;
+}) {
   return (
-    <section className="print-avoid-break mt-5">
-      <h2 className="mb-1 text-base font-semibold">{title}</h2>
-      <ul className="list-disc ps-5 text-sm leading-7">{items.map((x, i) => <li key={i} dir="auto" className="text-start">{x}</li>)}</ul>
+    <section className={`report-section ${breakable ? '' : 'print-avoid-break'}`}>
+      <h2 className={`report-h2 report-h2-${tone}`}>
+        <span className="report-num">{n}</span>{title}
+      </h2>
+      {children}
     </section>
   );
 }
 
+function Bullets({ items }: { items: string[] }) {
+  return (
+    <ul className="report-list">
+      {items.map((x, i) => <li key={i} dir="auto">{x}</li>)}
+    </ul>
+  );
+}
+
 /**
- * A clean, paper-styled report. The browser's "Save as PDF" turns it into a PDF with
+ * A paper-styled meeting report. The browser's "Save as PDF" turns it into a PDF with
  * correct Arabic shaping, which server-side PDF libraries on Windows do poorly.
  */
 export default function PrintPage() {
@@ -27,7 +39,7 @@ export default function PrintPage() {
   useEffect(() => {
     if (meeting) {
       document.title = meeting.title;
-      const timer = setTimeout(() => window.print(), 400);
+      const timer = setTimeout(() => window.print(), 600);
       return () => clearTimeout(timer);
     }
   }, [meeting?.id]);
@@ -37,72 +49,158 @@ export default function PrintPage() {
   }
   const s = meeting.summary;
   const a = meeting.analysis;
+  const date = new Date(meeting.created_at + 'Z');
+
+  // Section numbers follow what is actually present.
+  let n = 0;
+  const next = () => ++n;
+
+  const meta: [string, string][] = [
+    [t('Date'), date.toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' })],
+    [t('Duration'), meeting.duration ? formatTime(meeting.duration) : '-'],
+    [t('Created by'), (meeting as any).owner_name || '-'],
+    [t('Project'), (meeting as any).project_name || '-'],
+  ];
 
   return (
-    <div className="mx-auto max-w-3xl bg-white p-8 text-neutral-900 print:max-w-none print:p-0">
-      <div className="mb-6 flex items-center justify-between print:hidden">
-        <p className="text-sm text-neutral-500">{t('Use "Save as PDF" in the print dialog.')}</p>
+    <div className="report">
+      <div className="report-toolbar print:hidden">
+        <p>{t('Use "Save as PDF" in the print dialog.')}</p>
         <button onClick={() => window.print()} className="btn-primary"><Printer className="h-4 w-4" /> {t('Print / Save as PDF')}</button>
       </div>
 
-      <h1 dir="auto" className="text-start text-2xl font-bold">{meeting.title}</h1>
-      <p className="mt-1 text-sm text-neutral-500">
-        {new Date(meeting.created_at + 'Z').toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' })}
-        {meeting.duration ? ` · ${formatTime(meeting.duration)}` : ''}
-      </p>
-      {meeting.context && <p dir="auto" className="mt-2 text-start text-sm">{meeting.context}</p>}
+      <div className="report-page">
+        {/* Cover header */}
+        <header className="report-header">
+          <div className="report-brand">MeetScribe · {t('Meeting report')}</div>
+          <h1 dir="auto">{meeting.title}</h1>
+          {meeting.context && <p dir="auto" className="report-context">{meeting.context}</p>}
+          <dl className="report-meta">
+            {meta.map(([k, v]) => (
+              <div key={k}><dt>{k}</dt><dd dir="auto">{v}</dd></div>
+            ))}
+          </dl>
+        </header>
 
-      {s && (
-        <>
-          <section className="mt-6 rounded-lg border border-neutral-300 p-4 text-sm leading-8" dir="auto" style={{ textAlign: 'start' }}>{s.summary}</section>
-          <List title={t('Decisions')} items={s.decisions} />
-          {!!s.action_items?.length && (
-            <section className="print-avoid-break mt-5">
-              <h2 className="mb-1 text-base font-semibold">{t('Action items')}</h2>
-              <table className="w-full border-collapse text-start text-sm">
-                <thead><tr className="border-b border-neutral-400">
-                  <th className="p-1.5 text-start">{t('Task')}</th><th className="p-1.5 text-start">{t('Owner')}</th><th className="p-1.5 text-start">{t('Due')}</th>
-                </tr></thead>
-                <tbody>
-                  {s.action_items.map((x, i) => (
-                    <tr key={i} className="border-b border-neutral-200">
-                      <td className="p-1.5" dir="auto">{x.task}</td><td className="p-1.5">{x.owner || '-'}</td><td className="p-1.5">{x.due || '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          )}
-          <List title={t('Risks')} items={s.risks} />
-          <List title={t('Open questions')} items={s.open_questions} />
-          <List title={t('Next steps')} items={s.next_steps} />
-        </>
-      )}
+        {s && (
+          <>
+            <Section n={next()} title={t('Summary')}>
+              <p dir="auto" className="report-summary">{s.summary}</p>
+            </Section>
 
-      {a && (
-        <>
-          <List title={t('Mentioned requirements')} items={(a.requirements || []).map((r) => `${r.id}: ${r.text}`)} />
-          <List title={t('Missing requirements')} items={(a.missing || []).map((m) => `${m.area}: ${m.why}`)} />
-          <List title={t('Questions to ask the client or team')} items={a.questions_to_ask} />
-        </>
-      )}
+            {!!s.decisions?.length && (
+              <Section n={next()} title={t('Decisions')} tone="emerald"><Bullets items={s.decisions} /></Section>
+            )}
 
-      {meeting.notes?.trim() && (
-        <section className="mt-5">
-          <h2 className="mb-1 text-base font-semibold">{t('My notes')}</h2>
-          <p dir="auto" className="whitespace-pre-wrap text-start text-sm leading-7">{meeting.notes}</p>
+            {!!s.action_items?.length && (
+              <Section n={next()} title={t('Action items')} tone="emerald" breakable>
+                <table className="report-table">
+                  <thead><tr>
+                    <th style={{ width: '2rem' }}>#</th>
+                    <th>{t('Task')}</th>
+                    <th style={{ width: '18%' }}>{t('Owner')}</th>
+                    <th style={{ width: '16%' }}>{t('Due')}</th>
+                    <th style={{ width: '4.5rem' }}>{t('At')}</th>
+                  </tr></thead>
+                  <tbody>
+                    {s.action_items.map((x, i) => (
+                      <tr key={i}>
+                        <td className="report-muted">{i + 1}</td>
+                        <td dir="auto">{x.task}</td>
+                        <td dir="auto">{x.owner || <span className="report-warn">{t('Unassigned')}</span>}</td>
+                        <td dir="auto">{x.due || <span className="report-warn">{t('No date')}</span>}</td>
+                        <td dir="ltr" className="report-mono">{x.time || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Section>
+            )}
+
+            {!!s.risks?.length && <Section n={next()} title={t('Risks')} tone="amber"><Bullets items={s.risks} /></Section>}
+            {!!s.open_questions?.length && <Section n={next()} title={t('Open questions')}><Bullets items={s.open_questions} /></Section>}
+            {!!s.next_steps?.length && <Section n={next()} title={t('Next steps')}><Bullets items={s.next_steps} /></Section>}
+          </>
+        )}
+
+        {a && (
+          <>
+            {!!a.requirements?.length && (
+              <Section n={next()} title={t('Mentioned requirements')} breakable>
+                <table className="report-table">
+                  <thead><tr>
+                    <th style={{ width: '3rem' }}>ID</th>
+                    <th>{t('Requirement')}</th>
+                    <th style={{ width: '14%' }}>{t('Type')}</th>
+                    <th style={{ width: '12%' }}>{t('Priority')}</th>
+                    <th style={{ width: '4.5rem' }}>{t('At')}</th>
+                  </tr></thead>
+                  <tbody>
+                    {a.requirements.map((r) => (
+                      <tr key={r.id}>
+                        <td dir="ltr" className="report-mono report-strong">{r.id}</td>
+                        <td dir="auto">
+                          {r.text}
+                          {r.clear === false && <span className="report-tag">{t('Unclear')}</span>}
+                        </td>
+                        <td>{r.type ? t(r.type) : '-'}</td>
+                        <td>{t(r.priority ? r.priority[0].toUpperCase() + r.priority.slice(1) : 'Unknown')}</td>
+                        <td dir="ltr" className="report-mono">{r.time || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Section>
+            )}
+            {!!a.missing?.length && (
+              <Section n={next()} title={t('Missing requirements')} tone="amber">
+                <Bullets items={a.missing.map((m) => `${m.area}: ${m.why}`)} />
+              </Section>
+            )}
+            {!!a.unclear?.length && (
+              <Section n={next()} title={t('Unclear')} tone="amber">
+                <Bullets items={a.unclear.map((u) => `${u.item} ← ${u.question}`)} />
+              </Section>
+            )}
+            {!!a.conflicts?.length && (
+              <Section n={next()} title={t('Conflicts')} tone="red">
+                <Bullets items={a.conflicts.map((c) => `${c.a} ≠ ${c.b}${c.time ? ` [${c.time}]` : ''}`)} />
+              </Section>
+            )}
+            {!!a.questions_to_ask?.length && (
+              <Section n={next()} title={t('Questions to ask the client or team')}><Bullets items={a.questions_to_ask} /></Section>
+            )}
+          </>
+        )}
+
+        {meeting.notes?.trim() && (
+          <Section n={next()} title={t('My notes')}>
+            <p dir="auto" className="report-notes">{meeting.notes}</p>
+          </Section>
+        )}
+
+        <section className="report-section report-transcript">
+          <h2 className="report-h2 report-h2-indigo"><span className="report-num">{next()}</span>{t('Transcript')}</h2>
+          <table className="report-table report-table-plain">
+            <tbody>
+              {meeting.segments.map((seg, i) => (
+                <tr key={i}>
+                  <td dir="ltr" className="report-mono report-muted" style={{ width: '4.5rem' }}>{formatTime(seg.start)}</td>
+                  <td dir="auto">
+                    {seg.speaker && <strong className="report-speaker">{seg.speaker}: </strong>}
+                    {seg.text}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
-      )}
 
-      <section className="mt-8 print:break-before-page">
-        <h2 className="mb-2 text-base font-semibold">{t('Transcript')}</h2>
-        {meeting.segments.map((seg, i) => (
-          <p key={i} className="flex gap-3 py-1 text-sm leading-7">
-            <span dir="ltr" className="shrink-0 font-mono text-xs text-neutral-500">{formatTime(seg.start)}</span>
-            <span dir="auto" className="min-w-0 flex-1 text-start">{seg.speaker ? `${seg.speaker}: ` : ''}{seg.text}</span>
-          </p>
-        ))}
-      </section>
+        <footer className="report-footer">
+          {t('Generated by MeetScribe')} · {new Date().toLocaleDateString(locale, { dateStyle: 'medium' })} ·{' '}
+          {t('Summaries and analysis are generated from the transcript. Review the transcript before acting on any decision or task.')}
+        </footer>
+      </div>
     </div>
   );
 }

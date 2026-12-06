@@ -34,7 +34,7 @@ export default function SharePage() {
       <header className="border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <span className="flex items-center gap-2 font-semibold">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white">
               <AudioLines className="h-4 w-4" />
             </span>
             MeetScribe
@@ -69,7 +69,7 @@ export default function SharePage() {
 
             {data.summary ? (
               <>
-                <section className="rounded-xl border border-indigo-200 bg-indigo-50 p-5 text-sm leading-8 dark:border-indigo-500/30 dark:bg-indigo-500/10" dir="auto" style={{ textAlign: 'start' }}>
+                <section className="rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm leading-8 dark:border-blue-500/30 dark:bg-blue-500/10" dir="auto" style={{ textAlign: 'start' }}>
                   {data.summary.summary}
                 </section>
                 <Block title={t('Decisions')} items={data.summary.decisions} />
@@ -103,7 +103,7 @@ export default function SharePage() {
                   <div key={i} className="flex gap-3 px-5 py-2.5">
                     <span dir="ltr" className="mt-1 h-fit shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs dark:bg-neutral-800">{formatTime(line.start)}</span>
                     <p dir="auto" className="tr-text min-w-0 flex-1 text-start">
-                      {line.speaker && <span className="me-1 font-semibold text-indigo-600">{line.speaker}:</span>}
+                      {line.speaker && <span className="me-1 font-semibold text-blue-600">{line.speaker}:</span>}
                       {line.text}
                     </p>
                   </div>

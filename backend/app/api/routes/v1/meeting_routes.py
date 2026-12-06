@@ -12,7 +12,7 @@ from app.schemas.meeting_schema import (AskRequestSchema, AskResponseSchema,
                                         MeetingDeleteResponseSchema,
                                         MeetingListResponseSchema,
                                         MeetingResponseSchema,
-                                        MeetingUpdateSchema, NotesUpdateSchema,
+                                        MeetingUpdateSchema, NotesUpdateSchema, ActionItemUpdateSchema,
                                         SegmentUpdateSchema, SpeakersUpdateSchema)
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
@@ -171,6 +171,19 @@ def update_segment(meeting_id: str, index: int, body: SegmentUpdateSchema, db=De
 def update_notes(meeting_id: str, body: NotesUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
     get_meeting_or_404(db, meeting_id, _user)
     return controller.update_notes(db, meeting_id, body.notes)
+
+
+@router.patch("/{meeting_id}/action-items/{index}", response_model=MeetingResponseSchema)
+def update_action_item(meeting_id: str, index: int, body: ActionItemUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Set an action item's owner (an Odoo user or any name) and due date."""
+    meeting = get_meeting_or_404(db, meeting_id, _user)
+    try:
+        updated = controller.update_action_item(db, meeting, index, body, user=_user)
+    except Exception as error:  # Odoo rejected the change
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Odoo: {error}")
+    if updated is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Action item not found")
+    return updated
 
 
 @router.post("/{meeting_id}/summary", response_model=MeetingResponseSchema)

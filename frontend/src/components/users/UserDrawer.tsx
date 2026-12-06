@@ -46,7 +46,7 @@ export default function UserDrawer({ user, onClose, actions, statusChip }: UserD
         {/* Header */}
         <div className="border-b border-neutral-100 p-5 dark:border-neutral-800">
           <div className="flex items-start gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-lg font-semibold text-white">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg font-semibold text-white">
               {(user.display_name || user.username).slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
@@ -74,7 +74,7 @@ export default function UserDrawer({ user, onClose, actions, statusChip }: UserD
           {tabs.map((item) => (
             <button key={item.key} onClick={() => setTab(item.key)}
               className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${tab === item.key
-                ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
+                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
                 : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:text-neutral-400'}`}>
               {item.label} {item.count !== undefined && <span className="ms-1 rounded-full bg-neutral-100 px-1.5 text-xs dark:bg-neutral-800">{item.count}</span>}
             </button>
@@ -91,8 +91,8 @@ export default function UserDrawer({ user, onClose, actions, statusChip }: UserD
                 {data.meetings.map((m) => (
                   <li key={m.id}>
                     <Link to={`/meetings/${m.id}`} onClick={onClose}
-                      className="flex items-center gap-3 rounded-xl border border-neutral-100 p-3 hover:border-indigo-200 hover:bg-indigo-50/40 dark:border-neutral-800 dark:hover:bg-indigo-500/5">
-                      <span className="section-icon bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300"><FileAudio className="h-4 w-4" /></span>
+                      className="flex items-center gap-3 rounded-xl border border-neutral-100 p-3 hover:border-blue-200 hover:bg-blue-50/40 dark:border-neutral-800 dark:hover:bg-blue-500/5">
+                      <span className="section-icon bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300"><FileAudio className="h-4 w-4" /></span>
                       <span className="min-w-0 flex-1">
                         <span dir="auto" className="block truncate text-start text-sm font-medium">{m.title}</span>
                         <span className="text-xs text-neutral-400">
@@ -128,7 +128,7 @@ export default function UserDrawer({ user, onClose, actions, statusChip }: UserD
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-1.5 ps-6 text-xs">
                       <Link to={`/meetings/${task.meeting_id}?tab=summary${task.time ? `&t=${parseTime(task.time)}` : ''}`} onClick={onClose}
-                        className="chip bg-neutral-100 text-neutral-600 hover:text-indigo-600 dark:bg-neutral-800 dark:text-neutral-300">
+                        className="chip bg-neutral-100 text-neutral-600 hover:text-blue-600 dark:bg-neutral-800 dark:text-neutral-300">
                         <FileAudio className="h-3 w-3" /> <span dir="auto">{task.meeting_title}</span>
                       </Link>
                       {task.owner && <span className="chip bg-neutral-100 dark:bg-neutral-800"><UserRound className="h-3 w-3" /> {task.owner}</span>}

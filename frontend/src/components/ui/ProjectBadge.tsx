@@ -5,7 +5,7 @@ import { Project, ProjectColor } from '../../types';
 export const PROJECT_COLORS: ProjectColor[] = ['indigo', 'emerald', 'amber', 'rose', 'sky', 'violet'];
 
 export const projectChip: Record<ProjectColor, string> = {
-  indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
+  indigo: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
   emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
   rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300',
@@ -14,7 +14,7 @@ export const projectChip: Record<ProjectColor, string> = {
 };
 
 export const projectDot: Record<ProjectColor, string> = {
-  indigo: 'bg-indigo-500', emerald: 'bg-emerald-500', amber: 'bg-amber-500',
+  indigo: 'bg-blue-500', emerald: 'bg-emerald-500', amber: 'bg-amber-500',
   rose: 'bg-rose-500', sky: 'bg-sky-500', violet: 'bg-violet-500',
 };
 

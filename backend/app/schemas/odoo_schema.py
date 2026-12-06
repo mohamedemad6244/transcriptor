@@ -56,6 +56,7 @@ class DashboardTaskSchema(BaseModel):
     meeting_date: Optional[str] = None
     task: str
     owner: Optional[str] = None
+    owner_odoo_user_id: Optional[int] = None
     due: Optional[str] = None
     time: Optional[str] = None
     assigned: bool = False
@@ -65,6 +66,9 @@ class DashboardTaskSchema(BaseModel):
     assigned_by: Optional[str] = None
     assigned_at: Optional[str] = None
     deadline: Optional[str] = None
+    odoo_closed: Optional[bool] = None
+    odoo_stage: Optional[str] = None
+    synced_at: Optional[str] = None
 
 
 class DashboardTasksResponseSchema(BaseModel):

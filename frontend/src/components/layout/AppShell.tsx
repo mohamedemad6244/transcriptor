@@ -109,12 +109,12 @@ export default function AppShell({ user, onLogout, children, onNotify }: AppShel
   return (
     <div className="min-h-screen lg:ps-60">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 start-0 z-20 hidden w-60 flex-col border-e border-neutral-200/80 bg-white/85 backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-900/85 lg:flex">
+      <aside className="sidebar-dark fixed inset-y-0 start-0 z-20 hidden w-60 flex-col border-e border-slate-800 bg-slate-900 lg:flex">
         <button
           onClick={() => navigate('/')}
-          className="flex h-14 items-center gap-2.5 border-b border-neutral-200 px-4 font-semibold text-neutral-900 dark:border-neutral-800 dark:text-neutral-100"
+          className="flex h-14 items-center gap-2.5 border-b border-slate-800 px-4 font-semibold text-white"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
             <AudioLines className="h-4 w-4" />
           </span>
           MeetScribe
@@ -123,34 +123,34 @@ export default function AppShell({ user, onLogout, children, onNotify }: AppShel
         <div className="px-3 pt-3">
           <button
             onClick={() => setPaletteOpen(true)}
-            className="flex w-full items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-500 hover:border-neutral-300 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-400"
+            className="flex w-full items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm text-slate-400 hover:border-slate-600 hover:text-slate-200"
           >
             <Command className="h-3.5 w-3.5" />
             <span className="flex-1 text-start">{t('Jump to...')}</span>
-            <kbd className="rounded border border-neutral-200 px-1.5 text-[10px] dark:border-neutral-700">Ctrl K</kbd>
+            <kbd className="rounded border border-slate-600 px-1.5 text-[10px]">Ctrl K</kbd>
           </button>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">{visibleNav.map(navLink)}</nav>
 
-        <div className="border-t border-neutral-200 p-3 dark:border-neutral-800">
-          <button onClick={() => setAccountOpen(true)} title={t('My account')} className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-neutral-100 dark:hover:bg-neutral-800">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-semibold text-white">
+        <div className="border-t border-slate-800 p-3">
+          <button onClick={() => setAccountOpen(true)} title={t('My account')} className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-white/5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
               {(user.display_name || user.username).slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">{user.display_name}</p>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">{t(roleLabel[user.role] || user.role)} · {t('My account')}</p>
+              <p className="truncate text-sm font-medium text-white">{user.display_name}</p>
+              <p className="text-xs text-slate-400">{t(roleLabel[user.role] || user.role)} · {t('My account')}</p>
             </div>
           </button>
-          <div className="mt-2 flex items-center justify-between gap-1 border-t border-neutral-100 pt-2 dark:border-neutral-800">{utilityButtons}</div>
+          <div className="mt-2 flex items-center justify-between gap-1 border-t border-slate-800 pt-2 [&>button:first-child]:border-slate-700 [&>button:first-child]:text-slate-300 [&>button:first-child:hover]:bg-white/5">{utilityButtons}</div>
         </div>
       </aside>
 
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 border-b border-neutral-200 bg-white/90 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90 lg:hidden">
         <div className="flex h-14 items-center gap-1 px-3">
-          <span className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white">
+          <span className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
             <AudioLines className="h-4 w-4" />
           </span>
           <nav className="flex flex-1 items-center gap-1 overflow-x-auto">{visibleNav.map(navLink)}</nav>

@@ -83,6 +83,74 @@ def dashboard_tasks(db=Depends(get_db), _user=Depends(get_current_user)):
     return odoo.dashboard_tasks(db, user=_user)
 
 
+class OdooEmailRequest(BaseModel):
+    to: str = ""                       # email address; empty = the Odoo user's email
+    odoo_user_id: int | None = None
+    subject: str
+    message: str
+
+
+@router.post("/odoo/send-email")
+def send_email(body: OdooEmailRequest, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+    """Send a message (e.g. sign-in details) by email through Odoo's mail server."""
+    try:
+        service = odoo._service(db, _admin)
+        to = body.to.strip() or (service.user_email(body.odoo_user_id) if body.odoo_user_id else "")
+        if "@" not in to:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No email address for this person in Odoo. Type one.")
+        sender = service.sender_email(getattr(_admin, "odoo_user_id", None))
+        result = service.send_email(to, body.subject[:200], body.message[:5000],
+                                    from_email=sender, from_name=_admin.display_name or _admin.username)
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise odoo_error(error)
+    if result["state"] == "exception":
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Odoo could not send the email: {result['error'] or 'check the outgoing mail server'}")
+    return {**result, "to": to, "from": sender}
+
+
+class OdooChatRequest(BaseModel):
+    odoo_user_id: int
+    message: str
+
+
+@router.post("/odoo/send-chat")
+def send_chat(body: OdooChatRequest, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+    """Send a message to an Odoo user as a direct Discuss chat message."""
+    try:
+        return odoo._service(db, _admin).send_chat(body.odoo_user_id, body.message[:5000])
+    except Exception as error:
+        raise odoo_error(error)
+
+
+@router.get("/odoo/sender")
+def odoo_sender(db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+    """Which address invitation emails are sent from."""
+    try:
+        return {"email": odoo._service(db, _admin).sender_email(getattr(_admin, "odoo_user_id", None)),
+                "name": _admin.display_name or _admin.username}
+    except Exception as error:
+        raise odoo_error(error)
+
+
+@router.get("/odoo/users/{user_id}/email")
+def odoo_user_email(user_id: int, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+    try:
+        return {"email": odoo._service(db).user_email(user_id)}
+    except Exception as error:
+        raise odoo_error(error)
+
+
+@router.post("/odoo/tasks/sync")
+def sync_tasks(db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
+    """Re-read every sent task from Odoo: deleted ones go back to open, the rest get their stage."""
+    try:
+        return odoo.sync_tasks(db, user=_user)
+    except Exception as error:
+        raise odoo_error(error)
+
+
 class TaskDraftRequest(BaseModel):
     meeting_id: str
     tasks: list[str]

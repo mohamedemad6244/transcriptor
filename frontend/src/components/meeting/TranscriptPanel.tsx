@@ -119,19 +119,19 @@ export default function TranscriptPanel({
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-neutral-400" />
+          <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-neutral-400" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('Search the transcript')}
-            className="input !ps-9"
+            className="input !rounded-xl !py-2.5 !ps-9 shadow-sm"
           />
         </div>
         {changedCount > 0 && (
           <button
             onClick={() => setShowRaw((v) => !v)}
             title={t('Show what the model wrote before cleanup and corrections')}
-            className="btn-secondary !py-2 text-xs"
+            className="btn-secondary"
           >
             {showRaw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             {showRaw ? t('Hide original') : t('Show original ({n})', { n: changedCount })}
@@ -147,7 +147,7 @@ export default function TranscriptPanel({
                 onClick={() => setLang(mode)}
                 className={`px-3 py-2 ${
                   lang === mode
-                    ? 'bg-indigo-600 font-semibold text-white'
+                    ? 'bg-blue-600 font-semibold text-white'
                     : 'bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'
                 }`}
               >
@@ -159,7 +159,7 @@ export default function TranscriptPanel({
           <button
             onClick={onTranslate}
             disabled={translating || translateStatus === 'translating'}
-            className="btn border border-indigo-300 bg-indigo-50 !py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+            className="btn border border-blue-300 bg-blue-50 text-sm font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20"
           >
             {translating || translateStatus === 'translating' ? (
               <><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Translating...')}</>
@@ -193,7 +193,7 @@ export default function TranscriptPanel({
                     if (e.key === 'Escape') setEditingSpeaker(null);
                   }}
                   onBlur={commitRename}
-                  className="w-32 rounded-lg border border-indigo-400 px-2 py-1 text-xs outline-none dark:bg-neutral-900"
+                  className="w-32 rounded-lg border border-blue-400 px-2 py-1 text-xs outline-none dark:bg-neutral-900"
                   placeholder={t('Speaker name')}
                 />
               </span>
@@ -212,7 +212,7 @@ export default function TranscriptPanel({
         </div>
       )}
 
-      <div className="card max-h-[calc(100vh-19rem)] min-h-[24rem] divide-y divide-neutral-100 overflow-y-auto dark:divide-neutral-800">
+      <div className="card !rounded-2xl shadow-sm max-h-[calc(100vh-19rem)] min-h-[24rem] divide-y divide-neutral-100 overflow-y-auto dark:divide-neutral-800">
         {segments.map((segment, index) => {
           if (!matchesQuery(index)) return null;
           const active = index === activeIndex;
@@ -232,15 +232,15 @@ export default function TranscriptPanel({
               onClick={() => { if (!editing) onSeek(segment.start); }}
               onDoubleClick={() => { if (!editing) startEdit(index); }}
               onKeyDown={(e) => { if (!editing && e.key === 'Enter') onSeek(segment.start); }}
-              className={`group block w-full px-4 py-3 text-start transition-colors ${editing ? 'bg-amber-50/60 dark:bg-amber-500/5' : 'cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/60'} ${active && !editing ? 'tr-seg-active' : ''}`}
+              className={`group block w-full px-5 py-4 text-start transition-colors ${editing ? 'bg-amber-50/60 dark:bg-amber-500/5' : 'cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/60'} ${active && !editing ? 'tr-seg-active' : ''}`}
             >
-              <span className="flex items-start gap-3">
-                <span dir="ltr" className="mt-1 h-fit shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+              <span className="flex items-start gap-4">
+                <span dir="ltr" className="mt-1.5 h-fit shrink-0 rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
                   {formatTime(segment.start)}
                 </span>
                 <span className="min-w-0 flex-1">
                   {showSpeaker && (
-                    <span className="mb-0.5 block text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                    <span className="mb-0.5 block text-xs font-semibold text-blue-600 dark:text-blue-400">
                       {segment.speaker}
                     </span>
                   )}
@@ -276,12 +276,10 @@ export default function TranscriptPanel({
                   ) : (
                     <>
                       {lang !== 'en' && (
-                        <span className="block space-y-1 text-neutral-800 dark:text-neutral-200">
+                        <span dir="auto" className="tr-para block text-start text-neutral-800 dark:text-neutral-200">
                           {splitSentences(segment.text).map((sentence, i) => (
                             // dir="auto" per sentence keeps English terms and punctuation in the right place
-                            <span key={i} dir="auto" className="tr-text block text-start">
-                              {highlight(sentence, query)}
-                            </span>
+                            <span key={i} className="tr-text">{highlight(sentence, query)}{' '}</span>
                           ))}
                         </span>
                       )}

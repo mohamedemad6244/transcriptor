@@ -127,11 +127,11 @@ export default function UploadCard({ busy, onUpload, onError, onRecordingChange,
         onDrop={(e) => { e.preventDefault(); setDragging(false); pickFile(e.dataTransfer.files?.[0]); }}
         className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
           dragging
-            ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10'
-            : 'border-neutral-300 hover:border-indigo-400 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800/50'
+            ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/10'
+            : 'border-neutral-300 hover:border-blue-400 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800/50'
         } ${busy || recording ? 'pointer-events-none opacity-50' : ''}`}
       >
-        <span className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+        <span className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
           <UploadCloud className="h-5 w-5" />
         </span>
         <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{t('Drop a recording here, or click to choose')}</span>
@@ -176,7 +176,7 @@ export default function UploadCard({ busy, onUpload, onError, onRecordingChange,
         </p>
       )}
       {busy && (
-        <p className="mt-3 flex items-center gap-2 text-sm text-indigo-600 dark:text-indigo-400">
+        <p className="mt-3 flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
           <FileAudio className="h-4 w-4 animate-pulse" /> {t('Uploading file...')}
         </p>
       )}

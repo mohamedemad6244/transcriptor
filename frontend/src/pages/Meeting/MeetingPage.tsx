@@ -20,6 +20,10 @@ import ShareModal from '../../components/meeting/ShareModal';
 import { projectChip } from '../../components/ui/ProjectBadge';
 import { formatTime } from '../../utils/time';
 import { useI18n } from '../../i18n';
+import Select from '../../components/ui/Select';
+import AssignModal from '../../components/tasks/AssignModal';
+import { useQueryClient } from '@tanstack/react-query';
+import type { ActionItem, DashboardTask } from '../../types';
 
 interface MeetingPageProps {
   meetingId: string;
@@ -51,6 +55,8 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const summary = useCreateSummary(meetingId);
+  const queryClient = useQueryClient();
+  const [sendingTask, setSendingTask] = useState<DashboardTask | null>(null);
   const analysis = useCreateAnalysis(meetingId);
   const saveNotes = useSaveNotes(meetingId);
   const translate = useTranslate(meetingId);
@@ -63,6 +69,14 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
   // refresh, the back button or a shared link opens the same place.
   const [params, setParams] = useSearchParams();
   const tab: Tab = tabs.some((x) => x.key === params.get('tab')) ? (params.get('tab') as Tab) : 'transcript';
+  // Sent tasks: read their stage/deadline from Odoo when the summary is opened.
+  const hasSent = !!meeting?.assignments?.length;
+  useEffect(() => {
+    if (tab !== 'summary' || !canShare || !hasSent) return;
+    apiService.syncOdooTasks()
+      .then(() => queryClient.invalidateQueries({ queryKey: ['meeting', meetingId] }))
+      .catch(() => { /* Odoo unreachable: keep the last known state */ });
+  }, [tab, hasSent]);
   const setTab = (next: Tab) => setParams((p) => { p.set('tab', next); return p; }, { replace: true });
   const startAt = Number(params.get('t') || 0);
   const [currentTime, setCurrentTime] = useState(0);
@@ -127,7 +141,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
 
   return (
     <div className="space-y-4">
-      <Link to="/meetings" className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-indigo-600 dark:text-neutral-400 dark:hover:text-indigo-400">
+      <Link to="/meetings" className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400">
         <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" /> {t('All meetings')}
       </Link>
 
@@ -167,19 +181,14 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               <span className="chip bg-neutral-100 dark:bg-neutral-800" title={t('Created by')}><UserRound className="h-3 w-3" /> {meeting.owner_name}</span>
             )}
             <StatusBadge meeting={meeting} />
-            <span className={`chip ${project ? projectChip[project.color] : 'bg-neutral-100 dark:bg-neutral-800'} relative`}>
-              <FolderKanban className="h-3 w-3" />
-              <select
-                value={meeting.project_id ?? ''}
-                onChange={(e) => setProject(e.target.value)}
-                className="min-w-24 max-w-56 cursor-pointer appearance-none bg-transparent pe-5 font-medium outline-none"
-                title={t('Project')}
-              >
-                <option value="">{t('No project')}</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute end-2 h-3.5 w-3.5 opacity-60" />
-            </span>
+            <Select
+              title={t('Project')}
+              value={meeting.project_id ? String(meeting.project_id) : ''}
+              onChange={(v) => setProject(v)}
+              icon={<FolderKanban className="h-3.5 w-3.5" />}
+              triggerClassName={`chip max-w-64 !gap-1.5 !px-3 !py-1 !text-sm font-medium ${project ? projectChip[project.color] : 'bg-neutral-100 dark:bg-neutral-800'}`}
+              options={[{ value: '', label: t('No project') }, ...projects.map((p) => ({ value: String(p.id), label: p.name }))]}
+            />
             {tags.map((tag) => (
               <span key={tag} dir="auto" className="chip bg-neutral-100 dark:bg-neutral-800">
                 <Tag className="h-3 w-3" /> {tag}
@@ -195,7 +204,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               onKeyDown={(e) => { if (e.key === 'Enter') addTag(); }}
               onBlur={addTag}
               placeholder={t('+ tag')}
-              className="w-24 rounded-full border border-dashed border-neutral-300 bg-transparent px-3 py-1 text-sm outline-none focus:w-40 focus:border-indigo-400 dark:border-neutral-700"
+              className="w-24 rounded-full border border-dashed border-neutral-300 bg-transparent px-3 py-1 text-sm outline-none focus:w-40 focus:border-blue-400 dark:border-neutral-700"
             />
           </div>
           {meeting.context && (
@@ -205,23 +214,34 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
         {ready && (
           <div className="flex flex-wrap gap-2">
             <div className="relative">
-              <button onClick={() => setExportOpen((v) => !v)} className="btn-secondary !py-1.5 text-xs">
-                <Download className="h-3.5 w-3.5" /> {t('Export')} <ChevronDown className="h-3 w-3" />
+              <button onClick={() => setExportOpen((v) => !v)} className="btn-secondary h-10 !px-4">
+                <Download className="h-4 w-4 text-blue-600 dark:text-blue-400" /> {t('Export')}
+                <ChevronDown className={`h-4 w-4 opacity-60 transition-transform ${exportOpen ? 'rotate-180' : ''}`} />
               </button>
               {exportOpen && (
-                <div className="absolute end-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 text-sm shadow-xl dark:border-neutral-800 dark:bg-neutral-900" onMouseLeave={() => setExportOpen(false)}>
-                  <button onClick={() => exportAs('docx')} className="block w-full px-3 py-2 text-start hover:bg-neutral-50 dark:hover:bg-neutral-800">{t('Word report (.docx)')}</button>
-                  <a href={`/print/${meeting.id}`} target="_blank" rel="noreferrer" onClick={() => setExportOpen(false)} className="flex items-center gap-2 px-3 py-2 hover:bg-neutral-50 dark:hover:bg-neutral-800">
-                    <Printer className="h-3.5 w-3.5" /> {t('PDF (print view)')}
-                  </a>
-                  <button onClick={() => exportAs('md')} className="block w-full px-3 py-2 text-start hover:bg-neutral-50 dark:hover:bg-neutral-800">{t('Full report (.md)')}</button>
-                  <button onClick={() => exportAs('txt')} className="block w-full px-3 py-2 text-start hover:bg-neutral-50 dark:hover:bg-neutral-800">{t('Transcript (.txt)')}</button>
+                <div className="absolute end-0 z-20 mt-2 w-72 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900" onMouseLeave={() => setExportOpen(false)}>
+                  {[
+                    { key: 'pdf', icon: <Printer className="h-4 w-4" />, tone: 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300', title: t('PDF report'), hint: t('Summary, tasks, requirements and transcript') },
+                    { key: 'docx', icon: <FileText className="h-4 w-4" />, tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300', title: t('Word report (.docx)'), hint: t('Editable document') },
+                    { key: 'md', icon: <FileText className="h-4 w-4" />, tone: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300', title: t('Full report (.md)'), hint: t('Markdown text') },
+                    { key: 'txt', icon: <FileText className="h-4 w-4" />, tone: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300', title: t('Transcript (.txt)'), hint: t('Transcript only, with times') },
+                  ].map((item) => (
+                    <button key={item.key}
+                      onClick={() => { if (item.key === 'pdf') { setExportOpen(false); window.open(`/print/${meeting.id}`, '_blank'); } else exportAs(item.key as any); }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-neutral-50 dark:hover:bg-neutral-800">
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.tone}`}>{item.icon}</span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-neutral-800 dark:text-neutral-100">{item.title}</span>
+                        <span className="block text-xs text-neutral-500 dark:text-neutral-400">{item.hint}</span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
             {canShare && (
-              <button onClick={() => setShareOpen(true)} className="btn-primary !py-1.5 text-xs">
-                <Share2 className="h-3.5 w-3.5" /> {t('Share')}
+              <button onClick={() => setShareOpen(true)} className="btn-primary h-10 !px-5">
+                <Share2 className="h-4 w-4" /> {t('Share')}
               </button>
             )}
           </div>
@@ -251,7 +271,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
       )}
 
       {!ready && meeting.status !== 'failed' && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
           <p className="flex items-center gap-2 font-semibold">
             <Loader2 className="h-4 w-4 animate-spin" />
             {meeting.progress_total > 1
@@ -259,8 +279,8 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               : t('Transcribing...')}
           </p>
           {meeting.progress_total > 1 && (
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-500/20">
-              <div className="h-full bg-indigo-600 transition-all dark:bg-indigo-400" style={{ width: `${pct}%` }} />
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-500/20">
+              <div className="h-full bg-blue-600 transition-all dark:bg-blue-400" style={{ width: `${pct}%` }} />
             </div>
           )}
           <p className="mt-2 text-xs opacity-70">
@@ -271,15 +291,15 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
 
       {ready && (
         <>
-          <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200 dark:border-neutral-800">
+          <nav className="flex w-full gap-1 overflow-x-auto rounded-2xl border border-neutral-200 bg-white/70 p-1 shadow-sm backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/70">
             {tabs.map((item) => (
               <button
                 key={item.key}
                 onClick={() => setTab(item.key)}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+                className={`inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
                   tab === item.key
-                    ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300'
-                    : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200'
                 }`}
               >
                 {item.icon}
@@ -324,6 +344,21 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               loading={summary.isPending}
               onGenerate={() => summary.mutate(undefined, { onError: onError(t('Summarization failed')) })}
               onSeek={seek}
+              assignments={meeting.assignments}
+              canAssign={canShare}
+              onUpdateItem={async (index, body) => {
+                try {
+                  const updated = await apiService.updateActionItem(meeting.id, index, body);
+                  queryClient.setQueryData(['meeting', meeting.id], updated);
+                  queryClient.invalidateQueries({ queryKey: ['dashboard-tasks'] });
+                } catch (e: any) {
+                  addToast('error', t('Could not save'), e?.message || '');
+                }
+              }}
+              onSend={(a: ActionItem) => setSendingTask({
+                meeting_id: meeting.id, meeting_title: meeting.title, project_id: meeting.project_id ?? null,
+                task: a.task, owner: a.owner, owner_odoo_user_id: a.odoo_user_id ?? null, due: a.due, time: a.time, assigned: false,
+              } as DashboardTask)}
             />
           )}
 
@@ -357,6 +392,19 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
         </>
       )}
 
+      {sendingTask && (
+        <AssignModal
+          tasks={[sendingTask]}
+          defaultOdooProjectId={projects.find((p) => p.id === meeting.project_id)?.odoo_project_id ?? null}
+          onClose={() => setSendingTask(null)}
+          onDone={() => {
+            setSendingTask(null);
+            queryClient.invalidateQueries({ queryKey: ['meeting', meeting.id] });
+            addToast('success', t('Assigned'), t('{n} task created in Odoo.', { n: 1 }));
+          }}
+          onError={(m) => addToast('error', 'Odoo', m)}
+        />
+      )}
       {shareOpen && <ShareModal meetingId={meeting.id} onClose={() => setShareOpen(false)} addToast={addToast} />}
     </div>
   );

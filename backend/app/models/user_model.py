@@ -19,6 +19,10 @@ class UserModel(Base):
     # the same person in Odoo (used as the default assignee for their tasks)
     odoo_user_id = Column(Integer, nullable=True)
     odoo_user_name = Column(String, default="")
+    # Optional personal Odoo login + API key (encrypted). When set, Odoo calls this user
+    # makes run as them; otherwise the shared company connection is used.
+    odoo_login = Column(String, default="")
+    odoo_api_key_enc = Column(String, default="")
     # set when the user clicks "forgot password" on the login page; cleared by a reset
     reset_requested_at = Column(DateTime, nullable=True)
     # Hold: no sign-in until this time (reopens by itself). Block: is_active = False.
@@ -27,3 +31,7 @@ class UserModel(Base):
     last_login_at = Column(DateTime, nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    @property
+    def odoo_key_set(self) -> bool:
+        return bool(self.odoo_login and self.odoo_api_key_enc)

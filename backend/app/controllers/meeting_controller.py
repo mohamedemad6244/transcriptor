@@ -14,6 +14,11 @@ from app.utils.logger import logger
 ALLOWED_EXTENSIONS = {".flac", ".mp3", ".mp4", ".mpeg", ".mpga", ".m4a", ".ogg", ".wav", ".webm"}
 
 
+def _is_iso_day(value) -> bool:
+    import re
+    return bool(value) and bool(re.match(r"^\d{4}-\d{2}-\d{2}$", str(value)))
+
+
 class MeetingController:
 
     def __init__(self):
@@ -74,6 +79,41 @@ class MeetingController:
 
     def update_notes(self, db, meeting_id: str, notes: str):
         return MeetingRepository.update_meeting(db, meeting_id, {"notes": notes})
+
+    def update_action_item(self, db, meeting, index: int, body, user=None):
+        summary = dict(meeting.summary or {})
+        items = [dict(a) for a in summary.get("action_items") or []]
+        if not 0 <= index < len(items):
+            return None
+        item = items[index]
+        if body.owner is not None:
+            item["owner"] = body.owner.strip()[:120]
+        if body.odoo_user_id is not None:
+            item["odoo_user_id"] = body.odoo_user_id
+        if body.clear_odoo_user or (body.owner is not None and body.odoo_user_id is None):
+            item.pop("odoo_user_id", None)
+        if body.due is not None:
+            item["due"] = body.due.strip()[:40]
+        summary["action_items"] = items
+        data = {"summary": summary}
+
+        record = next((a for a in (getattr(meeting, "assignments", None) or []) if a.get("task") == item.get("task")), None)
+        if record and record.get("odoo_task_id"):
+            iso_due = item.get("due") if body.due is not None and _is_iso_day(item.get("due")) else None
+            from app.controllers.odoo_controller import OdooController
+            OdooController._service(db, user).update_task(
+                record["odoo_task_id"],
+                user_id=body.odoo_user_id,
+                clear_user=body.owner is not None and body.odoo_user_id is None and not body.owner.strip(),
+                deadline=iso_due if body.due is not None and (iso_due or body.due == "") else None,
+            )
+            updated = dict(record)
+            if body.owner is not None:
+                updated["assignee_name"] = item.get("owner", "")
+            if body.due is not None and (iso_due or body.due == ""):
+                updated["deadline"] = iso_due
+            data["assignments"] = [updated if a is record else a for a in meeting.assignments]
+        return MeetingRepository.update_meeting(db, meeting.id, data)
 
     def summarize(self, db, meeting):
         summary = self.llm_service.summarize(meeting)

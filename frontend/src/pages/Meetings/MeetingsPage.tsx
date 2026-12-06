@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AudioLines, Clock, FileAudio, FileVideo, LayoutGrid, List, ListTodo, Plus, Search, Trash2, UserRound } from 'lucide-react';
+import { AudioLines, Clock, FileAudio, FileVideo, LayoutGrid, List, ListTodo, Plus, Search, Sparkles, Trash2, UserRound } from 'lucide-react';
 import { useDeleteMeeting, useMeetings, useProjects } from '../../hooks/useApi';
 import ProjectBadge from '../../components/ui/ProjectBadge';
 import EmptyState from '../../components/ui/EmptyState';
@@ -10,6 +10,7 @@ import { formatTime } from '../../utils/time';
 import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
 import { MeetingListItem } from '../../types';
+import Select from '../../components/ui/Select';
 
 interface MeetingsPageProps {
   onOpen: (id: string) => void;
@@ -97,8 +98,8 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
     new Date(m.created_at + 'Z').toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   const icon = (m: MeetingListItem) => (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
-      {m.has_video ? <FileVideo className="h-4 w-4" /> : <FileAudio className="h-4 w-4" />}
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+      {m.has_video ? <FileVideo className="h-5 w-5" /> : <FileAudio className="h-5 w-5" />}
     </span>
   );
 
@@ -144,7 +145,7 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
               key={key}
               onClick={() => setParam('status', key, 'all')}
               className={`px-3 py-2 ${status === key
-                ? 'bg-indigo-600 font-semibold text-white'
+                ? 'bg-blue-600 font-semibold text-white'
                 : 'bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'}`}
             >
               {t({ all: 'All', ready: 'Ready', working: 'In progress', failed: 'Failed' }[key])} <span className="opacity-60">{counts[key]}</span>
@@ -152,18 +153,14 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
           ))}
         </div>
         {projects.length > 0 && (
-          <select value={projectFilter} onChange={(e) => setParam('project', e.target.value, '')} className="input !w-auto !py-2 text-xs">
-            <option value="">{t('All projects')}</option>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            <option value="none">{t('No project')}</option>
-          </select>
+          <Select value={projectFilter} onChange={(v) => setParam('project', v, '')} options={[
+            { value: '', label: t('All projects') }, ...projects.map((p) => ({ value: String(p.id), label: p.name })), { value: 'none', label: t('No project') },
+          ]} />
         )}
-        <select value={sort} onChange={(e) => setParam('sort', e.target.value, 'newest')} className="input !w-auto !py-2 text-xs">
-          <option value="newest">{t('Newest first')}</option>
-          <option value="oldest">{t('Oldest first')}</option>
-          <option value="longest">{t('Longest first')}</option>
-          <option value="title">{t('Title A-Z')}</option>
-        </select>
+        <Select value={sort} onChange={(v) => setParam('sort', v, 'newest')} options={[
+          { value: 'newest', label: t('Newest first') }, { value: 'oldest', label: t('Oldest first') },
+          { value: 'longest', label: t('Longest first') }, { value: 'title', label: t('Title A-Z') },
+        ]} />
         <div className="flex overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700">
           <button onClick={() => setParam('view', 'grid', 'grid')} title={t('Cards')} className={`p-2 ${view === 'grid' ? 'bg-neutral-100 dark:bg-neutral-800' : 'bg-white dark:bg-neutral-900'}`}>
             <LayoutGrid className="h-4 w-4" />
@@ -196,36 +193,56 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
               tabIndex={0}
               onClick={() => onOpen(m.id)}
               onKeyDown={(e) => { if (e.key === 'Enter') onOpen(m.id); }}
-              className="card group flex cursor-pointer flex-col p-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
+              className="card group flex h-full cursor-pointer flex-col !rounded-2xl p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-blue-300 hover:shadow-lg dark:hover:border-blue-500/40"
             >
               <div className="flex items-start gap-3">
                 {icon(m)}
                 <div className="min-w-0 flex-1">
-                  <p dir="auto" className="truncate text-start text-sm font-medium text-neutral-900 dark:text-neutral-100">{m.title}</p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-neutral-400">
+                  <p dir="auto" className="truncate text-start text-base font-semibold text-neutral-900 group-hover:text-blue-700 dark:text-neutral-100 dark:group-hover:text-blue-300">{m.title}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-neutral-500 dark:text-neutral-400">
                     <span>{dateOf(m)}</span>
                     {m.duration ? <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> {formatTime(m.duration)}</span> : null}
-                    {showOwner && m.owner_name && <span className="inline-flex items-center gap-1"><UserRound className="h-3 w-3" /> {m.owner_name}</span>}
                   </p>
                 </div>
                 {deleteButton(m)}
               </div>
-              {(m.project_id || (m.tags || []).length > 0) && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  <ProjectBadge project={projects.find((p) => p.id === m.project_id)} />
-                  {(m.tags || []).slice(0, 3).map((tag) => (
-                    <span key={tag} dir="auto" className="chip bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">#{tag}</span>
-                  ))}
-                </div>
+
+              {m.status !== 'transcribed' ? (
+                <div className="mt-4"><StatusBadge meeting={m} withBar /></div>
+              ) : (
+                <>
+                  {m.has_summary ? (
+                    <p dir="auto" className="mt-4 line-clamp-2 text-start text-sm leading-6 text-neutral-600 dark:text-neutral-300">{m.summary_excerpt}</p>
+                  ) : (
+                    <p className="mt-4 flex items-center gap-2 rounded-xl border border-dashed border-neutral-300 px-3 py-2.5 text-xs text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
+                      <Sparkles className="h-3.5 w-3.5 text-violet-500" /> {t('No summary yet. Open it to summarize.')}
+                    </p>
+                  )}
+
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                    {[
+                      { label: t('Open tasks'), value: m.action_items ? `${m.open_action_items}/${m.action_items}` : '–', tone: m.open_action_items ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' },
+                      { label: t('Requirements'), value: m.requirements || '–', tone: 'text-blue-600 dark:text-blue-400' },
+                      { label: t('Unclear'), value: m.unclear || '–', tone: m.unclear ? 'text-red-600 dark:text-red-400' : 'text-neutral-400' },
+                    ].map((x) => (
+                      <div key={x.label} className="rounded-xl bg-neutral-50 px-2 py-2 dark:bg-neutral-800/50">
+                        <p className={`text-lg font-bold leading-6 ${x.tone}`}>{x.value}</p>
+                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{x.label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
-              <p dir="auto" className="mt-3 line-clamp-2 min-h-10 text-start text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-                {m.summary_excerpt || (m.status === 'transcribed' ? t('No summary yet') : '')}
-              </p>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <StatusBadge meeting={m} withBar />
-                {!!m.action_items && (
-                  <span className="chip bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-                    <ListTodo className="h-3 w-3" /> {m.open_action_items}/{m.action_items}
+
+              <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
+                <ProjectBadge project={projects.find((p) => p.id === m.project_id)} />
+                {(m.tags || []).slice(0, 2).map((tag) => (
+                  <span key={tag} dir="auto" className="chip bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">#{tag}</span>
+                ))}
+                {showOwner && m.owner_name && (
+                  <span className="ms-auto inline-flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">{m.owner_name[0]?.toUpperCase()}</span>
+                    {m.owner_name}
                   </span>
                 )}
               </div>

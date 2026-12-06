@@ -10,23 +10,16 @@
     @apply text-neutral-900 antialiased dark:text-neutral-100;
   }
 
-  /* Soft blue-grey canvas with a faint indigo glow at the top, instead of flat grey. */
+  /* Flat canvas: light slate content area, the dark sidebar carries the contrast. */
   body {
-    background-color: #f4f6fb;
-    background-image:
-      radial-gradient(1200px 500px at 85% -10%, rgba(99, 102, 241, 0.10), transparent 60%),
-      radial-gradient(900px 400px at 0% 0%, rgba(14, 165, 233, 0.06), transparent 55%);
-    background-attachment: fixed;
+    background-color: #f8fafc;
   }
   .dark body {
-    background-color: #0b0d14;
-    background-image:
-      radial-gradient(1200px 500px at 85% -10%, rgba(99, 102, 241, 0.16), transparent 60%),
-      radial-gradient(900px 400px at 0% 0%, rgba(14, 165, 233, 0.08), transparent 55%);
+    background-color: #0b0f19;
   }
 
   ::selection {
-    @apply bg-indigo-100 text-indigo-900 dark:bg-indigo-500/30 dark:text-indigo-100;
+    @apply bg-blue-100 text-blue-900 dark:bg-blue-500/30 dark:text-slate-300;
   }
 }
 
@@ -41,7 +34,7 @@
   }
 
   .input {
-    @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-neutral-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 dark:border-neutral-700 dark:bg-neutral-900 dark:focus:border-indigo-400;
+    @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-neutral-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 dark:border-neutral-700 dark:bg-neutral-900 dark:focus:border-blue-400;
   }
 
   .label {
@@ -53,15 +46,15 @@
   .btn-secondary,
   .btn-danger,
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
   }
 
   .btn-primary {
-    @apply bg-indigo-600 text-white hover:bg-indigo-500 active:bg-indigo-700;
+    @apply bg-blue-600 text-white shadow-sm hover:bg-blue-700;
   }
 
   .btn-secondary {
-    @apply border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800;
+    @apply border border-neutral-200 bg-white text-neutral-700 shadow-sm hover:border-blue-300 hover:text-blue-700 dark:hover:text-blue-300 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800;
   }
 
   .btn-danger {
@@ -85,21 +78,21 @@
   }
 
   .nav-item-active {
-    @apply bg-indigo-50 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300;
+    @apply bg-blue-50 text-blue-700 hover:bg-blue-50 hover:text-blue-700 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/10 dark:hover:text-blue-300;
   }
 
   .nav-item.nav-item-active {
-    @apply bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300;
+    @apply bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300;
   }
 
   /* Active transcript line: subtle highlight with an inset accent bar */
   .tr-seg-active {
-    @apply bg-indigo-50 dark:bg-indigo-500/10;
-    box-shadow: inset 2px 0 0 #6366f1;
+    @apply bg-blue-50 dark:bg-blue-500/10;
+    box-shadow: inset 4px 0 0 #3b82f6;
   }
   /* Arabic rows read right to left, so the marker goes on the right edge. */
   [dir="rtl"].tr-seg-active {
-    box-shadow: inset -2px 0 0 #6366f1;
+    box-shadow: inset -4px 0 0 #3b82f6;
   }
 }
 
@@ -121,8 +114,8 @@
 .odoo-preview ul { list-style: disc; padding-inline-start: 1.25rem; }
 .odoo-preview ol { list-style: decimal; padding-inline-start: 1.25rem; }
 .odoo-preview li, .odoo-preview p { line-height: 1.8; }
-.odoo-preview blockquote { border-inline-start: 3px solid #c7d2fe; padding-inline-start: 0.75rem; color: #6b7280; margin: 0.25rem 0; }
-.odoo-preview a { color: #4f46e5; text-decoration: underline; }
+.odoo-preview blockquote { border-inline-start: 3px solid #bfdbfe; padding-inline-start: 0.75rem; color: #6b7280; margin: 0.25rem 0; }
+.odoo-preview a { color: #2563eb; text-decoration: underline; }
 
 /* Meeting header: info chips one size up, so date/duration/owner/status/project read easily. */
 .meeting-meta .chip {
@@ -131,3 +124,68 @@
 .meeting-meta .chip svg {
   @apply h-3.5 w-3.5;
 }
+
+/* Mouse clicks leave no black outline; keyboard focus gets a soft indigo ring. */
+button:focus { outline: none; }
+button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(37 99 235 / 0.35); }
+
+/* ---------- PDF / print report ---------- */
+.report { background: #eef0f5; min-height: 100vh; padding: 1.5rem 1rem; color: #1f2937; }
+.report-toolbar { max-width: 210mm; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.875rem; color: #6b7280; }
+.report-page { max-width: 210mm; margin: 0 auto; background: #fff; padding: 16mm 15mm; border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.08); font-size: 10.5pt; line-height: 1.75; }
+.report-header { border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; color: #fff; background: #0f172a; }
+.report-brand { font-size: 8.5pt; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.report-header h1 { font-size: 18pt; font-weight: 700; margin: 4px 0 2px; text-align: start; }
+.report-context { opacity: .9; font-size: 10pt; text-align: start; }
+.report-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.report-meta div { background: rgb(255 255 255 / .14); border-radius: 8px; padding: 6px 10px; }
+.report-meta dt { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em; opacity: .8; }
+.report-meta dd { font-size: 9.5pt; font-weight: 600; }
+.report-section { margin-top: 16px; }
+.report-h2 { display: flex; align-items: center; gap: 8px; font-size: 12pt; font-weight: 700; padding-bottom: 5px; margin-bottom: 8px; border-bottom: 2px solid; break-after: avoid; }
+.report-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; color: #fff; font-size: 9pt; }
+.report-h2-indigo { border-color: #bfdbfe; } .report-h2-indigo .report-num { background: #2563eb; }
+.report-h2-emerald { border-color: #a7f3d0; } .report-h2-emerald .report-num { background: #059669; }
+.report-h2-amber { border-color: #fde68a; } .report-h2-amber .report-num { background: #d97706; }
+.report-h2-red { border-color: #fecaca; } .report-h2-red .report-num { background: #dc2626; }
+.report-summary { background: #f1f5fd; border-inline-start: 4px solid #2563eb; border-radius: 6px; padding: 10px 14px; text-align: start; line-height: 2; }
+.report-list { list-style: none; padding: 0; margin: 0; }
+.report-list li { position: relative; padding: 3px 0; padding-inline-start: 16px; text-align: start; break-inside: avoid; }
+.report-list li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 0.85em; width: 6px; height: 6px; border-radius: 50%; background: #3b82f6; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+.report-table thead { display: table-header-group; }
+.report-table th { background: #f3f4f6; color: #4b5563; font-size: 8pt; text-transform: uppercase; letter-spacing: .04em; text-align: start; padding: 6px 8px; border-bottom: 1px solid #d1d5db; }
+.report-table td { padding: 6px 8px; border-bottom: 1px solid #eceef2; vertical-align: top; text-align: start; }
+.report-table tr { break-inside: avoid; }
+.report-table tbody tr:nth-child(even) td { background: #fafbfc; }
+.report-table-plain tbody tr:nth-child(even) td { background: transparent; }
+.report-mono { font-family: ui-monospace, Consolas, monospace; font-size: 8.5pt; }
+.report-muted { color: #9ca3af; }
+.report-strong { color: #2563eb; font-weight: 700; }
+.report-warn { color: #b45309; }
+.report-tag { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 7.5pt; font-weight: 600; }
+.report-speaker { color: #2563eb; }
+.report-notes { white-space: pre-wrap; text-align: start; background: #fffbeb; border-radius: 6px; padding: 10px 14px; }
+.report-transcript { break-before: page; }
+.report-footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #e5e7eb; font-size: 8pt; color: #9ca3af; text-align: center; }
+
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  .report { background: #fff; padding: 0; }
+  .report-page { max-width: none; padding: 0; box-shadow: none; border-radius: 0; }
+  .report, .report * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Transcript: a segment's sentences read as one paragraph, a size up. */
+.tr-para { font-size: 1.05rem; line-height: 2.1; }
+.tr-para .tr-text { font-size: inherit; line-height: inherit; }
+
+
+
+/* ---------- Dark sidebar ---------- */
+.sidebar-dark .nav-item { color: #94a3b8; }
+.sidebar-dark .nav-item:hover { background: rgb(255 255 255 / 0.06); color: #f1f5f9; }
+.sidebar-dark .nav-item.nav-item-active,
+.sidebar-dark .nav-item.nav-item-active:hover { background: #2563eb; color: #fff; }
+.sidebar-dark .icon-btn { color: #94a3b8; }
+.sidebar-dark .icon-btn:hover { background: rgb(255 255 255 / 0.08); color: #f1f5f9; }

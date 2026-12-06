@@ -102,6 +102,126 @@ class OdooService:
             result[pid] = {"total": total, "done": done}
         return result
 
+    def user_email(self, user_id: int) -> str:
+        uid = self._uid()
+        rows = self._models().execute_kw(self.db, uid, self.api_key, "res.users", "read",
+                                         [[user_id]], {"fields": ["email", "login"]})
+        if not rows:
+            return ""
+        email = rows[0].get("email") or rows[0].get("login") or ""
+        return email if "@" in email else ""
+
+    def send_chat(self, user_id: int, text: str) -> dict:
+        """Direct Discuss message from the connected Odoo account to an Odoo user.
+        Finds the existing one-to-one chat or creates it (Odoo 17+: discuss.channel,
+        Odoo 16: mail.channel). Needs no admin rights, unlike sending emails."""
+        uid = self._uid()
+        models = self._models()
+        call = lambda model, method, args, kw=None: models.execute_kw(self.db, uid, self.api_key, model, method, args, kw or {})
+
+        def partner(user):
+            rows = call("res.users", "read", [[user]], {"fields": ["partner_id", "name"]})
+            if not rows or not rows[0].get("partner_id"):
+                raise RuntimeError("This Odoo user has no contact (partner).")
+            return rows[0]["partner_id"][0], rows[0].get("name", "")
+
+        me, _ = partner(uid)
+        them, their_name = partner(user_id)
+        if me == them:
+            raise RuntimeError("That Odoo user is the account MeetScribe connects with; pick another person.")
+
+        last_error = None
+        for model in ("discuss.channel", "mail.channel"):
+            try:
+                ids = call(model, "search", [[["channel_type", "=", "chat"],
+                                               ["channel_member_ids.partner_id", "in", [me]],
+                                               ["channel_member_ids.partner_id", "in", [them]]]], {"limit": 1})
+                channel = ids[0] if ids else call(model, "create", [{
+                    "name": their_name, "channel_type": "chat",
+                    "channel_member_ids": [(0, 0, {"partner_id": me}), (0, 0, {"partner_id": them})],
+                }])
+            except Exception as error:  # model missing on this version: try the other name
+                last_error = error
+                continue
+            try:
+                call(model, "message_post", [[channel]], {"body": text, "message_type": "comment",
+                                                          "subtype_xmlid": "mail.mt_comment"})
+            except Exception as error:  # message_post returns a record some servers cannot marshal
+                if "marshal" not in str(error).lower():
+                    raise
+            return {"channel_id": channel, "to": their_name}
+        raise RuntimeError(f"Could not open an Odoo chat: {last_error}")
+
+    def sender_email(self, user_id: int | None = None) -> str:
+        """The address mail goes out from: the given Odoo user's email, else the
+        account MeetScribe connects with (its login is usually an email)."""
+        if user_id:
+            email = self.user_email(user_id)
+            if email:
+                return email
+        uid = self._uid()
+        rows = self._models().execute_kw(self.db, uid, self.api_key, "res.users", "read", [[uid]], {"fields": ["email", "login", "name"]})
+        row = rows[0] if rows else {}
+        email = row.get("email") or row.get("login") or self.username
+        return email if "@" in (email or "") else ""
+
+    def send_email(self, to: str, subject: str, text: str, from_email: str = "", from_name: str = "") -> dict:
+        """Send a plain-text message as an email through Odoo's outgoing mail server.
+        Returns {id, state, error}; state is "sent", "exception" or "outgoing" (queued)."""
+        import html
+        uid = self._uid()
+        models = self._models()
+        body = "<p>" + html.escape(text).replace("\n\n", "</p><p>").replace("\n", "<br/>") + "</p>"
+        mail_id = models.execute_kw(self.db, uid, self.api_key, "mail.mail", "create",
+                                    [{"subject": subject, "body_html": body, "email_to": to, "auto_delete": False,
+                                      **({"email_from": f'"{from_name}" <{from_email}>' if from_name else from_email,
+                                          "reply_to": from_email} if from_email else {})}])
+        try:
+            models.execute_kw(self.db, uid, self.api_key, "mail.mail", "send", [[mail_id]])
+        except Exception as error:  # send() returns None, which some servers cannot marshal
+            if "marshal" not in str(error).lower() and "none" not in str(error).lower():
+                raise
+        rows = models.execute_kw(self.db, uid, self.api_key, "mail.mail", "read",
+                                 [[mail_id]], {"fields": ["state", "failure_reason"]})
+        row = rows[0] if rows else {}
+        return {"id": mail_id, "state": row.get("state") or "sent", "error": row.get("failure_reason") or ""}
+
+    def update_task(self, task_id: int, user_id: int | None = None, clear_user: bool = False,
+                    deadline: str | None = None) -> None:
+        """Change the assignee and/or deadline of an existing task ("" deadline clears it)."""
+        uid = self._uid()
+        models = self._models()
+        values: dict = {}
+        if deadline is not None:
+            values["date_deadline"] = deadline or False
+        if values:
+            models.execute_kw(self.db, uid, self.api_key, "project.task", "write", [[task_id], values])
+        if user_id or clear_user:
+            ids = [user_id] if user_id else []
+            try:
+                models.execute_kw(self.db, uid, self.api_key, "project.task", "write", [[task_id], {"user_ids": [(6, 0, ids)]}])
+            except Exception:
+                models.execute_kw(self.db, uid, self.api_key, "project.task", "write", [[task_id], {"user_id": user_id or False}])
+
+    def task_states(self, task_ids: list[int]) -> dict[int, dict]:
+        """{odoo_task_id: {closed, stage, assignee}} for the tasks that still exist.
+        Tasks deleted in Odoo are simply missing from the result (archived ones are kept)."""
+        if not task_ids:
+            return {}
+        uid = self._uid()
+        rows = self._models().execute_kw(
+            self.db, uid, self.api_key, "project.task", "search_read",
+            [[["id", "in", list(set(task_ids))], ["active", "in", [True, False]]]],
+            {"fields": ["is_closed", "stage_id", "active", "date_deadline"]})
+        return {
+            row["id"]: {
+                "closed": bool(row.get("is_closed")) or not row.get("active", True),
+                "stage": (row.get("stage_id") or [None, ""])[1] if row.get("stage_id") else "",
+                "deadline": row.get("date_deadline") or None,
+            }
+            for row in rows
+        }
+
     def tasks_closed(self, task_ids: list[int]) -> dict[int, bool]:
         """{odoo_task_id: is_closed} for tasks MeetScribe created."""
         if not task_ids:

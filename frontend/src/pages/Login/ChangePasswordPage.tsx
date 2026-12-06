@@ -38,7 +38,7 @@ export default function ChangePasswordPage({ user, onChanged, onLogout }: Change
     <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/25">
+          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
             <AudioLines className="h-6 w-6" />
           </span>
           <h1 className="text-xl font-semibold">{t('Welcome, {name}', { name: user.display_name || user.username })}</h1>

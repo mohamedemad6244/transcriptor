@@ -14,6 +14,7 @@ import UserDrawer from '../../components/users/UserDrawer';
 import Modal from '../../components/ui/Modal';
 import { CreatedUser, Role, User } from '../../types';
 import { useI18n } from '../../i18n';
+import Select from '../../components/ui/Select';
 
 interface UsersPageProps {
   me: User;
@@ -71,7 +72,7 @@ function NewUserModal({ odooReady, onClose, onCreated, addToast }: {
             {(['member', 'manager', 'admin'] as Role[]).map((r) => (
               <button type="button" key={r} onClick={() => setRole(r)}
                 className={`rounded-lg border px-3 py-2 text-start text-xs ${role === r
-                  ? 'border-indigo-500 bg-indigo-50 text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-200'
+                  ? 'border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-500/10 dark:text-blue-200'
                   : 'border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800'}`}>
                 <span className="block text-sm font-semibold">{t(roleLabel[r])}</span>
                 <span className="text-neutral-500">{t({ member: 'Own meetings', manager: 'All meetings + Odoo', admin: 'Everything' }[r])}</span>
@@ -173,18 +174,18 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
     return list;
   };
   const stats = [
-    { label: t('All users'), value: all.length, icon: <Users className="h-4 w-4" />, tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300' },
+    { label: t('All users'), value: all.length, icon: <Users className="h-4 w-4" />, tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300' },
     { label: t('Admins and managers'), value: all.filter((u) => u.role !== 'member').length, icon: <Shield className="h-4 w-4" />, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
     { label: t('Waiting for first sign-in'), value: all.filter((u) => u.must_change_password).length, icon: <MailPlus className="h-4 w-4" />, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
     { label: t('Blocked or on hold'), value: all.filter((u) => !u.is_active || isOnHold(u)).length, icon: <UserX className="h-4 w-4" />, tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' },
   ];
 
   return (
-    <div className="max-w-6xl">
+    <div>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-            <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> {t('Users')}
+            <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" /> {t('Users')}
           </h1>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
             {t('Members see their own meetings. Managers see all meetings and send tasks to Odoo. Admins also manage users and settings.')}
@@ -231,20 +232,19 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
         ))}
       </section>
 
-      <div className="card overflow-hidden">
+      <div className="card !rounded-2xl shadow-sm">
         <div className="flex flex-wrap items-center gap-2 border-b border-neutral-100 p-3 dark:border-neutral-800">
           <div className="relative min-w-52 flex-1">
             <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-neutral-400" />
             <input name="user-search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder={t('Search users')} className="input !ps-9" />
           </div>
-          <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as Role | '')} className="input !w-auto">
-            <option value="">{t('All roles')}</option>
-            {(['admin', 'manager', 'member'] as Role[]).map((r) => <option key={r} value={r}>{t(roleLabel[r])}</option>)}
-          </select>
+          <Select value={roleFilter} onChange={(v) => setRoleFilter(v as Role | '')} options={[
+            { value: '', label: t('All roles') }, ...(['admin', 'manager', 'member'] as Role[]).map((r) => ({ value: r, label: t(roleLabel[r]) })),
+          ]} />
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto lg:overflow-visible">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50/70 text-xs text-neutral-500 dark:bg-neutral-800/40">
               <tr>
@@ -265,7 +265,7 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                   <tr key={u.id} className={`hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30 ${!u.is_active || isOnHold(u) ? 'opacity-70' : ''}`}>
                     <td className="px-4 py-3">
                       <button onClick={() => setViewing(u)} title={t('Open history')} className="flex items-center gap-3 text-start">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-semibold text-white">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
                           {(u.display_name || u.username).slice(0, 1).toUpperCase()}
                         </span>
                         <div className="min-w-0">
@@ -280,10 +280,9 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                       {isMe ? (
                         <span className={`chip ${roleStyle[u.role]}`}><ShieldCheck className="h-3 w-3" /> {t(roleLabel[u.role])}</span>
                       ) : (
-                        <select value={u.role} onChange={(e) => updateUser.mutate({ id: u.id, body: { role: e.target.value as Role } }, { onError })}
-                          className={`chip cursor-pointer border-0 py-1 outline-none ${roleStyle[u.role]}`}>
-                          {(['member', 'manager', 'admin'] as Role[]).map((r) => <option key={r} value={r}>{t(roleLabel[r])}</option>)}
-                        </select>
+                        <Select value={u.role} onChange={(v) => updateUser.mutate({ id: u.id, body: { role: v as Role } }, { onError })}
+                          triggerClassName={`chip !px-3 !py-1 font-semibold ${roleStyle[u.role]}`}
+                          options={(['member', 'manager', 'admin'] as Role[]).map((r) => ({ value: r, label: t(roleLabel[r]) }))} />
                       )}
                     </td>
                     {odooReady && (
