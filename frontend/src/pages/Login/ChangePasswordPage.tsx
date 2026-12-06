@@ -1,5 +1,6 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useState } from 'react';
-import { AudioLines, KeyRound, Loader2, LogOut } from 'lucide-react';
+import { KeyRound, Loader2, LogOut } from 'lucide-react';
 import { apiService } from '../../services/api';
 import { useI18n } from '../../i18n';
 import { User } from '../../types';
@@ -35,16 +36,15 @@ export default function ChangePasswordPage({ user, onChanged, onLogout }: Change
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8 dark:bg-neutral-950">
       <div className="w-full max-w-sm">
+        <div className="auth-art"><PageArtwork variant="password" /></div>
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
-            <AudioLines className="h-6 w-6" />
-          </span>
+          <img src="/brand/mark.svg" alt="MeetScribe" className="mb-4 h-12 w-12" />
           <h1 className="text-xl font-semibold">{t('Welcome, {name}', { name: user.display_name || user.username })}</h1>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t('You signed in with a temporary password. Choose your own to continue.')}</p>
         </div>
-        <form onSubmit={submit} className="card space-y-4 p-6">
+        <form onSubmit={submit} className="card space-y-4 p-5 sm:p-6">
           <div>
             <label className="label">{t('Temporary password')}</label>
             <input type="password" autoFocus value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" className="input" />

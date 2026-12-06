@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, ArrowLeft, CalendarDays, ChevronDown, ClipboardCheck, Clock, Download, FileText, FolderKanban, Loader2, MessageCircleQuestion,
+  AlertCircle, CalendarDays, ChevronDown, ClipboardCheck, Clock, Download, FileText, FolderKanban, Loader2, MessageCircleQuestion,
   NotebookPen, Pencil, Printer, Share2, Sparkles, Tag, UserRound, X,
 } from 'lucide-react';
 import {
@@ -17,8 +17,7 @@ import NotesPanel from '../../components/meeting/NotesPanel';
 import AskPanel from '../../components/meeting/AskPanel';
 import StatusBadge from '../../components/meeting/StatusBadge';
 import ShareModal from '../../components/meeting/ShareModal';
-import { projectChip } from '../../components/ui/ProjectBadge';
-import { formatTime } from '../../utils/time';
+import { formatTime, parseTime } from '../../utils/time';
 import { useI18n } from '../../i18n';
 import Select from '../../components/ui/Select';
 import AssignModal from '../../components/tasks/AssignModal';
@@ -82,18 +81,35 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
   const [currentTime, setCurrentTime] = useState(0);
   const media = useRef<HTMLVideoElement | null>(null);
 
+  const cues = useMemo(() => {
+    const byTime = new Map<number, string>();
+    for (const item of [...(meeting?.analysis?.requirements || []), ...(meeting?.summary?.action_items || [])]) {
+      if (!item.time || !/^(?:\d+:)?\d+:\d{2}$/.test(item.time)) continue;
+      const seconds = parseTime(item.time);
+      if (!byTime.has(seconds)) byTime.set(seconds, 'task' in item ? item.task : item.text);
+    }
+    return Array.from(byTime, ([seconds, label]) => ({ seconds, label })).sort((a,b) => a.seconds - b.seconds);
+  }, [meeting?.summary, meeting?.analysis]);
+
   // Jump to ?t= once the media element exists.
   useEffect(() => {
-    if (!startAt || !media.current) return;
+    if (!Number.isFinite(startAt) || startAt < 0 || !media.current) return;
     const el = media.current;
-    const go = () => { el.currentTime = startAt; };
+    const go = () => { el.currentTime = startAt; setCurrentTime(startAt); };
     if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true });
+    return () => el.removeEventListener('loadedmetadata', go);
   }, [startAt, meeting?.id]);
 
   const seek = (seconds: number) => {
     if (!media.current) return;
+    setCurrentTime(seconds);
     media.current.currentTime = seconds;
     media.current.play().catch(() => undefined);
+  };
+
+  const openSource = (seconds: number) => {
+    seek(seconds);
+    setParams(p => { p.set('tab', 'transcript'); p.set('t', String(seconds)); return p; }, { replace: true });
   };
 
   const onError = (title: string) => (error: Error) => addToast('error', title, error.message);
@@ -116,7 +132,6 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
   const ready = meeting.status === 'transcribed';
   const pct = meeting.progress_total ? Math.round((meeting.progress_done / meeting.progress_total) * 100) : 0;
 
-  const project = projects.find((p) => p.id === meeting.project_id);
   const tags = meeting.tags || [];
   const setProject = (value: string) =>
     updateMeeting.mutate(value ? { project_id: Number(value) } : { clear_project: true }, { onError: onError(t('Save failed')) });
@@ -141,12 +156,18 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
 
   return (
     <div className="space-y-4">
-      <Link to="/meetings" className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-blue-600 dark:text-neutral-400 dark:hover:text-blue-400">
-        <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" /> {t('All meetings')}
-      </Link>
-
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      <header className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="w-full min-w-0 sm:flex-1">
+          <div className="mb-2 max-w-64">
+            <Select
+              title={t('Project')}
+              value={meeting.project_id ? String(meeting.project_id) : ''}
+              onChange={(v) => setProject(v)}
+              icon={<FolderKanban className="h-3.5 w-3.5" />}
+              triggerClassName="workspace-kicker inline-flex max-w-full items-center gap-2 rounded-md py-1 text-blue-700 hover:underline dark:text-blue-300"
+              options={[{ value: '', label: t('No project') }, ...projects.map((p) => ({ value: String(p.id), label: p.name }))]}
+            />
+          </div>
           {editingTitle ? (
             <input
               autoFocus
@@ -158,8 +179,8 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               className="input !text-xl !font-semibold"
             />
           ) : (
-            <h1 dir="auto" className="group flex items-center gap-2 text-start text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
-              <span className="min-w-0 truncate">{meeting.title}</span>
+            <h1 dir="auto" className="page-title group text-start">
+              <span className="min-w-0 wrap-anywhere">{meeting.title}</span>
               <button
                 onClick={() => { setTitleDraft(meeting.title); setEditingTitle(true); }}
                 title={t('Rename meeting')}
@@ -169,26 +190,18 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               </button>
             </h1>
           )}
-          <div className="meeting-meta mt-3 flex flex-wrap items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300">
-            <span className="chip bg-neutral-100 dark:bg-neutral-800">
+          <div className="meeting-meta mt-3 flex flex-wrap items-center gap-3 text-sm text-neutral-600 dark:text-neutral-300">
+            <StatusBadge meeting={meeting} />
+            <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-3 w-3" />
               {new Date(meeting.created_at + 'Z').toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}
             </span>
             {meeting.duration ? (
-              <span className="chip bg-neutral-100 dark:bg-neutral-800"><Clock className="h-3 w-3" /> {formatTime(meeting.duration)}</span>
+              <span className="inline-flex items-center gap-1.5"><Clock className="h-3 w-3" /> {formatTime(meeting.duration)}</span>
             ) : null}
             {canShare && meeting.owner_name && (
-              <span className="chip bg-neutral-100 dark:bg-neutral-800" title={t('Created by')}><UserRound className="h-3 w-3" /> {meeting.owner_name}</span>
+              <span className="inline-flex items-center gap-1.5" title={t('Created by')}><UserRound className="h-3 w-3" /> {meeting.owner_name}</span>
             )}
-            <StatusBadge meeting={meeting} />
-            <Select
-              title={t('Project')}
-              value={meeting.project_id ? String(meeting.project_id) : ''}
-              onChange={(v) => setProject(v)}
-              icon={<FolderKanban className="h-3.5 w-3.5" />}
-              triggerClassName={`chip max-w-64 !gap-1.5 !px-3 !py-1 !text-sm font-medium ${project ? projectChip[project.color] : 'bg-neutral-100 dark:bg-neutral-800'}`}
-              options={[{ value: '', label: t('No project') }, ...projects.map((p) => ({ value: String(p.id), label: p.name }))]}
-            />
             {tags.map((tag) => (
               <span key={tag} dir="auto" className="chip bg-neutral-100 dark:bg-neutral-800">
                 <Tag className="h-3 w-3" /> {tag}
@@ -249,8 +262,8 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
       </header>
 
       {/* The player stays visible while you read and click through the transcript. */}
-      <div className="sticky top-14 z-10 -mx-1 bg-neutral-50/90 px-1 py-1 backdrop-blur lg:top-0 dark:bg-neutral-950/90">
-        <PlayerPanel ref={media} meetingId={meeting.id} hasVideo={meeting.has_video} onTimeUpdate={setCurrentTime} />
+      <div className="sticky top-[55px] z-10">
+        <PlayerPanel media={media} duration={meeting.duration} segments={meeting.segments} currentTime={currentTime} meetingId={meeting.id} hasVideo={meeting.has_video} onTimeUpdate={setCurrentTime} />
       </div>
 
       {meeting.status === 'failed' && (
@@ -291,12 +304,13 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
 
       {ready && (
         <>
-          <nav className="flex w-full gap-1 overflow-x-auto rounded-2xl border border-neutral-200 bg-white/70 p-1 shadow-sm backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/70">
+          <nav aria-label={t('Meeting')} className="card flex w-full gap-[5px] overflow-x-auto !rounded-[13px] p-[5px]">
             {tabs.map((item) => (
               <button
                 key={item.key}
+                aria-pressed={tab === item.key}
                 onClick={() => setTab(item.key)}
-                className={`inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
+                className={`inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-[13px] py-2.5 text-sm font-semibold transition-all ${
                   tab === item.key
                     ? 'bg-blue-600 text-white shadow-sm'
                     : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200'
@@ -308,9 +322,11 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
             ))}
           </nav>
 
+          <div key={tab} className="meeting-panel min-w-0">
           {tab === 'transcript' && (
             <TranscriptPanel
               segments={meeting.segments}
+              cues={cues}
               segmentsEn={meeting.segments_en}
               translateStatus={meeting.translate_status}
               translateError={meeting.translate_error}
@@ -343,7 +359,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               summary={meeting.summary}
               loading={summary.isPending}
               onGenerate={() => summary.mutate(undefined, { onError: onError(t('Summarization failed')) })}
-              onSeek={seek}
+              onSeek={openSource}
               assignments={meeting.assignments}
               canAssign={canShare}
               onUpdateItem={async (index, body) => {
@@ -367,7 +383,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               analysis={meeting.analysis}
               loading={analysis.isPending}
               onGenerate={() => analysis.mutate(undefined, { onError: onError(t('Analysis failed')) })}
-              onSeek={seek}
+              onSeek={openSource}
             />
           )}
 
@@ -386,9 +402,10 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               asking={ask.isPending}
               onAsk={(q) => ask.mutate(q, { onError: onError(t('Question failed')) })}
               onClear={() => clearChat.mutate(undefined)}
-              onSeek={seek}
+              onSeek={openSource}
             />
           )}
+          </div>
         </>
       )}
 

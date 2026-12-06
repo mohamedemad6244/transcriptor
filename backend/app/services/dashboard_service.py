@@ -65,6 +65,30 @@ def _parse_day(value) -> date | None:
         return None
 
 
+def weekly_digest(db, user, today: date | None = None) -> dict:
+    from app.services.visibility import visible
+
+    today = today or datetime.utcnow().date()
+    start = today - timedelta(days=today.weekday())
+    end = start + timedelta(days=7)
+    rows = db.query(MeetingModel).filter(
+        MeetingModel.created_at >= datetime.combine(start, datetime.min.time()),
+        MeetingModel.created_at < datetime.combine(end, datetime.min.time()),
+    ).order_by(MeetingModel.created_at.desc()).all()
+    outcomes = []
+    for meeting in visible(user, rows):
+        summary = meeting.summary or {}
+        source = {"meeting_id": meeting.id, "meeting_title": meeting.title, "project_id": meeting.project_id}
+        for kind, field in (("decision", "decisions"), ("task", "action_items"), ("question", "open_questions")):
+            for item in summary.get(field) or []:
+                if isinstance(item, str) and item.strip():
+                    outcomes.append({**source, "kind": kind, "text": item})
+                elif kind == "task" and isinstance(item, dict) and item.get("task"):
+                    outcomes.append({**source, "kind": kind, "text": item["task"], "time": item.get("time"),
+                                     "owner": item.get("owner"), "due": item.get("due")})
+    return {"start": start.isoformat(), "end": (end - timedelta(days=1)).isoformat(), "outcomes": outcomes}
+
+
 def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
     today = today or datetime.utcnow().date()
     from app.services.visibility import visible
@@ -73,7 +97,10 @@ def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
     # --- counters --------------------------------------------------------------
     total_seconds = sum(m.duration or 0 for m in meetings if m.status == "transcribed")
     open_tasks, overdue, due_soon = [], 0, 0
+    questions = []
     for m in meetings:
+        questions.extend({"meeting_id": m.id, "meeting_title": m.title, "text": question}
+                         for question in (m.summary or {}).get("open_questions") or [] if isinstance(question, str) and question.strip())
         assigned = {a.get("task"): a for a in (m.assignments or [])}
         for action in _action_items(m):
             record = assigned.get(action.get("task"))
@@ -97,11 +124,14 @@ def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
     this_monday = today - timedelta(days=today.weekday())
     starts = [this_monday - timedelta(weeks=i) for i in range(weeks - 1, -1, -1)]
     series = {s: {"week": s.isoformat(), "meetings": 0, "minutes": 0.0} for s in starts}
+    current_projects = set()
     for m in meetings:
         if not m.created_at:
             continue
         day = m.created_at.date()
         monday = day - timedelta(days=day.weekday())
+        if monday == this_monday and m.project_id is not None:
+            current_projects.add(m.project_id)
         if monday in series:
             series[monday]["meetings"] += 1
             series[monday]["minutes"] += round((m.duration or 0) / 60, 1)
@@ -113,11 +143,13 @@ def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
     return {
         "totals": {
             "meetings": len(meetings),
+            "projects_this_week": len(current_projects),
             "transcribed": sum(1 for m in meetings if m.status == "transcribed"),
             "in_progress": sum(1 for m in meetings if m.status in IN_PROGRESS),
             "failed": sum(1 for m in meetings if m.status == "failed"),
             "hours": round(total_seconds / 3600, 1),
             "open_tasks": len(open_tasks),
+            "open_questions": len(questions),
             "overdue_tasks": overdue,
             "due_this_week": due_soon,
         },
@@ -125,6 +157,7 @@ def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
         "cost_this_month": cost_of(usage_rows),
         "recent_meetings": [list_item(m) for m in meetings[:6]],
         "open_tasks": open_tasks[:8],
+        "open_questions": questions,
         "insights": insights(db, meetings),
     }
 

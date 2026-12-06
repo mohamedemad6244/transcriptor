@@ -1,5 +1,6 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useState } from 'react';
-import { AudioLines, Loader2, LogIn } from 'lucide-react';
+import { Loader2, LogIn } from 'lucide-react';
 import { authStore, apiService } from '../../services/api';
 import { LoginResponse } from '../../types';
 import { useI18n } from '../../i18n';
@@ -74,17 +75,15 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8 dark:bg-neutral-950">
       <div className="w-full max-w-sm">
+        <div className="auth-art"><PageArtwork variant="signIn" /></div>
         <div className="mb-8 flex flex-col items-center">
-          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
-            <AudioLines className="h-6 w-6" />
-          </span>
-          <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">MeetScribe</h1>
+          <h1 className="mb-4"><img src="/brand/lockup-horizontal.svg" alt="MeetScribe" className="h-10 dark:hidden" /><img src="/brand/lockup-horizontal-night.svg" alt="MeetScribe" className="hidden h-10 dark:block" /></h1>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t('Sign in to your workspace')}</p>
         </div>
 
-        <form onSubmit={submit} className="card p-6">
+        <form onSubmit={submit} className="card p-5 sm:p-6">
           <label className="label">{t('Username')}</label>
           <input
             value={username}

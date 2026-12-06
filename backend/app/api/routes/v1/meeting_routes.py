@@ -79,7 +79,12 @@ def create_meeting(
 def get_meetings(db=Depends(get_db), _user=Depends(get_current_user)):
     from app.services.dashboard_service import list_item
     from app.services.visibility import visible
-    meetings = [list_item(m) for m in visible(_user, controller.get_meetings(db))]
+    meetings = []
+    for meeting in visible(_user, controller.get_meetings(db)):
+        chat = meeting.chat or []
+        question = next((msg["text"] for msg in reversed(chat) if msg.get("role") == "user" and msg.get("text")), "")
+        meetings.append({**list_item(meeting), "chat_count": len(chat),
+                         "chat_preview": " ".join(question.split())[:160]})
     return {"count": len(meetings), "data": meetings}
 
 

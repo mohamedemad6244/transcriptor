@@ -1,7 +1,8 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useMemo, useState } from 'react';
 import {
-  Ban, BellRing, History, KeyRound, Loader2, MailPlus, MoreHorizontal, PauseCircle, PlayCircle, Search, Shield, ShieldCheck, Trash2,
-  UserCheck, UserPlus, Users, UserX,
+  Ban, BellRing, History, KeyRound, Loader2, MailPlus, MoreHorizontal, PauseCircle, PlayCircle, Search, ShieldCheck, Trash2,
+  UserCheck, UserPlus, Users,
 } from 'lucide-react';
 import {
   useCreateUser, useDeleteUser, useOdooSettings, useResetPassword, useSetUserStatus, useUpdateUser, useUsers,
@@ -174,20 +175,19 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
     return list;
   };
   const stats = [
-    { label: t('All users'), value: all.length, icon: <Users className="h-4 w-4" />, tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300' },
-    { label: t('Admins and managers'), value: all.filter((u) => u.role !== 'member').length, icon: <Shield className="h-4 w-4" />, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
-    { label: t('Waiting for first sign-in'), value: all.filter((u) => u.must_change_password).length, icon: <MailPlus className="h-4 w-4" />, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
-    { label: t('Blocked or on hold'), value: all.filter((u) => !u.is_active || isOnHold(u)).length, icon: <UserX className="h-4 w-4" />, tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' },
+    { label: t('All users'), value: all.length },
+    { label: t('Admins and managers'), value: all.filter((u) => u.role !== 'member').length },
+    { label: t('Waiting for first sign-in'), value: all.filter((u) => u.must_change_password).length },
+    { label: t('Blocked or on hold'), value: all.filter((u) => !u.is_active || isOnHold(u)).length },
   ];
 
   return (
     <div>
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <header className="page-heading">
+        <PageArtwork variant="team" />
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-            <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" /> {t('Users')}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          <h1 className="page-title">{t('Users')}</h1>
+          <p className="page-description">
             {t('Members see their own meetings. Managers see all meetings and send tasks to Odoo. Admins also manage users and settings.')}
           </p>
         </div>
@@ -220,13 +220,12 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
         </section>
       )}
 
-      <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mb-5 grid gap-3 grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="card flex items-center gap-3 p-4">
-            <span className={`section-icon ${s.tone}`}>{s.icon}</span>
+          <div key={s.label} className="card min-w-0 px-[18px] py-[15px]">
             <span>
               <span className="block text-xs text-neutral-500">{s.label}</span>
-              <span className="text-xl font-semibold tabular-nums">{s.value}</span>
+              <span className="text-[26px] font-bold tabular-nums">{s.value}</span>
             </span>
           </div>
         ))}
@@ -234,7 +233,7 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
 
       <div className="card !rounded-2xl shadow-sm">
         <div className="flex flex-wrap items-center gap-2 border-b border-neutral-100 p-3 dark:border-neutral-800">
-          <div className="relative min-w-52 flex-1">
+          <div className="relative min-w-0 basis-full sm:flex-1">
             <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-neutral-400" />
             <input name="user-search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder={t('Search users')} className="input !ps-9" />
@@ -265,8 +264,8 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
                   <tr key={u.id} className={`hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30 ${!u.is_active || isOnHold(u) ? 'opacity-70' : ''}`}>
                     <td className="px-4 py-3">
                       <button onClick={() => setViewing(u)} title={t('Open history')} className="flex items-center gap-3 text-start">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
-                          {(u.display_name || u.username).slice(0, 1).toUpperCase()}
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--workspace-tint)] text-xs font-bold text-[var(--workspace-link)]">
+                          {(u.display_name || u.username).trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">

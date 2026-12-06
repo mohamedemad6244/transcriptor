@@ -114,6 +114,9 @@ export const apiService = {
   },
 
   // ---------- dashboard ----------
+  async getWeeklyDigest(): Promise<import('../types').WeeklyDigest> {
+    try { return (await api.get('/dashboard/digest')).data; } catch (e) { return fail(e); }
+  },
   async getOverview(): Promise<Overview> {
     try { return (await api.get('/dashboard/overview')).data; } catch (e) { return fail(e); }
   },
@@ -203,7 +206,7 @@ export const apiService = {
     try { return (await api.post(`/meetings/${id}/translate`)).data; } catch (e) { return fail(e); }
   },
 
-  async ask(id: string, question: string): Promise<{ answer: string }> {
+  async ask(id: string, question: string): Promise<{ answer: string; chat: Meeting['chat'] }> {
     try { return (await api.post(`/meetings/${id}/ask`, { question })).data; } catch (e) { return fail(e); }
   },
 

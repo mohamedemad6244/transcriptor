@@ -69,6 +69,10 @@ export function useDeleteUser() {
 
 // ---------- dashboard ----------
 
+export function useWeeklyDigest() {
+  return useQuery({ queryKey: ['overview', 'digest'], queryFn: apiService.getWeeklyDigest });
+}
+
 export function useOverview() {
   return useQuery<Overview>({
     queryKey: ['overview'],
@@ -259,9 +263,14 @@ export const useRenameSpeakers = (id: string) =>
 
 export function useAsk(id: string) {
   const queryClient = useQueryClient();
-  return useMutation<{ answer: string }, Error, string>({
-    mutationFn: (question) => apiService.ask(id, question),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meeting', id] }),
+  return useMutation({
+    mutationKey: ['ask', id],
+    scope: { id: 'ask-' + id },
+    mutationFn: (question: string) => apiService.ask(id, question),
+    onSuccess: ({ chat }) => {
+      queryClient.setQueryData<Meeting>(['meeting', id], previous => previous && { ...previous, chat });
+      return queryClient.invalidateQueries({ queryKey: ['meetings'] });
+    },
   });
 }
 

@@ -126,6 +126,32 @@ def test_ai_requires_transcript(client, admin_headers, tmp_path):
     assert client.post("/meetings/empty1/summary", headers=admin_headers).status_code == 409
 
 
+def test_meeting_conversation_index(client, admin_headers):
+    from app.database.db import SessionLocal
+    from app.repositories.meeting_repository import MeetingRepository
+
+    mid = "chatindex"
+    with SessionLocal() as db:
+        MeetingRepository.create_meeting(db, id=mid, title="Invoice review", filename="audio.mp3", media_path="audio.mp3")
+        MeetingRepository.update_meeting(db, mid, {"segments": [{"start": 0, "end": 4, "text": "فاتورة"}]})
+
+    def listed_meeting():
+        rows = client.get("/meetings", headers=admin_headers).json()["data"]
+        return next(row for row in rows if row["id"] == mid)
+
+    assert listed_meeting()["chat_count"] == 0
+    for question in ["ما القرار؟", "من يراجع الفاتورة؟"]:
+        response = client.post(f"/meetings/{mid}/ask", json={"question": question}, headers=admin_headers)
+        assert response.status_code == 200
+    row = listed_meeting()
+    assert row["chat_count"] == 4 and row["chat_preview"] == question
+    assert "chat" not in row
+    assert client.get(f"/meetings/{mid}", headers=admin_headers).json()["chat"] == response.json()["chat"]
+    assert client.delete(f"/meetings/{mid}/chat", headers=admin_headers).status_code == 200
+    row = listed_meeting()
+    assert row["chat_count"] == 0 and row["chat_preview"] == ""
+
+
 from app.services.transcription_service import TranscriptionService as _TS
 from app.services.llm_service import LLMService as _LS
 REAL_TRANSCRIBE = _TS.transcribe_file

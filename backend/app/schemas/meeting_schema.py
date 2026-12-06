@@ -95,6 +95,8 @@ class MeetingListItemSchema(BaseModel):
     unclear: int = 0
     speakers: int = 0
     has_notes: bool = False
+    chat_count: int = 0
+    chat_preview: str = ""
     project_id: Optional[int] = None
     tags: list[str] = []
     owner_id: Optional[int] = None

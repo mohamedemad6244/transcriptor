@@ -6,6 +6,11 @@ from app.services import dashboard_service
 router = APIRouter(tags=["Dashboard"])
 
 
+@router.get("/dashboard/digest")
+def weekly_digest(db=Depends(get_db), user=Depends(get_current_user)):
+    return dashboard_service.weekly_digest(db, user)
+
+
 @router.get("/dashboard/overview")
 def overview(db=Depends(get_db), _user=Depends(get_current_user)):
     """Counters, weekly activity, this month's cost, recent meetings and open tasks."""

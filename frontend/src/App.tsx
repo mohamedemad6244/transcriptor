@@ -3,6 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from '
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import AppShell from './components/layout/AppShell';
+import ProjectAskPage from './pages/Overview/ProjectAskPage';
+import ProjectReviewPage from './pages/Overview/ProjectReviewPage';
+import DigestPage from './pages/Overview/DigestPage';
 import OverviewPage from './pages/Overview/OverviewPage';
 import MeetingsPage from './pages/Meetings/MeetingsPage';
 import MeetingPage from './pages/Meeting/MeetingPage';
@@ -40,18 +43,29 @@ function AuthedApp({ user, onLogout, addToast }: { user: User; onLogout: () => v
   const navigate = useNavigate();
   const openMeeting = (id: string) => navigate(`/meetings/${id}`);
   const isAdmin = user.role === 'admin';
+  const [motion, setMotion] = useState(() => {
+    try { return localStorage.getItem('ms-motion') !== 'off'; } catch { return true; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion ? 'on' : 'off';
+    try { localStorage.setItem('ms-motion', motion ? 'on' : 'off'); } catch { /* Optional preference. */ }
+  }, [motion]);
 
   return (
-    <AppShell user={user} onLogout={onLogout} onNotify={(m) => addToast('success', m)}>
+    <AppShell motion={motion} user={user} onLogout={onLogout} onNotify={(m) => addToast('success', m)}>
       <Routes>
         <Route path="/" element={<OverviewPage user={user} onOpen={openMeeting} addToast={addToast} />} />
+        <Route path="/gaps" element={<ProjectReviewPage />} />
+        <Route path="/ask" element={<ProjectAskPage />} />
+        <Route path="/digest" element={<DigestPage />} />
+        <Route path="/analytics" element={<OverviewPage user={user} onOpen={openMeeting} addToast={addToast} />} />
         <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} showOwner={user.role === 'admin' || user.role === 'manager'} />} />
         <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} canShare={user.role === 'admin' || user.role === 'manager'} />} />
         <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} canUseOdoo={user.role === 'admin' || user.role === 'manager'} />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/tasks" element={<TasksPage user={user} addToast={addToast} />} />
         <Route path="/users" element={isAdmin ? <UsersPage me={user} addToast={addToast} /> : <Navigate to="/" replace />} />
-        <Route path="/settings" element={isAdmin ? <SettingsPage addToast={addToast} /> : <Navigate to="/" replace />} />
+        <Route path="/settings" element={<SettingsPage addToast={addToast} isAdmin={isAdmin} motion={motion} onMotionChange={setMotion} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>
@@ -75,7 +89,7 @@ function Root() {
   }, []);
 
   useEffect(() => {
-    const onLogout = () => setUser(null);
+    const onLogout = () => { queryClient.clear(); setUser(null); };
     window.addEventListener('tr:logout', onLogout);
     return () => window.removeEventListener('tr:logout', onLogout);
   }, []);
@@ -105,9 +119,9 @@ function Root() {
           path="*"
           element={
             user && user.must_change_password ? (
-              <ChangePasswordPage user={user} onChanged={setUser} onLogout={() => { authStore.clear(); setUser(null); }} />
+              <ChangePasswordPage user={user} onChanged={setUser} onLogout={() => { authStore.clear(); queryClient.clear(); setUser(null); }} />
             ) : user ? (
-              <AuthedApp user={user} addToast={addToast} onLogout={() => { authStore.clear(); setUser(null); }} />
+              <AuthedApp user={user} addToast={addToast} onLogout={() => { authStore.clear(); queryClient.clear(); setUser(null); }} />
             ) : (
               <LoginPage onLogin={(session) => setUser(session.user)} />
             )

@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from types import SimpleNamespace
 
 import pytest
 
@@ -68,6 +69,30 @@ def test_cost_is_none_without_prices(db, monkeypatch):
     cost = dashboard_service.overview(db, today=TODAY)["cost_this_month"]
     assert cost["audio_minutes"] == 10.0
     assert cost["total_cost"] is None and cost["transcribe_cost"] is None
+
+
+def test_digest_uses_current_week_and_meeting_visibility(db, monkeypatch):
+    monkeypatch.setattr(settings, "MEETING_VISIBILITY", "own")
+    for mid, created, owner in [
+        ("previous", datetime(2026, 11, 22, 23, 59), 1),
+        ("start", datetime(2026, 11, 23), 1),
+        ("private", datetime(2026, 11, 24), 2),
+        ("end", datetime(2026, 11, 29, 23, 59), 1),
+        ("next", datetime(2026, 11, 30), 1),
+    ]:
+        add_meeting(db, mid, created)
+        meeting = db.get(MeetingModel, mid)
+        meeting.owner_id = owner
+        meeting.summary = {"decisions": ["Approve spec"], "action_items": [
+            {"task": "Review invoice", "owner": "Mariam", "time": "00:18"}
+        ], "open_questions": ["Which tax rate?"]}
+    db.commit()
+
+    digest = dashboard_service.weekly_digest(db, SimpleNamespace(role="member", id=1), TODAY)
+    assert (digest["start"], digest["end"]) == ("2026-11-23", "2026-11-29")
+    assert {row["meeting_id"] for row in digest["outcomes"]} == {"start", "end"}
+    assert [row["kind"] for row in digest["outcomes"]] == ["decision", "task", "question"] * 2
+    assert digest["outcomes"][1]["time"] == "00:18"
 
 
 def test_cost_with_prices_only_counts_this_month(db, monkeypatch):

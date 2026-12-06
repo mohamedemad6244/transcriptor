@@ -1,6 +1,7 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FileText, Loader2, Search } from 'lucide-react';
+import { FolderOpen, FileText, Loader2, Search, Wallet } from 'lucide-react';
 import { useProjects, useSearch } from '../../hooks/useApi';
 import ProjectBadge from '../../components/ui/ProjectBadge';
 import { formatTime } from '../../utils/time';
@@ -45,32 +46,34 @@ export default function SearchPage() {
   }, [results]);
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="mb-6 rounded-3xl bg-slate-900 p-8 text-white shadow-xl shadow-slate-900/10">
-        <h1 className="flex items-center gap-3 text-2xl font-bold">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15"><Search className="h-5 w-5" /></span>
+    <div className="w-full">
+      <div className="search-hero mb-5 rounded-2xl p-[clamp(20px,4vw,50px)]">
+        <PageArtwork variant="search" />
+        <p className="workspace-kicker mb-2 flex items-center gap-2 text-blue-200"><Search size={15} />{t('Workspace search')}</p>
+        <h1 className="page-title !text-white">
           {t('Search every meeting')}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
+        <p className="mt-2 text-[15px] leading-6 text-slate-300">
           {t('Find the exact moment something was said, in any meeting. Click a result to open the meeting and play it from that second.')}
         </p>
-        <div className="mt-5 flex flex-wrap gap-2 rounded-2xl bg-white p-1.5 shadow-lg">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute start-3 top-3.5 h-5 w-5 text-neutral-400" />
+        <div className="mt-[22px] flex flex-wrap gap-3">
+          <div className="relative min-w-0 basis-full sm:flex-1">
+            <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-slate-500" />
             <input
               autoFocus
               value={draft}
               dir="auto"
               onChange={(e) => setDraft(e.target.value)}
               placeholder={t('e.g. invoice, الأسعار, Odoo')}
-              className="w-full rounded-xl bg-transparent py-3 pe-3 ps-11 text-base text-neutral-900 outline-none placeholder:text-neutral-400"
+              aria-label={t('Search every meeting')}
+              className="w-full rounded-[9px] border border-slate-200 bg-white py-2 pe-3 ps-10 text-[15px] text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-blue-400"
             />
           </div>
           {projects.length > 0 && (
             <Select
               value={project ? String(project) : ''}
               onChange={(v) => setParams((p) => { if (v) p.set('project', v); else p.delete('project'); return p; }, { replace: true })}
-              triggerClassName="h-full rounded-xl bg-neutral-100 px-4 text-sm font-medium text-neutral-700 hover:bg-neutral-200"
+              triggerClassName="h-full min-h-10 rounded-[9px] border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100"
               options={[{ value: '', label: t('All projects') }, ...projects.map((p) => ({ value: String(p.id), label: p.name }))]}
             />
           )}
@@ -80,16 +83,16 @@ export default function SearchPage() {
       {q.trim().length < 2 ? (
         <div className="grid gap-4 md:grid-cols-3">
           {[
-            { title: t('When did we agree on it?'), body: t('Search a feature, a price or a date and jump to the second it was mentioned.'), example: 'invoice' },
-            { title: t('Who asked for it?'), body: t('Find which client or teammate raised a request, across all meetings.'), example: 'Odoo' },
-            { title: t('Arabic spelling does not matter'), body: t('أ/ا, ى/ي, ة/ه and diacritics are matched, so any spelling finds it.'), example: 'الاسعار' },
-          ].map((c) => (
-            <button key={c.title} onClick={() => setDraft(c.example)}
-              className="card group !rounded-2xl p-5 text-start shadow-sm transition hover:-translate-y-1 hover:border-blue-300 hover:shadow-lg">
-              <p className="text-base font-semibold text-neutral-900 dark:text-neutral-100">{c.title}</p>
-              <p className="mt-1.5 text-sm leading-6 text-neutral-500 dark:text-neutral-400">{c.body}</p>
+            { title: t('Order documentation'), example: 'eBay', icon: FileText, color: 'accent-tile' },
+            { title: t('Invoice review'), example: 'VAT', icon: Wallet, color: 'section-icon bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
+            { title: t('Warehouse pilot'), example: 'warehouse', icon: FolderOpen, color: 'section-icon bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' },
+          ].map(({ title, example, icon: Icon, color }) => (
+            <button key={example} onClick={() => setDraft(example)}
+              className="card p-[22px] text-start transition hover:border-blue-400">
+              <span className={color}><Icon size={18} /></span>
+              <h2 className="mt-4 text-[19px] font-bold tracking-tight">{title}</h2>
               <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 group-hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-300">
-                <Search className="h-3.5 w-3.5" /> {t('Try')} “{c.example}”
+                <Search className="h-3.5 w-3.5" /> {t('Try')} “{example}”
               </span>
             </button>
           ))}

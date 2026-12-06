@@ -1,10 +1,11 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AudioLines, Clock, ExternalLink, FolderKanban, Link2, ListTodo, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useDeleteProject, useOdooProjects, useOdooSettings, useProjectProgress, useProjects, useSaveProject } from '../../hooks/useApi';
 import Modal from '../../components/ui/Modal';
 import EmptyState from '../../components/ui/EmptyState';
-import { PROJECT_COLORS, projectDot } from '../../components/ui/ProjectBadge';
+import { PROJECT_COLORS, projectChip, projectDot } from '../../components/ui/ProjectBadge';
 import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
 import { Project, ProjectColor, ProjectProgress } from '../../types';
@@ -143,12 +144,11 @@ export default function ProjectsPage({ addToast, canUseOdoo = false }: ProjectsP
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <header className="page-heading">
+        <PageArtwork variant="projects" />
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-            <FolderKanban className="h-5 w-5 text-blue-600 dark:text-blue-400" /> {t('Projects')}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t('Group meetings by client or project to find them and their tasks faster.')}</p>
+          <h1 className="page-title">{t('Projects')}</h1>
+          <p className="page-description">{t('Group meetings by client or project to find them and their tasks faster.')}</p>
         </div>
         <button onClick={() => setEditing(null)} className="btn-primary"><Plus className="h-4 w-4" /> {t('New project')}</button>
       </header>
@@ -163,16 +163,16 @@ export default function ProjectsPage({ addToast, canUseOdoo = false }: ProjectsP
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))]">
         {projects.map((p) => (
           <div key={p.id} className="card group flex flex-col !rounded-2xl p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md">
-            <div className="flex items-start gap-3">
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white ${projectDot[p.color] ?? projectDot.indigo}`}>
+            <div className="flex items-center gap-3">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${projectChip[p.color] ?? projectChip.indigo}`}>
                 <FolderKanban className="h-5 w-5" />
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 w-full">
                 <button onClick={() => navigate(`/meetings?project=${p.id}`)} dir="auto"
-                  className="block max-w-full truncate text-start text-base font-semibold text-neutral-900 hover:text-blue-600 dark:text-neutral-100 dark:hover:text-blue-400">
+                  className="block max-w-full truncate text-start text-lg font-bold text-neutral-900 hover:text-blue-600 dark:text-neutral-100 dark:hover:text-blue-400">
                   {p.name}
                 </button>
                 {p.client
@@ -202,22 +202,22 @@ export default function ProjectsPage({ addToast, canUseOdoo = false }: ProjectsP
               />
             ) : null}
 
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="my-4 flex flex-wrap items-center gap-x-3 gap-y-1">
               {[
                 { icon: <AudioLines className="h-4 w-4" />, value: p.meetings, label: t('Meetings'), tone: 'text-blue-600 dark:text-blue-400' },
                 { icon: <Clock className="h-4 w-4" />, value: Math.round(p.minutes), label: t('Minutes'), tone: 'text-sky-600 dark:text-sky-400' },
                 { icon: <ListTodo className="h-4 w-4" />, value: p.open_action_items, label: t('Open tasks'), tone: p.open_action_items ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' },
               ].map((x) => (
-                <div key={x.label} className="rounded-xl border border-neutral-100 bg-neutral-50 px-2 py-3 text-center dark:border-neutral-800 dark:bg-neutral-800/40">
-                  <span className={`mx-auto mb-1 flex justify-center ${x.tone}`}>{x.icon}</span>
-                  <p className="text-xl font-bold tabular-nums text-neutral-900 dark:text-neutral-100">{x.value}</p>
+                <div key={x.label} className="inline-flex items-center gap-1 text-xs">
+                  <span className={`flex ${x.tone}`}>{x.icon}</span>
+                  <p className="font-bold tabular-nums text-neutral-900 dark:text-neutral-100">{x.value}</p>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">{x.label}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4 flex items-center gap-2 border-t border-neutral-100 pt-4 dark:border-neutral-800">
-              <button onClick={() => navigate(`/meetings?project=${p.id}`)} className="btn-primary flex-1 !py-2 text-sm">
+            <div className="mt-auto flex items-center gap-2 border-t border-neutral-100 pt-4 dark:border-neutral-800">
+              <button onClick={() => navigate(`/meetings?project=${p.id}`)} className="ms-auto order-last flex items-center gap-2 text-sm font-bold text-blue-700 hover:underline dark:text-blue-300">
                 <AudioLines className="h-4 w-4" /> {t('Open meetings')}
               </button>
               <button onClick={() => setEditing(p)} title={t('Edit project')} className="btn-secondary !px-3 !py-2">

@@ -1,3 +1,4 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import { apiService } from '../../services/api';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -115,12 +116,11 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
 
   return (
     <div className="pb-20">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <header className="page-heading">
+        <PageArtwork variant="tasks" />
         <div>
-          <h1 className="flex items-center gap-3 text-2xl font-bold text-neutral-900 dark:text-neutral-100">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm"><KanbanSquare className="h-5 w-5" /></span> {tr('Tasks')}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          <h1 className="page-title">{tr('Tasks')}</h1>
+          <p className="page-description">
             {tr('Action items from your meetings. Pick the ones to send to Odoo.')}
           </p>
         </div>
@@ -138,28 +138,30 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
         )}
       </header>
 
-      {sentTasks.length > 0 && (
+      {!tasks.isLoading && !tasks.error && (
         <div className="card mb-4 !rounded-2xl p-5 shadow-sm">
           <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="font-semibold">{tr('Odoo progress')}</span>
+            <span className="font-semibold">{tr('Odoo handoff')}</span>
             <span className="text-neutral-500 dark:text-neutral-400">
-              <b className="text-emerald-600 dark:text-emerald-400">{doneTasks}</b> / {sentTasks.length} {tr('Done in Odoo')} · <b>{progress}%</b>
+              {tr('{sent} of {total} sent', { sent: sentTasks.length, total: items.length })}
+              {sentTasks.length > 0 && <> · {doneTasks} {tr('Done in Odoo')} ({progress}%)</>}
             </span>
           </div>
-          <div className="h-3 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-            <div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${progress}%` }} />
+          <div className="h-[7px] overflow-hidden rounded-full bg-[var(--workspace-line)]">
+            <div className="h-full rounded-full bg-blue-600 transition-all duration-700" style={{ width: `${items.length ? sentTasks.length / items.length * 100 : 0}%` }} />
           </div>
         </div>
       )}
 
       {/* Filters */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-xl border border-neutral-200 bg-white p-1 text-sm shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+        <div className="segmented-control">
           {(['open', 'sent', 'all'] as Status[]).map((key) => (
             <button
               key={key}
               onClick={() => { setStatus(key); setSelected(new Set()); }}
-              className={`rounded-lg px-3.5 py-1.5 font-semibold transition ${status === key ? 'bg-blue-600 text-white shadow-sm' : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'}`}
+              aria-pressed={status === key}
+
             >
               {tr({ open: 'Open', sent: 'In Odoo', all: 'All' }[key])} <span className="opacity-60">{counts[key]}</span>
             </button>
@@ -170,7 +172,9 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
             { value: '', label: tr('All projects') }, ...projects.map((p) => ({ value: String(p.id), label: p.name })), { value: 'none', label: tr('No project') },
           ]} />
         )}
-        <div className="relative min-w-52 flex-1">
+        {meetingList.length > 0 && <Select title={tr('Meetings')} className="max-w-full sm:max-w-64" value={activeMeeting ?? ''} onChange={id => { setActiveMeeting(id || null); setSelected(new Set()); }}
+          options={[{ value: '', label: tr('All meetings') }, ...meetingList.map(m => ({ value: m.id, label: m.title + ' · ' + m.sent + '/' + m.total }))]} />}
+        <div className="relative min-w-0 basis-full sm:min-w-44 sm:flex-1">
           <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-neutral-400" />
           <input dir="auto" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Search tasks, owners or meetings')} className="input !rounded-xl !py-2.5 !ps-9 shadow-sm" />
         </div>
@@ -196,32 +200,6 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
         <p className="py-12 text-center text-sm text-neutral-400">{tr('No tasks match these filters.')}</p>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[300px_1fr]">
-        {/* Meetings: pick one to see only its tasks */}
-        <aside className="card !rounded-2xl p-2 shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
-          <button onClick={() => setActiveMeeting(null)}
-            className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold ${!activeMeeting ? 'bg-blue-600 text-white shadow-sm' : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>
-            {tr('All meetings')} <span className="opacity-70">{visible.length}</span>
-          </button>
-          <div className="my-2 border-t border-neutral-100 dark:border-neutral-800" />
-          {meetingList.map((m) => (
-            <button key={m.id} onClick={() => setActiveMeeting(m.id)}
-              className={`mb-1 block w-full rounded-xl px-3 py-2.5 text-start transition ${activeMeeting === m.id ? 'bg-blue-50 ring-1 ring-blue-200 dark:bg-blue-500/10 dark:ring-blue-500/30' : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/50'}`}>
-              <span className="flex items-center justify-between gap-2">
-                <span dir="auto" className={`truncate text-sm font-semibold ${activeMeeting === m.id ? 'text-blue-700 dark:text-blue-300' : ''}`}>{m.title}</span>
-                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-bold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{m.shown}</span>
-              </span>
-              <span className="mt-1.5 flex items-center gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-                {m.date && <span>{new Date(m.date + 'Z').toLocaleDateString(locale, { month: 'short', day: 'numeric' })}</span>}
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-                  <span className="block h-full rounded-full bg-blue-600" style={{ width: `${m.total ? Math.round((m.sent / m.total) * 100) : 0}%` }} />
-                </span>
-                <span>{m.sent}/{m.total}</span>
-              </span>
-            </button>
-          ))}
-        </aside>
-
       <div className="min-w-0 space-y-4">
         {grouped.filter((g) => !activeMeeting || g[0].meeting_id === activeMeeting).map((group) => {
           const first = group[0];
@@ -238,14 +216,14 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
                   <span className="text-xs text-neutral-400">{new Date(first.meeting_date + 'Z').toLocaleDateString(locale, { month: 'short', day: 'numeric' })}</span>
                 )}
               </div>
-              <ul className="space-y-3 p-4">
+              <ul className="divide-y divide-neutral-200 dark:divide-neutral-700">
                 {group.map((task) => {
                   const isSelected = selected.has(keyOf(task));
                   return (
                     <li
                       key={keyOf(task)}
                       dir={isArabic(task.task) ? 'rtl' : 'ltr'}
-                      className={`group grid grid-cols-[1.25rem_1fr_auto] items-center gap-x-4 rounded-2xl border px-5 py-5 shadow-sm transition hover:border-blue-300 hover:shadow-md ${isSelected ? 'border-blue-300 bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/10' : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900'}`}
+                      className={`group grid grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[1.25rem_minmax(0,1fr)_auto] px-5 py-4 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 ${isSelected ? 'border-blue-300 bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/10' : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900'}`}
                     >
                       {task.assigned ? (
                         <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -272,7 +250,7 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
                         </div>
                       </div>
                       {canAssign && !task.assigned ? (
-                        <button onClick={() => setSending([task])} className="btn-primary !px-5 !py-2.5">
+                        <button onClick={() => setSending([task])} className="btn-primary col-start-2 justify-self-start !px-5 !py-2.5 sm:col-start-auto">
                           <Send className="h-4 w-4 rtl:-scale-x-100" /> {tr('Send to Odoo')}
                         </button>
                       ) : <span />}
@@ -285,11 +263,9 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
         })}
       </div>
 
-      </div>
-
       {/* Selection bar */}
       {canAssign && chosen.length > 0 && (
-        <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 lg:ps-60">
+        <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 lg:ps-[var(--workspace-sidebar)]">
           <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-2.5 shadow-2xl dark:border-neutral-700 dark:bg-neutral-900">
             <span className="text-sm font-medium">{tr(chosen.length === 1 ? '{n} task selected' : '{n} tasks selected', { n: chosen.length })}</span>
             <button onClick={() => setSelected(new Set())} className="icon-btn !p-1" title={tr('Clear selection')}><X className="h-4 w-4" /></button>

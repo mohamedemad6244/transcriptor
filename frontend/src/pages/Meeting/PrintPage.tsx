@@ -1,3 +1,4 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, Printer } from 'lucide-react';
@@ -72,7 +73,8 @@ export default function PrintPage() {
       <div className="report-page">
         {/* Cover header */}
         <header className="report-header">
-          <div className="report-brand">MeetScribe · {t('Meeting report')}</div>
+        <PageArtwork variant="report" />
+          <div className="report-brand flex items-center gap-3"><img src="/brand/lockup-horizontal-night.svg" alt="MeetScribe" className="h-6" /> {t('Meeting report')}</div>
           <h1 dir="auto">{meeting.title}</h1>
           {meeting.context && <p dir="auto" className="report-context">{meeting.context}</p>}
           <dl className="report-meta">

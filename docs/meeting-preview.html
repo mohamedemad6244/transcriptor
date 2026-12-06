@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout planning · MeetScribe</title>
+<style>
+:root{--ink:#172236;--muted:#586678;--blue:#155dfc;--rule:#dce1e6;--paper:#f6f7f8;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid #e39817;outline-offset:3px}header{background:white;border-bottom:1px solid var(--rule)}.bar,main{max-width:1340px;margin:auto;padding-inline:clamp(18px,4vw,62px)}.bar,.identity,.profile,.meta,.line,.panelhead,.tabs,.who,.rowtop,.cardend{display:flex;align-items:center}.bar{height:68px;justify-content:space-between}.identity{gap:10px;font-weight:720;font-size:21px;letter-spacing:-1px}.identity img{width:30px}.studio{border-left:1px solid var(--rule);padding-left:18px;margin-left:8px;font-size:13px;letter-spacing:0;color:var(--muted);font-weight:500}.profile{gap:10px;font-size:13px;font-weight:600}.avatar{display:inline-grid;place-items:center;border-radius:50%;width:33px;height:33px;background:#20334a;color:white;font-size:11px;font-weight:650}
+main{padding-bottom:52px}.crumb{font-size:12px;color:var(--muted);margin:30px 0 19px}.crumb span{color:#96a1ae;margin:0 9px}h1{font-size:clamp(34px,4.4vw,62px);line-height:1.05;letter-spacing:-.055em;margin:0;font-weight:650}.meta{gap:12px;flex-wrap:wrap;margin:17px 0 25px;color:var(--muted);font-size:13px}.meta i{width:3px;height:3px;background:#94a1b0;border-radius:50%}
+.timeline{position:relative;isolation:isolate;overflow:hidden;border-radius:15px;background:linear-gradient(110deg,#103aa8,#1552d4 56%,#286bfa);color:white;padding:20px 25px 16px}.timeline:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(90deg,transparent 0 39px,#ffffff0c 39px 40px)}.line,.panelhead,.rowtop,.cardend{justify-content:space-between;gap:10px}.eyebrow,.badge{font-size:10px;font-weight:750;letter-spacing:.11em;text-transform:uppercase}.timeline .line{font-size:12px}.timeline .eyebrow{color:#e1ebff}.wave{height:62px;position:relative;margin-top:6px}.wave svg{width:100%;height:100%;display:block}.cue{position:absolute;top:1px;height:60px;width:28px;transform:translateX(-50%);border:0;background:transparent}.cue:after{content:"";display:block;width:1px;background:white;height:43px;margin:auto}.cue:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#d8e6ff;margin:auto}.cue[aria-pressed=true]:before{background:#ffe2a2;box-shadow:0 0 0 4px #ffdf8c42}.ticks{display:flex;justify-content:space-between;color:#e0eaff;font:10px Consolas,monospace}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(310px,1fr);align-items:start;gap:24px;margin-top:27px}.panelhead h2{margin:0;font-size:23px;letter-spacing:-.045em;font-weight:650}.count{font-size:12px;color:var(--muted)}.tabs{gap:6px;flex-wrap:wrap;margin:16px 0}.tabs button,.lang button{border:1px solid var(--rule);border-radius:50px;background:white;font-size:12px;font-weight:600;padding:7px 13px}.tabs button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}.cards{display:grid;gap:10px}.card,.source{background:white;border:1px solid var(--rule);border-radius:13px}.card{padding:17px 19px}.badge{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-size:9px}.badge:before{content:"";background:var(--accent);width:7px;height:7px;border-radius:50%}.decision{--accent:#117661}.task{--accent:#285bc0}.question{--accent:#98601a}.card h3{font-size:17px;letter-spacing:-.025em;margin:9px 0 6px}.card p{font-size:13px;line-height:1.55;color:var(--muted);margin:0}.jump{border:0;background:#f0f4f9;color:#354967;border-radius:5px;padding:4px 7px;font:11px Consolas,monospace}.jump:hover{background:#dce8ff}.cardend{margin-top:12px;border-top:1px solid #edf0f2;padding-top:10px;font-size:12px;color:var(--muted)}.check{display:flex;align-items:center;gap:5px;cursor:pointer}.check input{accent-color:var(--blue)}
+.source{overflow:hidden}.source .panelhead{padding:19px 19px 15px}.source h2{font-size:19px}.lang{display:flex;border-radius:8px;background:#f1f3f6;padding:3px}.lang button{border:0;border-radius:6px;padding:5px 9px;background:transparent;font-size:11px}.lang button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #15294224}.excerpt{border-top:1px solid #e6eaef;padding:15px 19px;border-left:3px solid transparent}.excerpt.active{background:#edf3ff;border-left-color:var(--blue)}.who{gap:8px;font-weight:650;font-size:12px}.who .avatar{width:25px;height:25px;font-size:9px;background:var(--bg);color:var(--fg)}.who time{margin-left:auto;color:var(--muted);font:11px Consolas,monospace}.excerpt p{margin:8px 0 0;font-size:14px;line-height:1.65}.excerpt [lang=ar]{font-family:Tahoma,"Segoe UI",sans-serif}.demo{font-size:11px;color:var(--muted);margin:16px 0 0}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.studio{display:none}.timeline{padding-inline:17px}.source{scroll-margin-top:12px}.meta{gap:8px}.profile .name{display:none}}@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="identity"><img src="brand/logos/mark.svg" alt="">MeetScribe <a class="studio" href="workspace-preview.html">Open full workspace ↗</a></div><div class="profile"><span class="name">Mariam Adel</span><span class="avatar">MA</span></div></div></header>
+<main>
+<p class="crumb">Projects <span>/</span> Nile Commerce <span>/</span> Meeting review</p>
+<h1>Checkout planning</h1>
+<div class="meta"><span>03 Dec 2026</span><i></i><span>32 min</span><i></i><span>3 speakers</span><i></i><span>Egyptian Arabic + English</span></div>
+<section class="timeline" aria-label="Illustrative meeting timeline with selectable excerpts">
+<div class="line"><span class="eyebrow">Meeting timeline</span><span>4 cited moments</span></div>
+<div class="wave" id="wave"><svg viewBox="0 0 1000 62" preserveAspectRatio="none" aria-hidden="true" id="signal"></svg></div><div class="ticks"><span>00:00</span><span>08:00</span><span>16:00</span><span>24:00</span><span>32:00</span></div>
+</section>
+<div class="layout"><section><div class="panelhead"><h2>Meeting outcomes</h2><span class="count" id="count"></span></div><div class="tabs" aria-label="Filter meeting outcomes" id="tabs"></div><div class="cards" id="cards"></div></section>
+<aside class="source" id="source"><div class="panelhead"><h2>Transcript excerpts</h2><div class="lang" aria-label="Excerpt language"><button id="original" aria-pressed="true">Original</button><button id="english" aria-pressed="false">EN</button></div></div><div id="excerpts"></div></aside></div>
+<p class="demo">Sample meeting · <a href="workspace-preview.html">Explore all pages</a></p>
+</main>
+<script>
+const items = [
+ {kind:'Decision',title:'Use Paymob for the pilot',detail:'The pilot will launch with one payment provider.',time:'04:18',speaker:'Mariam Adel',ar:'خلّينا نبدأ بـ Paymob بس في الـ pilot.',en:'Let’s start with Paymob only for the pilot.'},
+ {kind:'Task',title:'Map the payment failure states',detail:'Document what the customer sees for declined cards and gateway timeouts.',time:'11:42',speaker:'Omar Hassan',due:'6 Dec',ar:'أنا هكتب الـ failure states للـ declined cards والـ timeouts قبل يوم ٦ ديسمبر.',en:'I’ll document the failure states for declined cards and timeouts by December 6.'},
+ {kind:'Question',title:'Who approves refunds above EGP 5,000?',detail:'The approval owner is still open. Confirm with finance.',time:'19:06',speaker:'Salma Nabil',ar:'محتاجين نرجع للمالية. مين هيوافق على الـ refund لو أكتر من ٥٠٠٠ جنيه؟',en:'We need to check with finance. Who approves a refund above EGP 5,000?'},
+ {kind:'Task',title:'Share the checkout flow with design',detail:'Send the updated flow for a design review.',time:'27:35',speaker:'Mariam Adel',due:'7 Dec',ar:'هبعت الـ checkout flow الجديد لفريق التصميم قبل يوم ٧ ديسمبر.',en:'I’ll send the updated checkout flow to design by December 7.'}
+];
+const colors={'MA':['#e4def8','#604891'],'OH':['#d5eddf','#346246'],'SN':['#ffe5d2','#89522e']};
+let filter='All', selected=0, translated=false;
+const reviewed=new Set(), $=id=>document.getElementById(id);
+function showSources(){
+ $('excerpts').innerHTML=items.map((item,i)=>{
+   const initials=item.speaker.split(' ').map(s=>s[0]).join(''),[bg,fg]=colors[initials];
+   return `<article class="excerpt ${selected===i?'active':''}" id="excerpt-${i}"><div class="who"><span class="avatar" style="--bg:${bg};--fg:${fg}">${initials}</span>${item.speaker}<time>${item.time}</time></div><p lang="${translated?'en':'ar'}" dir="${translated?'ltr':'rtl'}">${translated?item.en:item.ar}</p></article>`;
+ }).join('');
+ $('english').setAttribute('aria-pressed',translated);$('original').setAttribute('aria-pressed',!translated);
+}
+function selectSource(i){
+ selected=i;showSources();
+ document.querySelectorAll('.cue').forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+ const target=$('excerpt-'+i), rect=target.getBoundingClientRect();
+ if(rect.top<0||rect.bottom>innerHeight)target.scrollIntoView({block:'center'});
+}
+function showCards(){
+ const visible=items.map((item,i)=>({item,i})).filter(({item})=>filter==='All'||item.kind===filter);
+ $('count').textContent=visible.length+' of '+items.length;
+ $('cards').innerHTML=visible.map(({item,i})=>`<article class="card ${item.kind.toLowerCase()}"><div class="rowtop"><span class="badge">${item.kind==='Question'?'Open question':item.kind}</span><button class="jump" data-index="${i}" aria-label="Show transcript at ${item.time}">↗ ${item.time}</button></div><h3>${item.title}</h3><p>${item.detail}</p>${item.due?`<div class="cardend"><span>${item.speaker} · Due ${item.due}</span><label class="check"><input type="checkbox" data-review="${i}" ${reviewed.has(i)?'checked':''}> Reviewed</label></div>`:''}</article>`).join('');
+}
+for(const [value,label] of [['All','All'],['Decision','Decisions'],['Task','Tasks'],['Question','Questions']]){
+ const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',value===filter);
+ b.onclick=()=>{filter=value;Array.from($('tabs').children).forEach(t=>t.setAttribute('aria-pressed',t===b));showCards()};$('tabs').append(b);
+}
+$('cards').onclick=e=>{const b=e.target.closest('.jump');if(b)selectSource(Number(b.dataset.index))};
+$('cards').onchange=e=>{const i=Number(e.target.dataset.review);if(e.target.checked)reviewed.add(i);else reviewed.delete(i)};
+$('english').onclick=()=>{translated=true;showSources()};$('original').onclick=()=>{translated=false;showSources()};
+const bars=[];
+for(let i=0;i<250;i++){
+ const envelope=.16+.84*Math.abs(Math.sin(i*.073)*Math.cos(i*.019));
+ const h=4+49*envelope*(.22+.78*Math.abs(Math.sin(i*13.71)));
+ bars.push(`<rect x="${i*4}" y="${31-h/2}" width="2.3" height="${h}" rx="1" fill="#bcd8ff"/>`);
+}
+$('signal').innerHTML=bars.join('');
+items.forEach((item,i)=>{
+ const [m,s]=item.time.split(':').map(Number),b=document.createElement('button');
+ b.className='cue';b.style.left=(m*60+s)/1920*100+'%';b.title=item.time+' · '+item.title;b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',i===selected);
+ b.onclick=()=>selectSource(i);$('wave').append(b);
+});
+showCards();showSources();
+</script>
+</body>
+</html>
+

@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  AudioLines, Command, FolderKanban, KanbanSquare, Languages, LayoutDashboard, LogOut, Moon, Search, Settings, Sun, Users,
+  BookOpen, CircleHelp, Newspaper, Sparkles, Wallet, ChevronRight, FolderKanban, KanbanSquare, Languages, LayoutDashboard, LogOut, Menu, Moon, Search, Settings, Sun, Users, X,
 } from 'lucide-react';
 import { User } from '../../types';
 import { useI18n } from '../../i18n';
@@ -10,6 +10,7 @@ import AccountModal from './AccountModal';
 
 interface AppShellProps {
   user: User;
+  motion: boolean;
   onLogout: () => void;
   children: React.ReactNode;
   onNotify?: (message: string) => void;
@@ -18,15 +19,7 @@ interface AppShellProps {
 const roleLabel: Record<string, string> = { admin: 'Admin', manager: 'Manager', member: 'Member' };
 
 function useTheme() {
-  const [dark, setDark] = useState(() => {
-    try {
-      const saved = localStorage.getItem('tr-theme');
-      if (saved) return saved === 'dark';
-    } catch {
-      /* ignore */
-    }
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-  });
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
     try {
@@ -42,24 +35,40 @@ export interface NavItem {
   to: string;
   label: string;
   icon: React.ReactNode;
+  group: string;
   adminOnly?: boolean;
   end?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-  { to: '/meetings', label: 'Meetings', icon: <AudioLines className="h-4 w-4" /> },
-  { to: '/projects', label: 'Projects', icon: <FolderKanban className="h-4 w-4" /> },
-  { to: '/search', label: 'Search', icon: <Search className="h-4 w-4" /> },
-  { to: '/tasks', label: 'Tasks', icon: <KanbanSquare className="h-4 w-4" /> },
-  { to: '/users', label: 'Users', icon: <Users className="h-4 w-4" />, adminOnly: true },
-  { to: '/settings', label: 'Settings', icon: <Settings className="h-4 w-4" />, adminOnly: true },
+  { to: '/', group: 'Workspace', label: 'Overview', icon: <LayoutDashboard size={17} />, end: true },
+  { to: '/meetings', group: 'Workspace', label: 'Meeting library', icon: <BookOpen size={17} /> },
+  { to: '/projects', group: 'Workspace', label: 'Projects', icon: <FolderKanban size={17} /> },
+  { to: '/tasks', group: 'Workspace', label: 'Task board', icon: <KanbanSquare size={17} /> },
+  { to: '/gaps', group: 'Workspace', label: 'Requirement gaps', icon: <CircleHelp size={17} /> },
+  { to: '/ask', group: 'Insights', label: 'Project Ask', icon: <Sparkles size={17} /> },
+  { to: '/digest', group: 'Insights', label: 'Weekly digest', icon: <Newspaper size={17} /> },
+  { to: '/search', group: 'Insights', label: 'Search', icon: <Search size={17} /> },
+  { to: '/users', group: 'Manage', label: 'Team', icon: <Users size={17} />, adminOnly: true },
+  { to: '/settings', group: 'Manage', label: 'Settings', icon: <Settings size={17} /> },
+  { to: '/analytics', group: 'Manage', label: 'Usage & analytics', icon: <Wallet size={17} /> },
 ];
 
-export default function AppShell({ user, onLogout, children, onNotify }: AppShellProps) {
+export default function AppShell({ user, motion, onLogout, children, onNotify }: AppShellProps) {
   const { dark, toggle } = useTheme();
   const { t, lang, setLang } = useI18n();
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [mobileNav, setMobileNav] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!mobileNav) return;
+    drawer.current?.showModal();
+    const desktop = window.matchMedia('(min-width: 50.0625rem)');
+    const closeOnDesktop = () => { if (desktop.matches) setMobileNav(false); };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, [mobileNav]);
+  useEffect(() => { setMobileNav(false); }, [pathname]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
 
@@ -67,6 +76,7 @@ export default function AppShell({ user, onLogout, children, onNotify }: AppShel
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setMobileNav(false);
         setPaletteOpen((open) => !open);
       }
     };
@@ -79,6 +89,7 @@ export default function AppShell({ user, onLogout, children, onNotify }: AppShel
   const navLink = (item: NavItem) => (
     <NavLink
       key={item.to}
+      onClick={() => setMobileNav(false)}
       to={item.to}
       end={item.end}
       className={({ isActive }) => `nav-item ${isActive ? 'nav-item-active' : ''}`}
@@ -97,71 +108,66 @@ export default function AppShell({ user, onLogout, children, onNotify }: AppShel
         <Languages className="h-4 w-4 shrink-0" />
         {lang === 'ar' ? 'English' : 'العربية'}
       </button>
-      <button onClick={toggle} title={dark ? t('Switch to light mode') : t('Switch to dark mode')} className="icon-btn h-8 w-8 !p-0 inline-flex items-center justify-center">
-        {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      </button>
       <button onClick={onLogout} title={t('Sign out')} className="icon-btn inline-flex h-8 w-8 items-center justify-center !p-0 hover:text-red-600 dark:hover:text-red-400">
         <LogOut className="h-4 w-4" />
       </button>
     </>
   );
 
+  const name = user.display_name || user.username;
+  const initials = name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
+  const openAccount = () => { setMobileNav(false); setAccountOpen(true); };
+  const avatar = <span className="studio-avatar">{initials}</span>;
+  const sidebar = <>
+    <Link className="studio-brand" to="/" onClick={() => setMobileNav(false)}>
+      <img src={'/brand/lockup-horizontal' + (dark ? '-night' : '') + '.svg'} alt="MeetScribe" />
+    </Link>
+    <Link to="/" onClick={() => setMobileNav(false)} className="studio-workspace">
+      <span aria-hidden="true">M</span><div><strong>MeetScribe</strong><small>{t('Meeting workspace')}</small></div>
+    </Link>
+    <nav className="studio-navigation">
+      {['Workspace', 'Insights', 'Manage'].map(group => <div key={group}>
+        <p className="workspace-kicker">{t(group)}</p>
+        {visibleNav.filter(item => item.group === group).map(navLink)}
+      </div>)}
+    </nav>
+    <div className="studio-account"><button type="button" onClick={openAccount} title={t('My account')}>
+      {avatar}<span className="min-w-0 text-start"><strong className="block truncate">{name}</strong><small>{t(roleLabel[user.role])}</small></span>
+    </button><div className="flex items-center justify-between">{utilityButtons}</div></div>
+  </>;
+
   return (
-    <div className="min-h-screen lg:ps-60">
-      {/* Desktop sidebar */}
-      <aside className="sidebar-dark fixed inset-y-0 start-0 z-20 hidden w-60 flex-col border-e border-slate-800 bg-slate-900 lg:flex">
-        <button
-          onClick={() => navigate('/')}
-          className="flex h-14 items-center gap-2.5 border-b border-slate-800 px-4 font-semibold text-white"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
-            <AudioLines className="h-4 w-4" />
-          </span>
-          MeetScribe
-        </button>
-
-        <div className="px-3 pt-3">
-          <button
-            onClick={() => setPaletteOpen(true)}
-            className="flex w-full items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm text-slate-400 hover:border-slate-600 hover:text-slate-200"
-          >
-            <Command className="h-3.5 w-3.5" />
-            <span className="flex-1 text-start">{t('Jump to...')}</span>
-            <kbd className="rounded border border-slate-600 px-1.5 text-[10px]">Ctrl K</kbd>
-          </button>
+    <div className="workspace-shell min-h-screen workspace:ps-[var(--workspace-sidebar)]" data-motion={motion ? 'on' : 'off'}>
+      <aside className="studio-sidebar fixed inset-y-0 start-0 z-20 hidden w-[var(--workspace-sidebar)] flex-col workspace:flex">{sidebar}</aside>
+      <header className="studio-topbar sticky top-0 z-20">
+        <div className="flex min-w-0 items-center gap-2 text-sm">
+          <button type="button" aria-label={t('Navigation')} aria-expanded={mobileNav} aria-controls="mobile-navigation" onClick={() => setMobileNav(!mobileNav)} className="icon-btn workspace:hidden"><Menu size={19}/></button>
+          <span className="hidden text-[var(--workspace-muted)] sm:inline">MeetScribe</span><ChevronRight size={13} className="hidden rtl:rotate-180 sm:block"/>
+          {pathname.startsWith('/meetings/') ? <Link to="/meetings" className="truncate font-bold">{t('Meeting library')}</Link> :
+            <strong className="truncate">{t(visibleNav.find(item => item.to === pathname)?.label || 'Overview')}</strong>}
         </div>
-
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">{visibleNav.map(navLink)}</nav>
-
-        <div className="border-t border-slate-800 p-3">
-          <button onClick={() => setAccountOpen(true)} title={t('My account')} className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-white/5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
-              {(user.display_name || user.username).slice(0, 1).toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-white">{user.display_name}</p>
-              <p className="text-xs text-slate-400">{t(roleLabel[user.role] || user.role)} · {t('My account')}</p>
-            </div>
-          </button>
-          <div className="mt-2 flex items-center justify-between gap-1 border-t border-slate-800 pt-2 [&>button:first-child]:border-slate-700 [&>button:first-child]:text-slate-300 [&>button:first-child:hover]:bg-white/5">{utilityButtons}</div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K" aria-label={t('Jump to...')} title={t('Jump to...') + ' (Ctrl K)'} className="icon-btn"><Search size={18} /></button>
+          <button onClick={toggle} aria-pressed={dark} aria-label={dark ? t('Switch to light mode') : t('Switch to dark mode')} className="icon-btn">{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
+          <button type="button" onClick={openAccount} title={t('My account')} aria-label={t('My account') + ' · ' + name}>{avatar}</button>
         </div>
-      </aside>
+      </header>
 
-      {/* Mobile top bar */}
-      <div className="sticky top-0 z-30 border-b border-neutral-200 bg-white/90 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90 lg:hidden">
-        <div className="flex h-14 items-center gap-1 px-3">
-          <span className="me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
-            <AudioLines className="h-4 w-4" />
-          </span>
-          <nav className="flex flex-1 items-center gap-1 overflow-x-auto">{visibleNav.map(navLink)}</nav>
-          {utilityButtons}
+      {mobileNav && <dialog ref={drawer} id="mobile-navigation" aria-label={t('Navigation')}
+        onClose={() => setMobileNav(false)} onClick={e => { if (e.target === e.currentTarget) setMobileNav(false); }}
+        className="studio-sidebar fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-[min(85vw,19rem)] max-w-none backdrop:bg-slate-950/60">
+        <div className="relative flex h-full flex-col">
+          <button onClick={() => setMobileNav(false)} aria-label={t('Close')} className="icon-btn absolute end-3 top-6"><X size={18} /></button>
+          {sidebar}
         </div>
-      </div>
-
-      <main className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-6 lg:px-8">
-        {children}
-        <footer className="mt-12 border-t border-neutral-200 pt-6 text-center text-xs text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
+      </dialog>}
+      <main className="mx-auto w-full max-w-[1570px] px-4 py-6 sm:px-6 workspace:px-[clamp(1.5rem,3vw,3.375rem)]">
+        <div key={pathname} className="workspace-page">{children}</div>
+        <footer className="mt-[60px] flex flex-wrap items-center gap-2 text-xs text-[var(--workspace-muted)]">
+          <img src="/brand/mark.svg" width="18" height="18" alt="" /> MeetScribe <span aria-hidden="true">·</span> {t('Meeting workspace')}
+          <span className="basis-full text-xs">
           {t('Summaries and analysis are generated from the transcript. Review the transcript before acting on any decision or task.')}
+          </span>
         </footer>
       </main>
 

@@ -1,6 +1,8 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  Activity, BookA, Bot, Cable, CheckCircle2, CircleDollarSign, Eye, Loader2, Lock, PlugZap, Save, Settings as SettingsIcon, X,
+  Activity, BookA, Bot, Cable, CheckCircle2, CircleDollarSign, Eye, Loader2, Lock, PlugZap, Save, Monitor, X,
 } from 'lucide-react';
 import {
   useAppSettings, useGlossary, useOdooSettings, useSaveAppSettings, useSaveGlossary, useSaveOdooSettings, useTestOdoo,
@@ -11,12 +13,16 @@ import { AppSettings } from '../../types';
 import Select from '../../components/ui/Select';
 
 interface SettingsPageProps {
+  isAdmin: boolean;
+  motion: boolean;
+  onMotionChange: (enabled: boolean) => void;
   addToast: AddToast;
 }
 
-type SectionKey = 'ai' | 'costs' | 'glossary' | 'odoo' | 'langfuse' | 'access';
+type SectionKey = 'ai' | 'costs' | 'glossary' | 'odoo' | 'langfuse' | 'access' | 'appearance';
 
 const SECTIONS: { key: SectionKey; label: string; icon: React.ReactNode; tone: string }[] = [
+  { key: 'appearance', label: 'Appearance', icon: <Monitor size={16} />, tone: 'bg-[var(--workspace-tint)] text-[var(--workspace-link)]' },
   { key: 'ai', label: 'AI and transcription', icon: <Bot className="h-4 w-4" />, tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300' },
   { key: 'costs', label: 'Prices', icon: <CircleDollarSign className="h-4 w-4" />, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
   { key: 'glossary', label: 'Glossary', icon: <BookA className="h-4 w-4" />, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
@@ -25,19 +31,18 @@ const SECTIONS: { key: SectionKey; label: string; icon: React.ReactNode; tone: s
   { key: 'access', label: 'Access', icon: <Eye className="h-4 w-4" />, tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' },
 ];
 
-function SectionCard({ id, title, description, icon, tone, children }: {
-  id: SectionKey; title: string; description: string; icon: React.ReactNode; tone: string; children: React.ReactNode;
+function SectionCard({ id, active, title, description, icon, tone, children }: {
+  id: SectionKey; active: SectionKey; title: string; description: string; icon: React.ReactNode; tone: string; children: React.ReactNode;
 }) {
   return (
-    <section id={`settings-${id}`} className="card scroll-mt-6 p-5">
-      <div className="mb-4 flex items-start gap-3">
-        <span className={`section-icon ${tone}`}>{icon}</span>
-        <div>
-          <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{title}</h2>
-          <p className="mt-0.5 text-xs leading-5 text-neutral-500 dark:text-neutral-400">{description}</p>
-        </div>
+    <section hidden={active !== id} id={`settings-${id}`} className="card">
+      <header className="panel-head">
+        <div className="flex items-center gap-2.5"><span className={`section-icon ${tone}`}>{icon}</span><h2 className="panel-heading">{title}</h2></div>
+      </header>
+      <div className="space-y-4 p-[22px]">
+        <p className="text-[15px] text-[var(--workspace-muted)]">{description}</p>
+        {children}
       </div>
-      {children}
     </section>
   );
 }
@@ -103,12 +108,12 @@ function AppSettingsForm({ keys, addToast, secrets = [], extra }: {
 
   return (
     <form onSubmit={submit} autoComplete="off" className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]">
         {keys.map((k) => {
           const field = data?.[k.name];
           const isSecret = secrets.includes(k.name);
           return (
-            <div key={k.name} className={k.type === 'checkbox' ? 'sm:col-span-2' : ''}>
+            <div key={k.name} className={k.type === 'checkbox' ? 'col-span-full' : ''}>
               {k.type === 'checkbox' ? (
                 <label className="flex items-start gap-2.5 text-sm">
                   <input type="checkbox" className="mt-1" checked={!!draft[k.name]} onChange={(e) => setDraft({ ...draft, [k.name]: e.target.checked })} />
@@ -159,7 +164,7 @@ function AppSettingsForm({ keys, addToast, secrets = [], extra }: {
   );
 }
 
-function GlossaryEditor({ addToast }: SettingsPageProps) {
+function GlossaryEditor({ addToast }: { addToast: AddToast }) {
   const { t } = useI18n();
   const glossary = useGlossary();
   const save = useSaveGlossary();
@@ -221,7 +226,7 @@ function GlossaryEditor({ addToast }: SettingsPageProps) {
   );
 }
 
-function OdooForm({ addToast }: SettingsPageProps) {
+function OdooForm({ addToast }: { addToast: AddToast }) {
   const { t } = useI18n();
   const settings = useOdooSettings(true);
   const save = useSaveOdooSettings();
@@ -262,8 +267,8 @@ function OdooForm({ addToast }: SettingsPageProps) {
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSave(); }} autoComplete="off" className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]">
+        <div className="min-w-0">
           <label className="label">{t('Odoo URL')}</label>
           <input dir="ltr" name="odoo-url" autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://company.odoo.com" className="input" />
         </div>
@@ -276,7 +281,7 @@ function OdooForm({ addToast }: SettingsPageProps) {
           <label className="label">{t('User (login email)')}</label>
           <input dir="ltr" name="odoo-user" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="pm@company.com" className="input" />
         </div>
-        <div className="sm:col-span-2">
+        <div className="min-w-0">
           <label className="label">
             {t('API key')}{' '}
             {settings.data?.api_key_set && <span className="text-emerald-600 dark:text-emerald-400">{t('(saved, leave blank to keep it)')}</span>}
@@ -303,30 +308,28 @@ function OdooForm({ addToast }: SettingsPageProps) {
   );
 }
 
-export default function SettingsPage({ addToast }: SettingsPageProps) {
+export default function SettingsPage({ addToast, isAdmin, motion, onMotionChange }: SettingsPageProps) {
   const { t } = useI18n();
-  const [active, setActive] = useState<SectionKey>('ai');
-  const go = (key: SectionKey) => {
-    setActive(key);
-    document.getElementById(`settings-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const [params, setParams] = useSearchParams();
+  const sections = isAdmin ? SECTIONS : SECTIONS.filter(s => s.key === 'appearance');
+  const active = sections.find(s => s.key === params.get('section'))?.key ?? (isAdmin ? 'ai' : 'appearance');
+  const go = (key: SectionKey) => setParams(p => { p.set('section', key); return p; });
   const section = (key: SectionKey) => SECTIONS.find((s) => s.key === key)!;
 
   return (
     <div>
-      <header className="mb-5">
-        <h1 className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-          <SettingsIcon className="h-5 w-5 text-blue-600 dark:text-blue-400" /> {t('Settings')}
-        </h1>
-        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{t('Everything here is saved in the app and applied right away.')}</p>
+      <header className="page-heading !block">
+        <PageArtwork variant="settings" />
+        <h1 className="page-title">{t('Settings')}</h1>
+        <p className="page-description">{t('Everything here is saved in the app and applied right away.')}</p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-        <nav className="hidden lg:block">
-          <ul className="sticky top-6 space-y-1">
-            {SECTIONS.map((s) => (
-              <li key={s.key}>
-                <button onClick={() => go(s.key)} className={`nav-item w-full ${active === s.key ? 'nav-item-active' : ''}`}>
+      <div className="grid grid-cols-1 items-start gap-4 min-[991px]:grid-cols-[205px_minmax(0,1fr)]">
+        <nav aria-label={t('Settings')} className="card min-w-0 p-2">
+          <ul className="flex gap-1 overflow-x-auto pb-1 min-[991px]:sticky min-[991px]:top-20 min-[991px]:block min-[991px]:space-y-1 min-[991px]:overflow-visible">
+            {sections.map((s) => (
+              <li key={s.key} className="shrink-0">
+                <button onClick={() => go(s.key)} aria-current={active === s.key ? 'location' : undefined} className={`nav-item w-full ${active === s.key ? 'nav-item-active' : ''}`}>
                   {s.icon} {t(s.label)}
                 </button>
               </li>
@@ -334,70 +337,84 @@ export default function SettingsPage({ addToast }: SettingsPageProps) {
           </ul>
         </nav>
 
-        <div className="min-w-0 max-w-4xl space-y-5">
-          <SectionCard id="ai" title={t('AI and transcription')} icon={section('ai').icon} tone={section('ai').tone}
-            description={t('The OpenAI key and the models used for transcription, speakers and analysis.')}>
-            <AppSettingsForm
-              addToast={addToast}
-              secrets={['OPENAI_API_KEY']}
-              keys={[
-                { name: 'OPENAI_API_KEY', label: t('OpenAI API key'), hint: t('Never shown again after saving.') },
-                { name: 'TRANSCRIBE_MODEL', label: t('Transcription model') },
-                { name: 'DIARIZE_MODEL', label: t('Speaker detection model') },
-                { name: 'LLM_MODEL', label: t('Summary and analysis model') },
-                { name: 'TRANSCRIPT_LLM_CORRECTION', label: t('Fix English words written in Arabic letters'), type: 'checkbox',
-                  hint: t('An extra AI pass after transcription (الفيدباك → feedback). Costs one more request per meeting part.') },
-              ]}
-            />
+        <div className="min-w-0">
+          <SectionCard active={active} id="appearance" title={t('Appearance')} icon={section('appearance').icon} tone={section('appearance').tone}
+            description={t('Preferences for this browser.')}>
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--workspace-line)] p-4">
+              <span>
+                <span className="block font-semibold">{t('Workspace animations')}</span>
+                <span className="block text-sm text-[var(--workspace-muted)]">{t('Animate page changes and the recording indicator.')}</span>
+              </span>
+              <input type="checkbox" role="switch" aria-label={t('Workspace animations')} checked={motion} onChange={event => onMotionChange(event.target.checked)}
+                className="size-5 shrink-0 cursor-pointer accent-blue-600" />
+            </label>
           </SectionCard>
 
-          <SectionCard id="costs" title={t('Prices')} icon={section('costs').icon} tone={section('costs').tone}
-            description={t('From your OpenAI pricing page. Used for the cost on the dashboard; without a price only usage is shown.')}>
-            <AppSettingsForm
-              addToast={addToast}
-              keys={[
-                { name: 'TRANSCRIBE_PRICE_PER_MINUTE', label: t('Transcription, USD per audio minute'), type: 'number', placeholder: '0.006' },
-                { name: 'LLM_PRICE_INPUT_PER_1M', label: t('LLM input, USD per 1M tokens'), type: 'number' },
-                { name: 'LLM_PRICE_OUTPUT_PER_1M', label: t('LLM output, USD per 1M tokens'), type: 'number' },
-              ]}
-            />
-          </SectionCard>
+          {isAdmin && <>
+            <SectionCard active={active} id="ai" title={t('AI and transcription')} icon={section('ai').icon} tone={section('ai').tone}
+              description={t('The OpenAI key and the models used for transcription, speakers and analysis.')}>
+              <AppSettingsForm
+                addToast={addToast}
+                secrets={['OPENAI_API_KEY']}
+                keys={[
+                  { name: 'OPENAI_API_KEY', label: t('OpenAI API key'), hint: t('Never shown again after saving.') },
+                  { name: 'TRANSCRIBE_MODEL', label: t('Transcription model') },
+                  { name: 'DIARIZE_MODEL', label: t('Speaker detection model') },
+                  { name: 'LLM_MODEL', label: t('Summary and analysis model') },
+                  { name: 'TRANSCRIPT_LLM_CORRECTION', label: t('Fix English words written in Arabic letters'), type: 'checkbox',
+                    hint: t('An extra AI pass after transcription (الفيدباك → feedback). Costs one more request per meeting part.') },
+                ]}
+              />
+            </SectionCard>
 
-          <SectionCard id="glossary" title={t('Glossary')} icon={section('glossary').icon} tone={section('glossary').tone}
-            description={t('Names and terms written exactly as they should appear (clients, products, Odoo modules). They guide the transcription and the correction of English words.')}>
-            <GlossaryEditor addToast={addToast} />
-          </SectionCard>
+            <SectionCard active={active} id="costs" title={t('Prices')} icon={section('costs').icon} tone={section('costs').tone}
+              description={t('From your OpenAI pricing page. Used for the cost on the dashboard; without a price only usage is shown.')}>
+              <AppSettingsForm
+                addToast={addToast}
+                keys={[
+                  { name: 'TRANSCRIBE_PRICE_PER_MINUTE', label: t('Transcription, USD per audio minute'), type: 'number', placeholder: '0.006' },
+                  { name: 'LLM_PRICE_INPUT_PER_1M', label: t('LLM input, USD per 1M tokens'), type: 'number' },
+                  { name: 'LLM_PRICE_OUTPUT_PER_1M', label: t('LLM output, USD per 1M tokens'), type: 'number' },
+                ]}
+              />
+            </SectionCard>
 
-          <SectionCard id="odoo" title={t('Odoo connection')} icon={section('odoo').icon} tone={section('odoo').tone}
-            description={t('Connect Odoo so action items can be assigned to your projects.')}>
-            <OdooForm addToast={addToast} />
-          </SectionCard>
+            <SectionCard active={active} id="glossary" title={t('Glossary')} icon={section('glossary').icon} tone={section('glossary').tone}
+              description={t('Names and terms written exactly as they should appear (clients, products, Odoo modules). They guide the transcription and the correction of English words.')}>
+              <GlossaryEditor addToast={addToast} />
+            </SectionCard>
 
-          <SectionCard id="langfuse" title={t('Langfuse')} icon={section('langfuse').icon} tone={section('langfuse').tone}
-            description={t('Every transcription, summary, translation and question is traced in Langfuse, with its cost.')}>
-            <AppSettingsForm
-              addToast={addToast}
-              secrets={['LANGFUSE_SECRET_KEY']}
-              keys={[
-                { name: 'LANGFUSE_HOST', label: t('Langfuse URL'), placeholder: 'https://cloud.langfuse.com' },
-                { name: 'LANGFUSE_PUBLIC_KEY', label: t('Public key'), placeholder: 'pk-lf-...' },
-                { name: 'LANGFUSE_SECRET_KEY', label: t('Secret key') },
-              ]}
-            />
-          </SectionCard>
+            <SectionCard active={active} id="odoo" title={t('Odoo connection')} icon={section('odoo').icon} tone={section('odoo').tone}
+              description={t('Connect Odoo so action items can be assigned to your projects.')}>
+              <OdooForm addToast={addToast} />
+            </SectionCard>
 
-          <SectionCard id="access" title={t('Access')} icon={section('access').icon} tone={section('access').tone}
-            description={t('Who can see which meetings.')}>
-            <AppSettingsForm
-              addToast={addToast}
-              keys={[
-                { name: 'MEETING_VISIBILITY', label: t('Members can see'), type: 'select', options: [
-                  { value: 'own', label: t('Only the meetings they uploaded (recommended)') },
-                  { value: 'all', label: t('All meetings') },
-                ], hint: t('Admins and managers always see all meetings and who created them.') },
-              ]}
-            />
-          </SectionCard>
+            <SectionCard active={active} id="langfuse" title={t('Langfuse')} icon={section('langfuse').icon} tone={section('langfuse').tone}
+              description={t('Every transcription, summary, translation and question is traced in Langfuse, with its cost.')}>
+              <AppSettingsForm
+                addToast={addToast}
+                secrets={['LANGFUSE_SECRET_KEY']}
+                keys={[
+                  { name: 'LANGFUSE_HOST', label: t('Langfuse URL'), placeholder: 'https://cloud.langfuse.com' },
+                  { name: 'LANGFUSE_PUBLIC_KEY', label: t('Public key'), placeholder: 'pk-lf-...' },
+                  { name: 'LANGFUSE_SECRET_KEY', label: t('Secret key') },
+                ]}
+              />
+            </SectionCard>
+
+            <SectionCard active={active} id="access" title={t('Access')} icon={section('access').icon} tone={section('access').tone}
+              description={t('Who can see which meetings.')}>
+              <AppSettingsForm
+                addToast={addToast}
+                keys={[
+                  { name: 'MEETING_VISIBILITY', label: t('Members can see'), type: 'select', options: [
+                    { value: 'own', label: t('Only the meetings they uploaded (recommended)') },
+                    { value: 'all', label: t('All meetings') },
+                  ], hint: t('Admins and managers always see all meetings and who created them.') },
+                ]}
+              />
+            </SectionCard>
+          </>}
         </div>
       </div>
     </div>

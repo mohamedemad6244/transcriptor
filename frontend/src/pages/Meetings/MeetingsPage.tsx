@@ -1,3 +1,4 @@
+import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AudioLines, Clock, FileAudio, FileVideo, LayoutGrid, List, ListTodo, Plus, Search, Sparkles, Trash2, UserRound } from 'lucide-react';
@@ -56,7 +57,7 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
   const q = params.get('q') || '';
   const status = (params.get('status') as StatusFilter) || 'all';
   const sort = (params.get('sort') as Sort) || 'newest';
-  const view = params.get('view') === 'list' ? 'list' : 'grid';
+  const view = params.get('view') === 'grid' ? 'grid' : 'list';
   const page = Math.max(1, Number(params.get('page') || 1));
   const projectFilter = params.get('project') || '';
   const setParam = (key: string, value: string, defaultValue: string) =>
@@ -98,7 +99,7 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
     new Date(m.created_at + 'Z').toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   const icon = (m: MeetingListItem) => (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+    <span className="accent-tile">
       {m.has_video ? <FileVideo className="h-5 w-5" /> : <FileAudio className="h-5 w-5" />}
     </span>
   );
@@ -115,10 +116,11 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <header className="page-heading">
+        <PageArtwork variant="library" />
         <div>
-          <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">{t('Meetings')}</h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          <h1 className="page-title">{projects.find(project => String(project.id) === projectFilter)?.name || t('Meetings')}</h1>
+          <p className="page-description">
             {t('Upload or record a meeting to transcribe, summarize, and assign its action items.')}
           </p>
         </div>
@@ -139,14 +141,13 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
             dir="auto"
           />
         </div>
-        <div className="flex overflow-hidden rounded-lg border border-neutral-300 text-xs dark:border-neutral-700">
+        <div className="filter-strip">
           {(['all', 'ready', 'working', 'failed'] as StatusFilter[]).map((key) => (
             <button
               key={key}
               onClick={() => setParam('status', key, 'all')}
-              className={`px-3 py-2 ${status === key
-                ? 'bg-blue-600 font-semibold text-white'
-                : 'bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800'}`}
+              aria-pressed={status === key}
+              className="filter-option"
             >
               {t({ all: 'All', ready: 'Ready', working: 'In progress', failed: 'Failed' }[key])} <span className="opacity-60">{counts[key]}</span>
             </button>
@@ -161,11 +162,11 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
           { value: 'newest', label: t('Newest first') }, { value: 'oldest', label: t('Oldest first') },
           { value: 'longest', label: t('Longest first') }, { value: 'title', label: t('Title A-Z') },
         ]} />
-        <div className="flex overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700">
-          <button onClick={() => setParam('view', 'grid', 'grid')} title={t('Cards')} className={`p-2 ${view === 'grid' ? 'bg-neutral-100 dark:bg-neutral-800' : 'bg-white dark:bg-neutral-900'}`}>
+        <div className="filter-strip">
+          <button onClick={() => setParam('view', 'grid', 'list')} title={t('Cards')} aria-pressed={view === 'grid'} className="filter-option !px-2">
             <LayoutGrid className="h-4 w-4" />
           </button>
-          <button onClick={() => setParam('view', 'list', 'grid')} title={t('List')} className={`p-2 ${view === 'list' ? 'bg-neutral-100 dark:bg-neutral-800' : 'bg-white dark:bg-neutral-900'}`}>
+          <button onClick={() => setParam('view', 'list', 'list')} title={t('List')} aria-pressed={view === 'list'} className="filter-option !px-2">
             <List className="h-4 w-4" />
           </button>
         </div>
@@ -250,15 +251,17 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
           ))}
         </div>
       ) : (
-        <ul className="card divide-y divide-neutral-100 dark:divide-neutral-800">
+        <section className="card px-[22px] py-5">
+          <h2 className="mb-2 text-lg font-bold">{t('Meeting library')}</h2>
+          <ul className="divide-y divide-[var(--workspace-line)]">
           {shown.map((m) => (
-            <li key={m.id} className="group flex items-center gap-3 px-4 py-3 hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
+            <li key={m.id} className="group flex items-center gap-3 py-[14px] hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
               <button onClick={() => onOpen(m.id)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
                 {icon(m)}
                 <span className="min-w-0 flex-1">
                   <span dir="auto" className="block truncate text-start text-sm font-medium text-neutral-900 dark:text-neutral-100">{m.title}</span>
                   <span className="mt-0.5 block text-xs text-neutral-400">
-                    {dateOf(m)}{m.duration ? ` · ${formatTime(m.duration)}` : ''}{showOwner && m.owner_name ? ` · ${m.owner_name}` : ''}
+                    {[projects.find(p => p.id === m.project_id)?.name, dateOf(m), m.duration ? formatTime(m.duration) : '', showOwner && m.owner_name].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 {!!m.action_items && (
@@ -271,7 +274,8 @@ export default function MeetingsPage({ onOpen, addToast, showOwner = false }: Me
               {deleteButton(m)}
             </li>
           ))}
-        </ul>
+          </ul>
+        </section>
       )}
 
       {pages > 1 && (

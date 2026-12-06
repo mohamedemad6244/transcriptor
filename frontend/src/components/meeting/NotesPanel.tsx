@@ -33,27 +33,32 @@ export default function NotesPanel({ savedNotes, currentTime, onSave, saving }: 
   };
 
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <button onClick={insertTime} className="btn-secondary">
-          <Clock className="h-4 w-4 text-blue-500" /> {t('Insert current time ({time})', { time: formatTime(currentTime) })}
-        </button>
+    <section className="card p-5">
+      <header className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="panel-heading">{t('My notes')}</h2>
         <span className="text-xs text-neutral-400 dark:text-neutral-500">
           {dirty || saving ? t('Saving...') : t('Saved')}
         </span>
+      </header>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <button onClick={insertTime} className="btn-secondary">
+          <Clock className="h-4 w-4 text-blue-500" /> {t('Insert current time ({time})', { time: formatTime(currentTime) })}
+        </button>
+
       </div>
       <textarea
         ref={area}
         value={text}
         onChange={(e) => { setText(e.target.value); setDirty(true); }}
-        rows={16}
+        rows={8}
+        aria-label={t('My notes')}
         placeholder={t('Write your notes here: decisions, concerns, things to follow up on...')}
         dir="auto"
-        className="input !rounded-2xl !p-5 text-[15px] leading-8 shadow-sm"
+        className="input min-h-[260px] resize-y text-[15px] leading-relaxed"
       />
       <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
         {t('Notes save automatically and are included in the summary, requirements analysis, and answers.')}
       </p>
-    </div>
+    </section>
   );
 }

@@ -135,6 +135,8 @@ export interface MeetingListItem {
   unclear?: number;
   speakers?: number;
   has_notes?: boolean;
+  chat_count?: number;
+  chat_preview?: string;
   project_id?: number | null;
   tags?: string[];
   owner_id?: number | null;
@@ -300,6 +302,23 @@ export interface OpenTask {
   time?: string | null;
 }
 
+export interface DigestOutcome {
+  kind: 'decision' | 'task' | 'question';
+  text: string;
+  meeting_id: string;
+  meeting_title: string;
+  project_id: number | null;
+  owner?: string | null;
+  due?: string | null;
+  time?: string | null;
+}
+
+export interface WeeklyDigest {
+  start: string;
+  end: string;
+  outcomes: DigestOutcome[];
+}
+
 export interface Overview {
   totals: {
     meetings: number;
@@ -308,11 +327,14 @@ export interface Overview {
     failed: number;
     hours: number;
     open_tasks: number;
+    projects_this_week?: number;
+    open_questions?: number;
     overdue_tasks: number;
     due_this_week: number;
   };
   weekly: { week: string; meetings: number; minutes: number }[];
   cost_this_month: CostSummary;
+  open_questions?: { meeting_id: string; meeting_title: string; text: string }[];
   recent_meetings: MeetingListItem[];
   open_tasks: OpenTask[];
   insights?: OverviewInsights;
