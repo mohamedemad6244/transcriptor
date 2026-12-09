@@ -9,6 +9,7 @@ import MeetingCueSheet from './MeetingCueSheet';
 import StatCard from '../../components/ui/StatCard';
 import WeeklyChart from '../../components/ui/WeeklyChart';
 import Insights from '../../components/dashboard/Insights';
+import OverviewDashboard from '../../components/dashboard/OverviewDashboard';
 import NewMeetingModal from '../../components/meeting/NewMeetingModal';
 import AssignModal from '../../components/tasks/AssignModal';
 import { formatTime } from '../../utils/time';
@@ -35,7 +36,7 @@ export default function OverviewPage({ user, onOpen, addToast }: OverviewPagePro
   const { pathname } = useLocation();
   const analytics = pathname === '/analytics' || params.get('view') === 'analytics';
   const { data, isLoading, error } = useOverview();
-  const { can } = useAccess();
+  const { can, odooOn } = useAccess();
   const canAssign = can('odoo.send');
   const tasks = useDashboardTasks(canAssign);
   const { data: projects = [] } = useProjects();
@@ -73,35 +74,7 @@ export default function OverviewPage({ user, onOpen, addToast }: OverviewPagePro
         {!analytics && <button onClick={() => setNewOpen(true)} className="studio-hero-action"><Plus size={16} />{t('New meeting')}</button>}
       </header>
       {!analytics && <>
-        <section className="studio-metrics">
-          {[
-            {title:'Meetings this week', value:data.weekly.at(-1)?.meetings ?? 0, hint:t('Across {n} projects', { n: totals.projects_this_week ?? 0 }), icon:AudioLines, tone:'sky', to:'/meetings'},
-            {title:'Tasks to review', value:totals.open_tasks, hint:t('Awaiting your review'), icon:ListTodo, tone:'mint', to:'/tasks'},
-            {title:'Open questions', value:totals.open_questions ?? questions.length, hint:t('Need a decision'), icon:CircleHelp, tone:'peach', to:'/gaps'},
-          ].map(({title, value, hint, icon: Icon, tone, to}) => <Link key={to} to={to} className="card studio-metric">
-            <span className={'studio-tile ' + tone}><Icon size={18}/></span><span>{t(title)}</span><strong>{value.toLocaleString(locale)}</strong><small>{hint}</small>
-          </Link>)}
-        </section>
-        <div className="studio-columns">
-          <section className="card studio-panel"><div className="studio-heading"><h2>{t('Recent meetings')}</h2><Link className="studio-link" to="/meetings">{t('Library')} <ArrowUpRight size={13}/></Link></div>
-            {data.recent_meetings.slice(0, 4).map((m,i) => <Link key={m.id} className="studio-row" to={'/meetings/' + m.id}>
-              <span className={'studio-tile ' + (i % 2 ? 'mint' : 'sky')}><AudioLines size={17}/></span>
-              <span><strong dir="auto">{m.title}</strong><small>{[projects.find(p => p.id === m.project_id)?.name, new Date(m.created_at + 'Z').toLocaleDateString(locale,{month:'short',day:'numeric'}), m.duration && formatTime(m.duration)].filter(Boolean).join(' · ')}</small></span>
-              <ChevronRight size={15} className="ms-auto shrink-0 rtl:rotate-180"/></Link>)}
-            {!data.recent_meetings.length && <p className="studio-empty">{t('No meetings yet')}</p>}
-          </section>
-          <section className="card studio-panel"><div className="studio-heading"><h2>{t('Needs your attention')}</h2></div>
-            {attention.map((item,i) => <Link key={i} to={'/meetings/' + item.id + '?tab=summary'} className="studio-row">
-              <span className={'studio-tile ' + (item.question ? 'peach' : 'mint')}>{item.question ? <CircleHelp size={17}/> : <ListTodo size={17}/>}</span>
-              <span><strong dir="auto">{item.title}</strong><small dir="auto">{item.meeting}</small></span><ChevronRight size={15} className="ms-auto shrink-0 rtl:rotate-180"/></Link>)}
-            {!attention.length && <p className="studio-empty">{t('Nothing needs your attention.')}</p>}
-          </section>
-        </div>
-        <section><div className="studio-heading border-0!"><h2>{t('Your projects')}</h2><Link to="/projects" className="studio-link">{t('All projects')} <ArrowUpRight size={13}/></Link></div>
-          <div className="grid gap-4 sm:grid-cols-2">{projects.slice(0,4).map((project) => <Link to={'/meetings?project=' + project.id} className="card min-w-0 p-4" key={project.id}>
-            <strong dir="auto" className="block truncate">{project.name}</strong><small className="text-[var(--workspace-muted)]">{[project.client,project.meetings + ' ' + t('meetings')].filter(Boolean).join(' · ')}</small>
-          </Link>)}</div>{!projects.length && <p className="studio-empty">{t('No projects yet')}</p>}
-        </section>
+        <OverviewDashboard data={data} projects={projects} odooOn={odooOn} />
         <MeetingCueSheet tasks={data.open_tasks} />
         {canAssign && openForAssign.length > 0 && <button className="btn-secondary" onClick={() => setAssignOpen(true)}><UserPlus size={16}/>{t('Assign to Odoo')}</button>}
       </>}

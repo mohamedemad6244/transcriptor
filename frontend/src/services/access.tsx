@@ -105,7 +105,8 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   const value: AccessValue = {
     me,
     loading: query.isLoading,
-    can: (action) => Boolean(me?.role.is_admin || me?.permissions[action]),
+    // The backend already includes every action for Admins and drops Odoo actions while Odoo is off.
+    can: (action) => Boolean(me?.permissions[action]),
     reach: (action) => me?.permissions[action],
     odooOn: Boolean(me?.odoo_enabled),
     isAdmin: Boolean(me?.role.is_admin),
