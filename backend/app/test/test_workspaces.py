@@ -128,3 +128,60 @@ def test_managers_see_all_switch_and_exception(client, admin_headers):
     assert "mgrmkt" not in ids()
     client.put(f"/members/{sara_id}", headers=admin_headers, json={"sees_all": True})
     assert "mgrmkt" in ids()
+
+
+# ---------- the three gaps ----------
+
+def test_unticked_actions_are_refused_by_the_backend(client, admin_headers):
+    """Role ticks are enforced on the server, not only hidden in the UI."""
+    ws = me(client, admin_headers)["workspace"]["id"]
+    viewer_role = client.post("/roles", headers=admin_headers, json={
+        "name": "Viewer only", "permissions": {"meetings.view": "all"}}).json()
+    vic, vic_id = create_user(client, admin_headers, "gap_viewer")
+    client.put(f"/members/{vic_id}", headers=admin_headers, json={"role_id": viewer_role["id"]})
+    make("gapview", owner_id=vic_id, workspace_id=ws)
+    assert client.get("/meetings/gapview", headers=vic).status_code == 200                       # may view
+    assert client.patch("/meetings/gapview", headers=vic, json={"title": "x"}).status_code == 403   # no meetings.edit
+    assert client.patch("/meetings/gapview/segments/0", headers=vic, json={"text": "x"}).status_code == 403
+    assert client.get("/meetings/gapview/export", headers=vic).status_code == 403
+    assert client.post("/meetings/gapview/shares", headers=vic, json={}).status_code == 403
+    assert client.post("/projects", headers=vic, json={"name": "nope"}).status_code == 403
+    assert client.post("/odoo/tasks/sync", headers=vic).status_code == 403
+    assert client.get("/auth/users", headers=vic).status_code == 403
+
+
+def test_second_workspace_admin_cannot_touch_server_settings_or_other_accounts(client, admin_headers):
+    first_admin_id = client.get("/auth/me", headers=admin_headers).json()["id"]
+    owner, owner_id = create_user(client, admin_headers, "gap_owner2")
+    created = client.post("/workspaces", headers=owner, json={"name": "Second co"})
+    assert created.status_code == 403                    # a Member cannot create workspaces
+    created = client.post("/workspaces", headers=admin_headers, json={"name": "Second co"}).json()
+    # make gap_owner2 the Admin of the new workspace, then act as them there
+    second = bearer(created["token"])
+    roles = {r["name"]: r for r in client.get("/roles", headers=second).json()}
+    client.post("/members", headers=second, json={"username": "gap_owner2", "role_id": roles["Admin"]["id"]})
+    token = client.post(f"/workspaces/{created['id']}/switch", headers=owner).json()["token"]
+    other_admin = bearer(token)
+    assert me(client, other_admin)["role"]["is_admin"] is True
+    assert client.get("/settings/app", headers=other_admin).status_code == 403
+    assert client.put("/odoo/settings", headers=other_admin, json={"url": "x", "db": "x", "username": "x", "api_key": ""}).status_code == 403
+    listed = {u["username"] for u in client.get("/auth/users", headers=other_admin).json()["data"]}
+    assert "gap_owner2" in listed and "gap_viewer" not in listed  # only people in this workspace
+    viewer_id = next(m["user_id"] for m in client.get("/members", headers=admin_headers).json() if m["username"] == "gap_viewer")
+    assert client.post(f"/auth/users/{viewer_id}/reset-password", headers=other_admin).status_code == 404
+    # the main admin created this workspace, so they are in it, but also in the main one:
+    assert client.post(f"/auth/users/{first_admin_id}/reset-password", headers=other_admin).status_code == 403
+    assert client.delete(f"/auth/users/{first_admin_id}", headers=other_admin).status_code == 403
+    # the main workspace's admin still reaches server settings
+    assert client.get("/settings/app", headers=admin_headers).status_code == 200
+
+
+def test_removed_person_is_not_put_back_in_a_workspace(client, admin_headers):
+    rae, rae_id = create_user(client, admin_headers, "gap_removed")
+    assert client.delete(f"/members/{rae_id}", headers=admin_headers).status_code == 200
+    data = me(client, rae)
+    assert data["workspace"] is None and data["workspaces"] == []
+    assert client.get("/meetings", headers=rae).status_code == 403
+    r = client.post("/auth/login", json={"username": "gap_removed", "password": "secret1"})
+    assert r.status_code == 200
+    assert me(client, bearer(r.json()["token"]))["workspace"] is None     # login does not re-add them

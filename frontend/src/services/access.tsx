@@ -19,6 +19,7 @@ export interface AccessMe {
   is_head: boolean;
   sees_all: boolean;
   odoo_enabled: boolean;
+  server_admin: boolean;
   permissions: Record<string, Reach>;
 }
 

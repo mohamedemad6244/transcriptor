@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.config import settings
-from app.core.deps import get_current_user, get_db, require_roles
+from app.core.deps import get_current_user, get_db, require_instance_admin, require_roles
 from app.schemas.meeting_schema import GlossarySchema, GlossaryTermSchema
 from app.services import glossary_service
 from app.services.transcript_cleanup import parse_glossary
@@ -22,7 +22,7 @@ def get_glossary(db=Depends(get_db), _user=Depends(get_current_user)):
 
 
 @router.put("/glossary")
-def put_glossary(body: GlossarySchema, db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
+def put_glossary(body: GlossarySchema, db=Depends(get_db), _user=Depends(require_instance_admin)):
     glossary_service.save_terms(db, body.terms)
     return _glossary_response(db)
 
@@ -52,13 +52,13 @@ def get_cost_settings(_user=Depends(get_current_user)):
 # ---------- app settings editable from the Settings page ----------
 
 @router.get("/app")
-def get_app_settings(db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+def get_app_settings(db=Depends(get_db), _admin=Depends(require_instance_admin)):
     from app.services import runtime_settings
     return runtime_settings.view(db)
 
 
 @router.put("/app")
-def put_app_settings(body: dict, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
+def put_app_settings(body: dict, db=Depends(get_db), _admin=Depends(require_instance_admin)):
     """Body: {NAME: "value"}. "" resets a normal field to .env; secrets keep their value
     when "" and are removed with {"clear_NAME": true}."""
     from app.services import runtime_settings

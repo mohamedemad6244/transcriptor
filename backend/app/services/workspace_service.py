@@ -146,9 +146,10 @@ def load_access(db: Session, user, workspace_id: int | None = None) -> Access:
     if workspace_id is not None:
         membership = db.query(MembershipModel).filter_by(user_id=user.id, workspace_id=workspace_id).first()
     if membership is None:
-        membership = ensure_membership(db, user)
-        if membership is not None and db.new:
-            db.commit()
+        # The person's first workspace. Nobody is added to a workspace here: someone removed
+        # from every workspace has no access until an Admin adds them again.
+        mine = memberships_for(db, user.id)
+        membership = mine[0] if mine else None
     if membership is None:
         return Access(user_id=user.id, workspace_id=None)
     workspace = db.get(WorkspaceModel, membership.workspace_id)

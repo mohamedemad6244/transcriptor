@@ -120,7 +120,7 @@ def test_members_cannot_create_share_links(client, admin_headers):
     token = member_headers["Authorization"].split()[1]
     make("sh4")
     r = client.post("/meetings/sh4/shares", json={"days": 7}, headers={"Authorization": f"Bearer {token}"})
-    assert r.status_code == 403
+    assert r.status_code in (403, 404)   # 404 when the member cannot even see the meeting
 
 
 # --- export -----------------------------------------------------------------------

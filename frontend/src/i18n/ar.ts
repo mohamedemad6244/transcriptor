@@ -837,4 +837,8 @@ export const ar: Record<string, string> = {
   'No open questions': 'مفيش أسئلة مفتوحة',
   'All {n} questions': 'كل الـ {n} أسئلة',
   'Recorded': 'المسجل',
+  // Workspaces, roles and departments
+  'You are not in any workspace': 'إنت مش في أي مساحة عمل',
+  'Ask an Admin to add you to a workspace, then sign in again.': 'اطلب من أدمن يضيفك لمساحة عمل، وبعدين سجّل دخول تاني.',
+  'The Odoo connection is set by an Admin of the main workspace.': 'ربط Odoo بيحدده أدمن مساحة العمل الرئيسية.',
 };

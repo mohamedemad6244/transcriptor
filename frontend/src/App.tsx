@@ -21,7 +21,7 @@ import LoginPage from './pages/Login/LoginPage';
 import ChangePasswordPage from './pages/Login/ChangePasswordPage';
 import ToastContainer, { ToastMessage } from './components/ui/Toast';
 import { authStore, apiService } from './services/api';
-import { I18nProvider } from './i18n';
+import { I18nProvider, useI18n } from './i18n';
 import { User } from './types';
 
 const queryClient = new QueryClient({
@@ -48,6 +48,7 @@ function AuthedRoutes({ user, onLogout, addToast }: { user: User; onLogout: () =
   const navigate = useNavigate();
   const openMeeting = (id: string) => navigate(`/meetings/${id}`);
   const { can, me, loading } = useAccess();
+  const { t } = useI18n();
   const isAdmin = can('workspace.settings');
   const [motion, setMotion] = useState(() => {
     try { return localStorage.getItem('ms-motion') !== 'off'; } catch { return true; }
@@ -56,6 +57,18 @@ function AuthedRoutes({ user, onLogout, addToast }: { user: User; onLogout: () =
     document.documentElement.dataset.motion = motion ? 'on' : 'off';
     try { localStorage.setItem('ms-motion', motion ? 'on' : 'off'); } catch { /* Optional preference. */ }
   }, [motion]);
+
+  if (!loading && me && !me.workspace) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-6">
+        <div className="card max-w-md p-6 text-center">
+          <h1 className="text-lg font-bold">{t('You are not in any workspace')}</h1>
+          <p className="mt-2 text-sm text-[var(--workspace-muted)]">{t('Ask an Admin to add you to a workspace, then sign in again.')}</p>
+          <button className="btn-secondary mt-4" onClick={onLogout}>{t('Sign out')}</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AppShell motion={motion} user={user} onLogout={onLogout} onNotify={(m) => addToast('success', m)}>

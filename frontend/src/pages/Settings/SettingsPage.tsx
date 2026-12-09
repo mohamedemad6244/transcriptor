@@ -12,6 +12,7 @@ import type { AddToast } from '../../App';
 import { AppSettings } from '../../types';
 import Select from '../../components/ui/Select';
 import { ManagersAccessForm, OdooSwitch } from './WorkspaceSettings';
+import { useAccess } from '../../services/access';
 
 interface SettingsPageProps {
   isAdmin: boolean;
@@ -312,7 +313,12 @@ function OdooForm({ addToast }: { addToast: AddToast }) {
 export default function SettingsPage({ addToast, isAdmin, motion, onMotionChange }: SettingsPageProps) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
-  const sections = isAdmin ? SECTIONS : SECTIONS.filter(s => s.key === 'appearance');
+  const { me } = useAccess();
+  // Server-wide sections belong to Admins of the main workspace; other workspace Admins get
+  // appearance, the Odoo switch and access.
+  const serverAdmin = Boolean(me?.server_admin);
+  const sections = !isAdmin ? SECTIONS.filter(s => s.key === 'appearance')
+    : serverAdmin ? SECTIONS : SECTIONS.filter(s => ['appearance', 'odoo', 'access'].includes(s.key));
   const active = sections.find(s => s.key === params.get('section'))?.key ?? (isAdmin ? 'ai' : 'appearance');
   const go = (key: SectionKey) => setParams(p => { p.set('section', key); return p; });
   const section = (key: SectionKey) => SECTIONS.find((s) => s.key === key)!;
@@ -388,7 +394,7 @@ export default function SettingsPage({ addToast, isAdmin, motion, onMotionChange
             <SectionCard active={active} id="odoo" title={t('Odoo connection')} icon={section('odoo').icon} tone={section('odoo').tone}
               description={t('Connect Odoo so action items can be assigned to your projects.')}>
               <OdooSwitch addToast={addToast} />
-              <OdooForm addToast={addToast} />
+              {serverAdmin ? <OdooForm addToast={addToast} /> : <p className="text-sm text-[var(--workspace-muted)]">{t('The Odoo connection is set by an Admin of the main workspace.')}</p>}
             </SectionCard>
 
             <SectionCard active={active} id="langfuse" title={t('Langfuse')} icon={section('langfuse').icon} tone={section('langfuse').tone}

@@ -18,9 +18,7 @@ class AuthController:
         AuthController.check_can_sign_in(user)
         from datetime import datetime
         user = UserRepository.update(db, user.id, {"last_login_at": datetime.utcnow()})
-        from app.services.workspace_service import ensure_membership, memberships_for
-        ensure_membership(db, user)
-        db.commit()
+        from app.services.workspace_service import memberships_for
         mine = memberships_for(db, user.id)
         return {"token": create_token(user.id, user.username, user.role, mine[0].workspace_id if mine else None),
                 "user": user}

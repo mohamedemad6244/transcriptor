@@ -5,7 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.core.deps import get_current_user, get_db, require_perm
+from app.core.deps import get_current_user, get_db, is_instance_admin, require_perm
 from app.core.security import create_token
 from app.models.access_model import DepartmentModel, MembershipModel, RoleModel, WorkspaceModel
 from app.models.meeting_model import MeetingModel
@@ -51,7 +51,9 @@ def access_me(db=Depends(get_db), user=Depends(get_current_user)):
         "is_head": access.is_head,
         "sees_all": access.sees_all,
         "odoo_enabled": access.odoo_enabled,
-        "permissions": access.effective(),
+        # Admin of the main workspace: may change server-wide settings (AI, Langfuse, prices, glossary, Odoo connection).
+        "server_admin": is_instance_admin(user),
+        "permissions": access.effective() if access.workspace_id is not None else {},
     }
 
 
