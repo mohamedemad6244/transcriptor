@@ -129,7 +129,7 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
         {canAssign ? (
           <div className="flex items-center gap-3">
             {lastSync && <span className="text-xs text-neutral-400">{tr('Last sync')}: {lastSync.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}</span>}
-            <button onClick={() => sync(false)} disabled={syncing} className="btn-primary">
+            <button onClick={() => sync(false)} disabled={syncing} className="btn-secondary">
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} /> {syncing ? tr('Syncing...') : tr('Sync with Odoo')}
             </button>
           </div>
@@ -235,14 +235,16 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
                         <span className="h-5 w-5 shrink-0 rounded-full border-2 border-neutral-300 dark:border-neutral-600" />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className={`text-start text-base font-semibold leading-8 ${task.assigned ? 'text-neutral-500' : 'text-neutral-800 dark:text-neutral-200'}`}>{task.task}</p>
+                        <p className={`tr-text text-start text-[15px] font-medium leading-7 ${task.assigned ? 'text-neutral-500' : 'text-neutral-900 dark:text-neutral-100'}`}>{task.task}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                          {task.owner && <span className="chip bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"><UserRound className="h-3 w-3" /> {task.owner}</span>}
-                          {task.due && <span className="chip bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"><AlarmClock className="h-3 w-3" /> {task.due}</span>}
+                          {task.owner
+                            ? <span className="dash-chip info"><UserRound className="me-1 h-3 w-3" /> {task.owner}</span>
+                            : !task.assigned && <span className="dash-chip warn"><UserRound className="me-1 h-3 w-3" /> {tr('No owner')}</span>}
+                          {task.due
+                            ? <span className="dash-chip plain"><AlarmClock className="me-1 h-3 w-3" /> {task.due}</span>
+                            : !task.assigned && <span className="dash-chip warn"><AlarmClock className="me-1 h-3 w-3" /> {tr('No due date')}</span>}
                           {task.time && (
-                            <Link to={meetingLink(task)} className="chip bg-neutral-100 text-neutral-600 hover:text-blue-600 dark:bg-neutral-800 dark:text-neutral-300">
-                              <PlayCircle className="h-3 w-3" /> <span dir="ltr">{task.time}</span>
-                            </Link>
+                            <Link to={meetingLink(task)} className="time-chip" title={tr('Play from here')}>{task.time}</Link>
                           )}
                           {task.assigned && (
                             <a href={task.odoo_task_url || '#'} target="_blank" rel="noreferrer" className={`chip ${task.odoo_closed ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300'}`}>
@@ -252,7 +254,7 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
                         </div>
                       </div>
                       {canAssign && !task.assigned ? (
-                        <button onClick={() => setSending([task])} className="btn-primary col-start-2 justify-self-start !px-5 !py-2.5 sm:col-start-auto">
+                        <button onClick={() => setSending([task])} className="btn-ghost col-start-2 justify-self-start sm:col-start-auto">
                           <Send className="h-4 w-4 rtl:-scale-x-100" /> {tr('Send to Odoo')}
                         </button>
                       ) : <span />}

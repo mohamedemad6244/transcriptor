@@ -482,3 +482,10 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(37 99 235 / 0.35
 .dash-health { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; }
 .dash-health.warn { background: #fffbeb; color: #bb4d00; } .dash-health.danger { background: #fef2f2; color: #c10007; } .dash-health.info { background: #f0f9ff; color: #0069a8; }
 .dark .dash-health.warn { background: #2c2726; color: #ffd230; } .dark .dash-health.danger { background: #2b1a2c; color: #ffa2a2; } .dark .dash-health.info { background: #0d2843; color: #74d4ff; }
+
+/* Time chip (design system "Chip", kind Time): a moment in the recording; always LTR, a link. */
+.time-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 8px; background: #eff6ff; color: #1447e6;
+  font: 600 12px/16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.time-chip:hover { background: #dbeafe; }
+.dark .time-chip { background: #122344; color: #8ec5ff; }
+.dark .time-chip:hover { background: #1c468a; }
