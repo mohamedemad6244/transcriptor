@@ -214,7 +214,7 @@ export default function TranscriptPanel({
                 className={`group block w-full px-5 py-4 text-start transition-colors ${editing ? 'bg-amber-50/60 dark:bg-amber-500/5' : 'cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/60'} ${active && !editing ? 'tr-seg-active' : ''}`}
               >
                 <span className="flex items-start gap-4">
-                  <span dir="ltr" className="mt-1.5 h-fit shrink-0 rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                  <span dir="ltr" className="time-chip mt-1.5 h-fit shrink-0">
                     {formatTime(segment.start)}
                   </span>
                   <span className="min-w-0 flex-1">
