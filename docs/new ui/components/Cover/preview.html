@@ -1,0 +1,32 @@
+<!-- @dsCard height=288 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+<style>
+html,body{margin:0;background:var(--canvas)}
+.cover{position:relative;width:960px;height:288px;overflow:hidden;background:var(--canvas);font-family:var(--font-sans)}
+.cover svg{position:absolute;inset:0}
+.slab{fill:var(--ink)} .on-slab{fill:var(--surface)} .brand{fill:var(--brand)} .on-brand{fill:var(--on-brand)}
+.night{fill:var(--night)} .line{fill:var(--brand-line)} .ai{fill:var(--ai)} .pill{rx:12px}
+.text{position:absolute;left:48px;bottom:40px;max-width:440px}
+.name{margin:0;font-weight:700;font-size:72px;line-height:.95;letter-spacing:-0.03em;color:var(--ink)}
+.tag{margin:16px 0 0;font-size:14px;line-height:20px;color:var(--ink-muted)}
+</style>
+<div class="cover">
+  <svg viewBox="0 0 960 288" width="960" height="288" aria-hidden="true">
+    <!--
+      blocks: ink 192x288 slab; brand 240x192; brand-line 144x96; ai 96x96 (sides are multiples of space-12, 48px)
+      arrangement: a flush modular grid from x=528, the slab bleeding top and bottom, brand bleeding right and bottom
+      pattern: the literal motif row - the logo's dot and bar, one row starting from each side - because the mark is "two written lines, one from each direction"
+      scales: dot 24px (space-6), pill 24px high with radius-pill, row pitch 48px (space-12), inset 24px (space-6)
+    -->
+    <rect class="slab" x="528" y="0" width="192" height="288"/>
+    <rect class="line" x="720" y="0" width="144" height="96"/>
+    <rect class="ai" x="864" y="0" width="96" height="96"/>
+    <rect class="brand" x="720" y="96" width="240" height="192"/>
+    <circle class="on-slab" cx="564" cy="48" r="12"/><rect class="on-slab pill" x="584" y="36" width="112" height="24"/><rect class="brand pill" x="552" y="84" width="112" height="24"/><circle class="brand" cx="684" cy="96" r="12"/><circle class="on-slab" cx="564" cy="144" r="12"/><rect class="on-slab pill" x="584" y="132" width="112" height="24"/><rect class="brand pill" x="552" y="180" width="112" height="24"/><circle class="brand" cx="684" cy="192" r="12"/><circle class="on-slab" cx="564" cy="240" r="12"/><rect class="on-slab pill" x="584" y="228" width="112" height="24"/>
+    <rect class="on-brand pill" x="744" y="132" width="160" height="24"/><circle class="on-brand" cx="924" cy="144" r="12"/><circle class="night" cx="756" cy="192" r="12"/><rect class="night pill" x="776" y="180" width="160" height="24"/><rect class="on-brand pill" x="744" y="228" width="160" height="24"/><circle class="on-brand" cx="924" cy="240" r="12"/>
+  </svg>
+  <div class="text">
+    <p class="name">MeetScribe</p>
+    <p class="tag">Every meeting, written down and followed through.</p>
+  </div>
+</div>

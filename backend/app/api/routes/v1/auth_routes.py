@@ -63,7 +63,17 @@ def list_users(db=Depends(get_db), _admin=Depends(require_roles("admin"))):
 
 @router.post("/users", response_model=UserCreatedSchema)
 def create_user(body: UserCreateSchema, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
-    return controller.create_user(db, body)
+    user = controller.create_user(db, body)
+    _join_actor_workspace(db, user, _admin)
+    return user
+
+
+def _join_actor_workspace(db, user, actor):
+    """A new account joins the workspace of the admin who created it, with the matching role."""
+    from app.services.workspace_service import join_workspace
+    access = getattr(actor, "access", None)
+    if access is not None and access.workspace_id is not None:
+        join_workspace(db, user, access.workspace_id)
 
 
 @router.post("/users/{user_id}/reset-password", response_model=UserCreatedSchema)
@@ -127,7 +137,10 @@ def user_history(user_id: int, db=Depends(get_db), _admin=Depends(require_roles(
 
 @router.put("/users/{user_id}", response_model=UserResponseSchema)
 def update_user(user_id: int, body: UserUpdateSchema, db=Depends(get_db), actor=Depends(require_roles("admin"))):
-    return controller.update_user(db, user_id, body, actor)
+    user = controller.update_user(db, user_id, body, actor)
+    if body.role is not None:
+        _join_actor_workspace(db, user, actor)
+    return user
 
 
 @router.delete("/users/{user_id}", response_model=UserResponseSchema)

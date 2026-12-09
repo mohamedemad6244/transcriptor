@@ -72,8 +72,24 @@ class MeetingController:
     def delete_meeting(self, db, meeting_id: str):
         meeting = MeetingRepository.delete_meeting(db, meeting_id)
         if meeting:
-            shutil.rmtree(Path(meeting.media_path).parent, ignore_errors=True)
+            self.remove_meeting_folder(meeting_id)
         return meeting
+
+    @staticmethod
+    def remove_meeting_folder(meeting_id: str) -> bool:
+        """Delete UPLOAD_DIR/<meeting_id> and nothing else.
+
+        The folder is built from the meeting id, never from the stored media_path: a bad or
+        relative media_path (e.g. "a.mp3") once pointed at the working directory and wiped it.
+        """
+        if not meeting_id or not meeting_id.isalnum():
+            return False
+        uploads = Path(settings.UPLOAD_DIR).resolve()
+        folder = (uploads / meeting_id).resolve()
+        if folder.parent != uploads or not folder.is_dir():
+            return False
+        shutil.rmtree(folder, ignore_errors=True)
+        return True
 
     # ---------- notes + AI ----------
 

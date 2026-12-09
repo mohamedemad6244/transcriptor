@@ -62,13 +62,19 @@ def create_meeting(
             detail="صيغة غير مدعومة. المدعوم: flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, webm",
         )
 
+    access = getattr(_user, "access", None)
+    if access is not None and access.workspace_id is not None and not access.has("meetings.create"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission for this.")
     meeting = controller.create_meeting(db, file, context)
     meeting = MeetingRepository.update_meeting(db, meeting.id, {
         "owner_id": _user.id, "diarize": diarize.strip().lower() in ("1", "true", "yes", "on"),
+        "workspace_id": access.workspace_id if access else None,
+        "department_id": access.department_id if access else None,
     })
     if project_id.strip().isdigit():
         from app.models.project_model import ProjectModel
-        if db.get(ProjectModel, int(project_id)):
+        project = db.get(ProjectModel, int(project_id))
+        if project and (access is None or project.workspace_id in (None, access.workspace_id)):
             meeting = MeetingRepository.update_meeting(db, meeting.id, {"project_id": int(project_id)})
     from app.services.job_queue import get_queue
     get_queue().enqueue(meeting.id)
@@ -95,7 +101,10 @@ def get_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_u
 
 @router.delete("/{meeting_id}", response_model=MeetingDeleteResponseSchema)
 def delete_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
-    get_meeting_or_404(db, meeting_id, _user)
+    from app.services.visibility import can
+    meeting = get_meeting_or_404(db, meeting_id, _user)
+    if not can(_user, "meetings.delete", meeting):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to delete this meeting.")
     deleted = controller.delete_meeting(db, meeting_id)
     from app.database.db import engine
     from app.services import search_service

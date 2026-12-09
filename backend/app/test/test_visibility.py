@@ -12,10 +12,11 @@ def login(client, admin_headers, username):
     return create_user(client, admin_headers, username)
 
 
-def make(mid, owner_id):
+def make(mid, owner_id, department_id=None):
     db = SessionLocal()
     meeting = MeetingRepository.create_meeting(
         db, id=mid, title=mid, filename="a.mp3", media_path="a.mp3", status="transcribed", owner_id=owner_id,
+        department_id=department_id,
         segments=[{"start": 0, "end": 2, "text": f"كلمة سرية visibility{mid}"}],
     )
     search_service.index_meeting(engine, meeting)
@@ -27,18 +28,32 @@ def own_mode(monkeypatch):
     monkeypatch.setattr(settings, "MEETING_VISIBILITY", "own")
 
 
-def test_all_mode_everyone_sees_everything(client, admin_headers, monkeypatch):
-    monkeypatch.setattr(settings, "MEETING_VISIBILITY", "all")
+def _member_role(client, admin_headers):
+    return next(r for r in client.get("/roles", headers=admin_headers).json() if r["name"] == "Member")
+
+
+def test_member_role_with_view_all_sees_everything(client, admin_headers):
+    """MEETING_VISIBILITY only sets the starting reach; the Member role's reach decides now."""
+    role = _member_role(client, admin_headers)
+    original = dict(role["permissions"])
     alice, alice_id = login(client, admin_headers, "alice_all")
     make("visall1", owner_id=None)
-    assert client.get("/meetings/visall1", headers=alice).status_code == 200
+    try:
+        client.put(f"/roles/{role['id']}", headers=admin_headers,
+                   json={**role, "permissions": {**original, "meetings.view": "all"}})
+        assert client.get("/meetings/visall1", headers=alice).status_code == 200
+    finally:
+        client.put(f"/roles/{role['id']}", headers=admin_headers, json={**role, "permissions": original})
 
 
-def test_default_is_own_and_managers_see_who_created_it(client, admin_headers):
+def test_default_is_own_and_managers_see_their_department(client, admin_headers):
     assert settings.MEETING_VISIBILITY == "own"
     erin, erin_id = login(client, admin_headers, "erin_own")
-    manager, _ = __import__("app.test.conftest", fromlist=["create_user"]).create_user(client, admin_headers, "mike_mgr", role="manager")
-    make("viserin", owner_id=erin_id)
+    manager, mike_id = __import__("app.test.conftest", fromlist=["create_user"]).create_user(client, admin_headers, "mike_mgr", role="manager")
+    members = {m["user_id"]: m for m in client.get("/members", headers=admin_headers).json()}
+    erin_department = members[erin_id]["department"]["id"]
+    client.put(f"/members/{mike_id}", headers=admin_headers, json={"department_id": erin_department, "is_head": True})
+    make("viserin", owner_id=erin_id, department_id=erin_department)
     make("visother", owner_id=None)
     ids = {m["id"] for m in client.get("/meetings", headers=erin).json()["data"]}
     assert "viserin" in ids and "visother" not in ids

@@ -1,0 +1,29 @@
+<!-- @dsCard group="Actions" height=136 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+<style>
+html,body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:20px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);padding:var(--space-5)}
+.note{font-size:12px;line-height:16px;color:var(--ink-muted)}
+
+.btn{display:inline-flex;align-items:center;gap:var(--space-2);height:40px;padding:0 16px;border-radius:var(--radius-md);border:1px solid transparent;
+  font:600 14px/20px var(--font-sans);cursor:pointer}
+.primary{background:var(--brand);color:var(--on-brand);box-shadow:var(--shadow-card)}
+.primary.hover{background:var(--brand-hover)}
+.secondary{background:var(--surface);color:var(--ink-muted);border-color:var(--border-control)}
+.danger{background:var(--danger);color:var(--on-brand)}
+.ghost{background:none;color:var(--ink-muted)}
+.focus{outline:3px solid var(--focus);outline-offset:2px}
+.off{opacity:.5;cursor:not-allowed}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<div class="row">
+  <button class="btn primary"><i data-lucide="plus"></i>New meeting</button>
+  <button class="btn primary hover"><i data-lucide="send"></i>Send to Odoo</button>
+  <button class="btn primary focus">Summarize this meeting</button>
+  <button class="btn secondary"><i data-lucide="refresh-cw"></i>Regenerate</button>
+  <button class="btn danger">Delete meeting</button>
+  <button class="btn ghost">Cancel</button>
+  <button class="btn primary off" disabled>Send</button>
+</div>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>if (window.lucide) lucide.createIcons();</script>

@@ -51,6 +51,7 @@ app.add_middleware(
 )
 
 
+from app.api.routes.v1 import access_routes  # noqa: E402
 from app.api.routes.v1 import (auth_routes, dashboard_routes, meeting_routes, odoo_routes,
                                projects_routes, settings_routes)
 
@@ -65,6 +66,7 @@ app.include_router(odoo_routes.router)
 app.include_router(dashboard_routes.router)
 app.include_router(settings_routes.router)
 app.include_router(projects_routes.router)
+app.include_router(access_routes.router)
 
 
 @app.get("/")

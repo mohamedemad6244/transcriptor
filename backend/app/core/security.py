@@ -25,13 +25,15 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(candidate, digest)
 
 
-def create_token(user_id: int, username: str, role: str) -> str:
+def create_token(user_id: int, username: str, role: str, workspace_id: int | None = None) -> str:
     payload = {
         "sub": str(user_id),
         "username": username,
         "role": role,
         "exp": datetime.now(timezone.utc) + timedelta(hours=settings.JWT_EXPIRE_HOURS),
     }
+    if workspace_id is not None:
+        payload["ws"] = str(workspace_id)
     return jwt.encode(payload, settings.JWT_SECRET, algorithm="HS256")
 
 

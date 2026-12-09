@@ -13,6 +13,8 @@ from app.models.user_model import UserModel  # noqa: F401
 from app.models.usage_model import UsageLogModel  # noqa: F401
 from app.models.project_model import ProjectModel, ShareLinkModel  # noqa: F401
 from app.models.job_model import JobModel  # noqa: F401
+from app.models.access_model import (DepartmentModel, MembershipModel, RoleModel,  # noqa: F401
+                                     WorkspaceModel)
 
 engine = create_engine(
     settings.DATABASE_URL,
@@ -47,6 +49,10 @@ MIGRATIONS = [
     ("users", "last_login_at", "last_login_at DATETIME"),
     ("projects", "odoo_project_id", "odoo_project_id INTEGER"),
     ("projects", "odoo_project_name", "odoo_project_name VARCHAR DEFAULT ''"),
+    ("meetings", "workspace_id", "workspace_id INTEGER"),
+    ("meetings", "department_id", "department_id INTEGER"),
+    ("projects", "workspace_id", "workspace_id INTEGER"),
+    ("projects", "department_id", "department_id INTEGER"),
 ]
 
 
@@ -118,5 +124,8 @@ def init_db():
                 password_hash=hash_password(settings.ADMIN_PASSWORD),
                 role="admin",
             )
+        # Workspaces, departments and roles: today's data goes into the first workspace.
+        from app.services.workspace_service import bootstrap
+        bootstrap(db, settings.MEETING_VISIBILITY)
     finally:
         db.close()

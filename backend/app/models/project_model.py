@@ -17,6 +17,8 @@ class ProjectModel(Base):
     # tasks from this project's meetings go to this Odoo project by default
     odoo_project_id = Column(Integer, nullable=True)
     odoo_project_name = Column(String, default="")
+    workspace_id = Column(Integer, nullable=True, index=True)
+    department_id = Column(Integer, nullable=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

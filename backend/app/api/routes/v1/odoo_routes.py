@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from app.controllers.meeting_controller import MeetingController
 from app.controllers.odoo_controller import OdooController
-from app.core.deps import get_current_user, get_db, require_roles
+from app.core.deps import get_current_user, get_db, require_odoo_on, require_roles
 from app.schemas.odoo_schema import (AssignRequestSchema,
                                      DashboardTasksResponseSchema,
                                      OdooSettingsResponseSchema,
@@ -39,7 +39,7 @@ def test_connection(db=Depends(get_db), _user=Depends(require_roles("admin", "ma
         raise odoo_error(error)
 
 
-@router.get("/odoo/projects")
+@router.get("/odoo/projects", dependencies=[Depends(require_odoo_on)])
 def list_projects(db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
     try:
         return {"count": 0, "data": odoo.list_projects(db)}
@@ -47,7 +47,7 @@ def list_projects(db=Depends(get_db), _user=Depends(require_roles("admin", "mana
         raise odoo_error(error)
 
 
-@router.get("/odoo/users")
+@router.get("/odoo/users", dependencies=[Depends(require_odoo_on)])
 def list_users(db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
     try:
         return {"count": 0, "data": odoo.list_users(db)}
@@ -55,7 +55,7 @@ def list_users(db=Depends(get_db), _user=Depends(require_roles("admin", "manager
         raise odoo_error(error)
 
 
-@router.post("/odoo/assign/{meeting_id}", response_model=MeetingResponseSchema)
+@router.post("/odoo/assign/{meeting_id}", response_model=MeetingResponseSchema, dependencies=[Depends(require_odoo_on)])
 def assign_tasks(meeting_id: str, body: AssignRequestSchema, db=Depends(get_db),
                  actor=Depends(require_roles("admin", "manager"))):
     meeting = meetings.get_meeting_by_id(db, meeting_id) if meeting_id.isalnum() else None
@@ -69,7 +69,7 @@ def assign_tasks(meeting_id: str, body: AssignRequestSchema, db=Depends(get_db),
         raise odoo_error(error)
 
 
-@router.delete("/odoo/assign/{meeting_id}", response_model=MeetingResponseSchema)
+@router.delete("/odoo/assign/{meeting_id}", response_model=MeetingResponseSchema, dependencies=[Depends(require_odoo_on)])
 def unassign_task(meeting_id: str, task: str, db=Depends(get_db),
                   _user=Depends(require_roles("admin", "manager"))):
     meeting = meetings.get_meeting_by_id(db, meeting_id) if meeting_id.isalnum() else None
@@ -90,7 +90,7 @@ class OdooEmailRequest(BaseModel):
     message: str
 
 
-@router.post("/odoo/send-email")
+@router.post("/odoo/send-email", dependencies=[Depends(require_odoo_on)])
 def send_email(body: OdooEmailRequest, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
     """Send a message (e.g. sign-in details) by email through Odoo's mail server."""
     try:
@@ -115,7 +115,7 @@ class OdooChatRequest(BaseModel):
     message: str
 
 
-@router.post("/odoo/send-chat")
+@router.post("/odoo/send-chat", dependencies=[Depends(require_odoo_on)])
 def send_chat(body: OdooChatRequest, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
     """Send a message to an Odoo user as a direct Discuss chat message."""
     try:
@@ -124,7 +124,7 @@ def send_chat(body: OdooChatRequest, db=Depends(get_db), _admin=Depends(require_
         raise odoo_error(error)
 
 
-@router.get("/odoo/sender")
+@router.get("/odoo/sender", dependencies=[Depends(require_odoo_on)])
 def odoo_sender(db=Depends(get_db), _admin=Depends(require_roles("admin"))):
     """Which address invitation emails are sent from."""
     try:
@@ -134,7 +134,7 @@ def odoo_sender(db=Depends(get_db), _admin=Depends(require_roles("admin"))):
         raise odoo_error(error)
 
 
-@router.get("/odoo/users/{user_id}/email")
+@router.get("/odoo/users/{user_id}/email", dependencies=[Depends(require_odoo_on)])
 def odoo_user_email(user_id: int, db=Depends(get_db), _admin=Depends(require_roles("admin"))):
     try:
         return {"email": odoo._service(db).user_email(user_id)}
@@ -142,7 +142,7 @@ def odoo_user_email(user_id: int, db=Depends(get_db), _admin=Depends(require_rol
         raise odoo_error(error)
 
 
-@router.post("/odoo/tasks/sync")
+@router.post("/odoo/tasks/sync", dependencies=[Depends(require_odoo_on)])
 def sync_tasks(db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
     """Re-read every sent task from Odoo: deleted ones go back to open, the rest get their stage."""
     try:
@@ -158,7 +158,7 @@ class TaskDraftRequest(BaseModel):
     use_ai: bool = True
 
 
-@router.post("/odoo/task-drafts")
+@router.post("/odoo/task-drafts", dependencies=[Depends(require_odoo_on)])
 def task_drafts(body: TaskDraftRequest, db=Depends(get_db), user=Depends(require_roles("admin", "manager"))):
     """Markdown descriptions (brief, requirements, acceptance criteria, source, quote) to review before sending."""
     from app.services import task_draft_service
@@ -169,7 +169,7 @@ def task_drafts(body: TaskDraftRequest, db=Depends(get_db), user=Depends(require
     return {"drafts": task_draft_service.drafts(meeting, body.tasks[:30], body.app_url, body.use_ai)}
 
 
-@router.get("/odoo/project-progress")
+@router.get("/odoo/project-progress", dependencies=[Depends(require_odoo_on)])
 def project_progress(db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
     """For each MeetScribe project linked to Odoo: the Odoo project's done/total, and how many of
     the tasks sent from its meetings are done."""

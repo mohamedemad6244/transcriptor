@@ -1,0 +1,28 @@
+<!-- @dsCard group="Status" height=120 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+<style>
+html,body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:20px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);padding:var(--space-5)}
+.note{font-size:12px;line-height:16px;color:var(--ink-muted)}
+
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--radius-pill);font:500 14px/20px var(--font-sans)}
+.chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.success{background:var(--success-tint);color:var(--success-ink)} .warning{background:var(--warning-tint);color:var(--warning-ink)}
+.danger{background:var(--danger-tint);color:var(--danger-ink)} .info{background:var(--info-tint);color:var(--info-ink)}
+.ai{background:var(--ai-tint);color:var(--ai-ink)} .plain{background:var(--surface-sunken);color:var(--ink-muted)}
+.time{background:var(--brand-tint);color:var(--brand-ink);font:600 12px/16px var(--font-mono);padding:4px 10px;border-radius:var(--radius-sm)}
+.dot{width:10px;height:10px;border-radius:3px;background:var(--project-emerald)}
+</style>
+<div class="row">
+  <span class="chip success"><i data-lucide="circle-check"></i>Ready</span>
+  <span class="chip warning"><i data-lucide="user-round"></i>Unassigned</span>
+  <span class="chip warning"><i data-lucide="calendar-days"></i>No date</span>
+  <span class="chip danger">Overdue · Dec 3</span>
+  <span class="chip info">In progress</span>
+  <span class="chip info">Lina</span>
+  <span class="chip ai"><i data-lucide="sparkles"></i>Written by AI</span>
+  <span class="chip plain"><span class="dot"></span>Atlas rollout</span>
+  <span class="chip time" dir="ltr">02:37</span>
+</div>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>if (window.lucide) lucide.createIcons();</script>

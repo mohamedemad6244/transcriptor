@@ -39,6 +39,16 @@ def _project_dict(project, meetings: list) -> dict:
     }
 
 
+def _project_in_workspace(db, project_id: int, user):
+    """The project, or 404 when it does not exist or belongs to another workspace."""
+    from app.services.visibility import workspace_of
+    project = db.get(ProjectModel, project_id)
+    ws = workspace_of(user)
+    if not project or (ws is not None and project.workspace_id not in (None, ws)):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
 def _clean(body: ProjectBody) -> dict:
     name = body.name.strip()
     if not name:
@@ -54,14 +64,22 @@ def _clean(body: ProjectBody) -> dict:
 @router.get("/projects")
 def list_projects(db=Depends(get_db), _user=Depends(get_current_user)):
     from app.services.visibility import visible
+    from app.services.visibility import workspace_of
     meetings = visible(_user, db.query(MeetingModel).all())
-    projects = db.query(ProjectModel).order_by(ProjectModel.name).all()
+    ws = workspace_of(_user)
+    query = db.query(ProjectModel)
+    if ws is not None:
+        query = query.filter(ProjectModel.workspace_id == ws)
+    projects = query.order_by(ProjectModel.name).all()
     return [_project_dict(p, meetings) for p in projects]
 
 
 @router.post("/projects")
 def create_project(body: ProjectBody, db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
-    project = ProjectModel(created_at=datetime.utcnow(), **_clean(body))
+    from app.services.visibility import workspace_of
+    access = getattr(_user, "access", None)
+    project = ProjectModel(created_at=datetime.utcnow(), workspace_id=workspace_of(_user),
+                           department_id=access.department_id if access else None, **_clean(body))
     db.add(project)
     db.commit()
     db.refresh(project)
@@ -71,9 +89,7 @@ def create_project(body: ProjectBody, db=Depends(get_db), _user=Depends(require_
 @router.put("/projects/{project_id}")
 def update_project(project_id: int, body: ProjectBody, db=Depends(get_db),
                    _user=Depends(require_roles("admin", "manager"))):
-    project = db.get(ProjectModel, project_id)
-    if not project:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = _project_in_workspace(db, project_id, _user)
     for key, value in _clean(body).items():
         setattr(project, key, value)
     db.commit()
@@ -83,9 +99,7 @@ def update_project(project_id: int, body: ProjectBody, db=Depends(get_db),
 @router.delete("/projects/{project_id}")
 def delete_project(project_id: int, db=Depends(get_db), _user=Depends(require_roles("admin", "manager"))):
     """Deletes the project only; its meetings stay, without a project."""
-    project = db.get(ProjectModel, project_id)
-    if not project:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = _project_in_workspace(db, project_id, _user)
     db.query(MeetingModel).filter(MeetingModel.project_id == project_id).update({"project_id": None})
     db.delete(project)
     db.commit()

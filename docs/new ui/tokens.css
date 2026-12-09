@@ -1,0 +1,192 @@
+/* MeetScribe — generated from tokens.json */
+:root, [data-theme="light"] {
+  --canvas: #f8fafc; /* Page background behind cards. Never put text smaller than 14px in ink-subtle on it in long runs. */
+  --surface: #ffffff; /* Cards, panels, dialogs, inputs and dropdowns. The default ground for text. */
+  --surface-sunken: #f1f5f9; /* Table headers, stat boxes, hovered rows, the track of a progress bar. Text on it is ink or ink-muted, not ink-subtle. */
+  --night: #0f172b; /* The sidebar, the PDF report header and the dark logo ground. The same in both themes. */
+  --on-night: #ffffff; /* Text, icons and the glyph on night. */
+  --on-night-muted: #90a1b9; /* Inactive navigation and secondary text on night. */
+  --border: #e2e8f0; /* Card edges and dividers. Decorative only: it does not meet 3:1, so never the only sign of a control. */
+  --border-control: #62748e; /* The outline of inputs, checkboxes and unselected dropdowns on surface. Meets 3:1. */
+  --ink: #0f172b; /* Headings and body text on canvas, surface and surface-sunken. */
+  --ink-muted: #45556c; /* Secondary text and descriptions on canvas, surface and surface-sunken. */
+  --ink-subtle: #62748e; /* Captions, timestamps beside a line, placeholders. On surface and canvas only; on surface-sunken in the light theme it is 4.35:1, so use ink-muted there. */
+  --brand: #155dfc; /* The one action colour, as a fill: primary buttons, the selected tab and navigation item, the mark tile. Text on it is on-brand. For brand-coloured text use brand-ink: brand itself is 3.4:1 on night and on the dark surface, enough for shapes and not for small text. */
+  --brand-hover: #1447e6; /* Hover and pressed state of a brand fill. */
+  --on-brand: #ffffff; /* Text and icons on brand and brand-hover. */
+  --brand-ink: #1447e6; /* Brand-coloured text and links on surface, canvas and brand-tint. */
+  --brand-tint: #eff6ff; /* Selected row, active transcript line, the chip of the current item. Text on it is brand-ink or ink. */
+  --brand-line: #8ec5ff; /* Hover border of a clickable card, the edge of a brand-tint area. Decorative. */
+  --focus: #155dfc; /* Keyboard focus ring: a solid 3px ring outside the control, on surface, canvas and night. */
+  --ai: #7f22fe; /* Fill that marks something an AI wrote or will write: the AI switch, the AI icon tile. Nothing else is violet. */
+  --ai-ink: #7008e7; /* Text and icons for AI-written content on surface and ai-tint. */
+  --ai-tint: #f5f3ff; /* Ground of an AI label or notice. Text on it is ai-ink. */
+  --success: #009966; /* Done: progress fill, the dot of a finished item. White text on it only at 24px and up or as an icon (3.65:1). */
+  --success-ink: #007a55; /* Success text and icons on surface and success-tint. */
+  --success-tint: #ecfdf5; /* Ground of a success chip or message. */
+  --warning: #fe9a00; /* Needs attention: the dot of an open task, a due date at risk. Text on it is night, not white. */
+  --warning-ink: #bb4d00; /* Warning text and icons on surface and warning-tint. */
+  --warning-tint: #fffbeb; /* Ground of a warning chip: unassigned, no date. */
+  --danger: #e7000b; /* Destructive buttons and the overdue marker. on-brand white reads on it at 4.77:1. */
+  --danger-ink: #c10007; /* Error text, overdue dates, conflict markers on surface and danger-tint. */
+  --danger-tint: #fef2f2; /* Ground of an error message. */
+  --info: #0084d1; /* In progress in an outside system: the bar segment for sent but not done. Shapes only: white on it is 4.02:1, so no small text on this fill. */
+  --info-ink: #0069a8; /* Text for a neutral state or a named person on surface and info-tint. */
+  --info-tint: #f0f9ff; /* Ground of an owner chip or an in-progress chip. */
+  --project-blue: #2b7fff; /* Blue project colour: the square or dot that identifies a project a user coloured. Always beside the project name, never alone, never for status. */
+  --project-emerald: #00bc7d; /* Emerald project colour: the square or dot that identifies a project a user coloured. Always beside the project name, never alone, never for status. */
+  --project-amber: #fe9a00; /* Amber project colour: the square or dot that identifies a project a user coloured. Always beside the project name, never alone, never for status. */
+  --project-rose: #ff2056; /* Rose project colour: the square or dot that identifies a project a user coloured. Always beside the project name, never alone, never for status. */
+  --project-sky: #00a6f4; /* Sky project colour: the square or dot that identifies a project a user coloured. Always beside the project name, never alone, never for status. */
+  --project-violet: #8e51ff; /* Violet project colour: the square or dot that identifies a project a user coloured. Always beside the project name, never alone, never for status. */
+  --shadow-card: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); /* Resting cards and buttons. */
+  --shadow-raised: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); /* A clickable card on hover. */
+  --shadow-overlay: 0 25px 50px -12px rgba(0,0,0,0.25); /* Dropdowns, dialogs, the floating selection bar. */
+}
+[data-theme="dark"] {
+  --canvas: #0b0f19;
+  --surface: #0f172b;
+  --surface-sunken: #1d293d;
+  --night: #0f172b;
+  --on-night: #ffffff;
+  --on-night-muted: #90a1b9;
+  --border: #1d293d;
+  --border-control: #90a1b9;
+  --ink: #f1f5f9;
+  --ink-muted: #cad5e2;
+  --ink-subtle: #90a1b9;
+  --brand: #155dfc;
+  --brand-hover: #1447e6;
+  --on-brand: #ffffff;
+  --brand-ink: #8ec5ff;
+  --brand-tint: #122344;
+  --brand-line: #1c468a;
+  --focus: #51a2ff;
+  --ai: #7f22fe;
+  --ai-ink: #c4b4ff;
+  --ai-tint: #1e1e44;
+  --success: #009966;
+  --success-ink: #5ee9b5;
+  --success-tint: #0d2b35;
+  --warning: #fe9a00;
+  --warning-ink: #ffd230;
+  --warning-tint: #2c2726;
+  --danger: #e7000b;
+  --danger-ink: #ffa2a2;
+  --danger-tint: #2b1a2c;
+  --info: #0084d1;
+  --info-ink: #74d4ff;
+  --info-tint: #0d2843;
+  --project-blue: #2b7fff;
+  --project-emerald: #00bc7d;
+  --project-amber: #fe9a00;
+  --project-rose: #ff2056;
+  --project-sky: #00a6f4;
+  --project-violet: #8e51ff;
+}
+:root {
+  --space-1: 4px; /* Icon to its label inside a chip. */
+  --space-2: 8px; /* Between chips, between a button icon and text. */
+  --space-3: 12px; /* Between list rows, between an icon tile and its title. */
+  --space-4: 16px; /* Between cards in a grid; the side gutter on a phone. */
+  --space-5: 20px; /* Card padding. */
+  --space-6: 24px; /* Between page sections; dialog padding. */
+  --space-8: 32px; /* Page side padding on a desktop. */
+  --space-12: 48px; /* Above the page footer; the grid step of the cover. */
+  --radius-sm: 8px; /* Navigation items, icon tiles, menu rows. */
+  --radius-md: 12px; /* Buttons, inputs, dropdowns, stat boxes. */
+  --radius-lg: 16px; /* Cards, dialogs, popovers. */
+  --radius-pill: 999px; /* Chips, avatars, progress bars, the bars and dots of the glyph. */
+  --radius-mark: 25%; /* The corner of the mark tile: a quarter of its side at every size. */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Arabic", sans-serif;
+  --font-arabic: "Noto Sans Arabic", "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --text-display: 700 30px/36px var(--font-sans); /* One per page at most: the dashboard greeting, a landing headline. */
+  --text-title: 700 24px/32px var(--font-sans); /* Page title and meeting title. */
+  --text-heading: 600 16px/24px var(--font-sans); /* Card and dialog titles. */
+  --text-body: 400 15px/28px var(--font-sans); /* Summaries, answers, task text: anything read as a sentence. */
+  --text-body-sm: 400 14px/20px var(--font-sans); /* Controls, table cells, descriptions under a title. */
+  --text-label: 600 12px/16px var(--font-sans); /* Section labels inside a card and table headers, set in capitals in Latin script only. */
+  --text-caption: 500 12px/16px var(--font-sans); /* Chips, dates under a title, help text. */
+  --text-stat: 700 30px/36px var(--font-sans); /* The number in a stat box, with tabular figures. */
+  --text-transcript: 400 16.8px/2.1 var(--font-arabic); /* Transcript paragraphs in any language; sized for Arabic, which needs more height than Latin text. */
+  --text-arabic-body: 400 15.2px/1.9 var(--font-arabic); /* Arabic sentences outside the transcript when the Latin body style looks cramped. */
+  --text-timestamp: 600 12px/16px var(--font-mono); /* Timestamps and ids. Always left to right, even inside Arabic text. */
+}
+.display {
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.heading {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-sm {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.stat {
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.transcript {
+  font-family: var(--font-arabic);
+  font-size: 16.8px;
+  line-height: 2.1;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.arabic-body {
+  font-family: var(--font-arabic);
+  font-size: 15.2px;
+  line-height: 1.9;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.timestamp {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}

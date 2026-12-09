@@ -1,0 +1,283 @@
+{
+  "manifestVersion": 3,
+  "name": "MeetScribe",
+  "namespace": "MeetScribe",
+  "files": [
+    "assets/Candidates/README.md",
+    "assets/Logos/README.md",
+    "assets/Misuse/README.md",
+    "brand/01-logo.md",
+    "brand/02-colour.md",
+    "brand/03-typography.md",
+    "brand/04-shape-and-layout.md",
+    "brand/05-icons.md",
+    "brand/06-voice.md",
+    "brand/07-languages.md",
+    "brand/08-accessibility.md",
+    "brand/09-applications.md",
+    "components/Button/README.md",
+    "components/Chip/README.md",
+    "components/Field/README.md",
+    "components/SidebarNav/README.md",
+    "components/Tabs/README.md",
+    "components/TranscriptLine/README.md",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "A button starts an action; the primary one is the only brand fill on a view."
+    },
+    {
+      "name": "Chip",
+      "group": "Status",
+      "summary": "A chip states one fact about the thing beside it: a status, a person, a project or a time."
+    },
+    {
+      "name": "Field",
+      "group": "Forms",
+      "summary": "A field takes one piece of information: a line of text, a date, or a choice from a list."
+    },
+    {
+      "name": "SidebarNav",
+      "group": "Navigation",
+      "summary": "The sidebar is the product's frame: a night panel that holds the logo and the main places."
+    },
+    {
+      "name": "Tabs",
+      "group": "Navigation",
+      "summary": "Tabs switch between views of the same thing, such as the transcript, summary and requirements of one meeting."
+    },
+    {
+      "name": "TranscriptLine",
+      "group": "Content",
+      "summary": "A transcript line is one stretch of speech with the time it started; it is the unit everything else in MeetScribe points back to."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "mark.svg",
+        "lockup-horizontal.svg",
+        "lockup-horizontal-night.svg",
+        "lockup-horizontal-rtl.svg",
+        "lockup-stacked.svg",
+        "wordmark.svg",
+        "glyph-one-colour.svg",
+        "glyph-reversed.svg",
+        "app-icon.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/mark.svg",
+          "id": "6da37a84fdc5274766ba9f0a07b7dc2c"
+        },
+        {
+          "path": "assets/Logos/lockup-horizontal.svg",
+          "id": "3588cd01f1b776b9fc51d6bbd8c6d66f"
+        },
+        {
+          "path": "assets/Logos/lockup-horizontal-night.svg",
+          "id": "8aa421e15c34466b1a79a910576645ae"
+        },
+        {
+          "path": "assets/Logos/lockup-horizontal-rtl.svg",
+          "id": "8118d05606b0174b6b2d246fe2e75332"
+        },
+        {
+          "path": "assets/Logos/lockup-stacked.svg",
+          "id": "8533e3c796ab5533022cabd6cf02ff2b"
+        },
+        {
+          "path": "assets/Logos/wordmark.svg",
+          "id": "85112ac44a39472eddd8855d8685d905"
+        },
+        {
+          "path": "assets/Logos/glyph-one-colour.svg",
+          "id": "7d5b1396c82941734ff762f73efd21b2"
+        },
+        {
+          "path": "assets/Logos/glyph-reversed.svg",
+          "id": "ba4a57a8b94f4a5e832ad86c8bf1cb2d"
+        },
+        {
+          "path": "assets/Logos/app-icon.svg",
+          "id": "88c5e4738a1999cf2f80667e727d2f08"
+        }
+      ]
+    },
+    {
+      "name": "Misuse",
+      "order": [
+        "1-stretched.svg",
+        "2-recoloured.svg",
+        "3-gradient.svg",
+        "4-rotated.svg",
+        "5-rearranged.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Misuse/1-stretched.svg",
+          "id": "9268eb362f2664c0fd0e80d1a3a68e4c"
+        },
+        {
+          "path": "assets/Misuse/2-recoloured.svg",
+          "id": "aa5baf1875fa9a8d32fc083f440b9974"
+        },
+        {
+          "path": "assets/Misuse/3-gradient.svg",
+          "id": "ef9c2303e5e4af592bc582c1040a8949"
+        },
+        {
+          "path": "assets/Misuse/4-rotated.svg",
+          "id": "63893230ab42f7195483ad042ceab492"
+        },
+        {
+          "path": "assets/Misuse/5-rearranged.svg",
+          "id": "41e38b6f1a9dfda0072c68b1e0e5ca90"
+        }
+      ]
+    },
+    {
+      "name": "Candidates",
+      "order": [
+        "candidate-bubble.svg",
+        "candidate-wave.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Candidates/candidate-bubble.svg",
+          "id": "beed0957d15e4247ab8597f9df1d3d39"
+        },
+        {
+          "path": "assets/Candidates/candidate-wave.svg",
+          "id": "7171b3f2afd239e48035cfc73160c3a9"
+        }
+      ]
+    },
+    {
+      "name": "Other",
+      "files": [
+        {
+          "path": "assets/MeetScribe.pdf",
+          "id": "ed4222edd49171f2a549714c24272967"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Candidates/candidate-bubble.svg": {
+        "store": "blob",
+        "id": "beed0957d15e4247ab8597f9df1d3d39",
+        "bytes": 567,
+        "type": "image/svg+xml"
+      },
+      "assets/Candidates/candidate-wave.svg": {
+        "store": "blob",
+        "id": "7171b3f2afd239e48035cfc73160c3a9",
+        "bytes": 581,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/app-icon.svg": {
+        "store": "blob",
+        "id": "88c5e4738a1999cf2f80667e727d2f08",
+        "bytes": 490,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/glyph-one-colour.svg": {
+        "store": "blob",
+        "id": "7d5b1396c82941734ff762f73efd21b2",
+        "bytes": 518,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/glyph-reversed.svg": {
+        "store": "blob",
+        "id": "ba4a57a8b94f4a5e832ad86c8bf1cb2d",
+        "bytes": 536,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/lockup-horizontal-night.svg": {
+        "store": "blob",
+        "id": "8aa421e15c34466b1a79a910576645ae",
+        "bytes": 6459,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/lockup-horizontal-rtl.svg": {
+        "store": "blob",
+        "id": "8118d05606b0174b6b2d246fe2e75332",
+        "bytes": 6352,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/lockup-horizontal.svg": {
+        "store": "blob",
+        "id": "3588cd01f1b776b9fc51d6bbd8c6d66f",
+        "bytes": 6459,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/lockup-stacked.svg": {
+        "store": "blob",
+        "id": "8533e3c796ab5533022cabd6cf02ff2b",
+        "bytes": 6357,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/mark.svg": {
+        "store": "blob",
+        "id": "6da37a84fdc5274766ba9f0a07b7dc2c",
+        "bytes": 485,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/wordmark.svg": {
+        "store": "blob",
+        "id": "85112ac44a39472eddd8855d8685d905",
+        "bytes": 5961,
+        "type": "image/svg+xml"
+      },
+      "assets/MeetScribe.pdf": {
+        "store": "blob",
+        "id": "ed4222edd49171f2a549714c24272967",
+        "sha256": "642ae033d33825f88ce2111deb3a8e18aa4523b54652936ba3703b8ef3c8d9e0",
+        "bytes": 1905462,
+        "type": "application/pdf",
+        "name": "MeetScribe.pdf",
+        "addedAt": "2026-12-09T21:55:51.030Z",
+        "via": "page"
+      },
+      "assets/Misuse/1-stretched.svg": {
+        "store": "blob",
+        "id": "9268eb362f2664c0fd0e80d1a3a68e4c",
+        "bytes": 786,
+        "type": "image/svg+xml"
+      },
+      "assets/Misuse/2-recoloured.svg": {
+        "store": "blob",
+        "id": "aa5baf1875fa9a8d32fc083f440b9974",
+        "bytes": 755,
+        "type": "image/svg+xml"
+      },
+      "assets/Misuse/3-gradient.svg": {
+        "store": "blob",
+        "id": "ef9c2303e5e4af592bc582c1040a8949",
+        "bytes": 948,
+        "type": "image/svg+xml"
+      },
+      "assets/Misuse/4-rotated.svg": {
+        "store": "blob",
+        "id": "63893230ab42f7195483ad042ceab492",
+        "bytes": 798,
+        "type": "image/svg+xml"
+      },
+      "assets/Misuse/5-rearranged.svg": {
+        "store": "blob",
+        "id": "41e38b6f1a9dfda0072c68b1e0e5ca90",
+        "bytes": 850,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 1944364
+  }
+}

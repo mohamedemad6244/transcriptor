@@ -1,0 +1,358 @@
+"""Workspaces, roles, departments and members of the current workspace."""
+
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+
+from app.core.deps import get_current_user, get_db, require_perm
+from app.core.security import create_token
+from app.models.access_model import DepartmentModel, MembershipModel, RoleModel, WorkspaceModel
+from app.models.meeting_model import MeetingModel
+from app.models.user_model import UserModel
+from app.services import workspace_service
+from app.services.access_service import ACTIONS, REACHES, clean_permissions, legacy_role
+
+router = APIRouter(tags=["Workspaces and access"])
+
+
+def _ws(user) -> int:
+    access = getattr(user, "access", None)
+    if access is None or access.workspace_id is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not in a workspace.")
+    return access.workspace_id
+
+
+def _workspace_dict(ws: WorkspaceModel, role_name: str = "") -> dict:
+    return {"id": ws.id, "name": ws.name, "color": ws.color, "odoo_enabled": bool(ws.odoo_enabled),
+            "managers_see_all": bool(ws.managers_see_all), "role": role_name}
+
+
+# ---------- me ----------
+
+@router.get("/access/me")
+def access_me(db=Depends(get_db), user=Depends(get_current_user)):
+    """My workspaces, the current one, my role, department and what I may do here."""
+    access = user.access
+    workspaces = []
+    for membership in workspace_service.memberships_for(db, user.id):
+        ws = db.get(WorkspaceModel, membership.workspace_id)
+        role = db.get(RoleModel, membership.role_id)
+        if ws:
+            workspaces.append(_workspace_dict(ws, role.name if role else ""))
+    current = db.get(WorkspaceModel, access.workspace_id) if access.workspace_id else None
+    department = db.get(DepartmentModel, access.department_id) if access.department_id else None
+    return {
+        "workspace": _workspace_dict(current, access.role_name) if current else None,
+        "workspaces": workspaces,
+        "role": {"id": access.role_id, "name": access.role_name, "is_admin": access.is_admin,
+                 "is_manager": access.is_manager},
+        "department": {"id": department.id, "name": department.name, "color": department.color} if department else None,
+        "is_head": access.is_head,
+        "sees_all": access.sees_all,
+        "odoo_enabled": access.odoo_enabled,
+        "permissions": access.effective(),
+    }
+
+
+@router.get("/permissions")
+def permission_catalogue(_user=Depends(get_current_user)):
+    return {"reaches": list(REACHES),
+            "actions": [{"key": k, "group": g, "label": l, "reach": r, "odoo": o} for k, g, l, r, o in ACTIONS]}
+
+
+# ---------- workspaces ----------
+
+class WorkspaceCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    color: str = "#155dfc"
+    with_departments: bool = True
+
+
+class WorkspaceUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=80)
+    color: str | None = None
+    odoo_enabled: bool | None = None
+    managers_see_all: bool | None = None
+
+
+def _token_for(user, workspace_id: int) -> dict:
+    return {"token": create_token(user.id, user.username, user.role, workspace_id), "workspace_id": workspace_id}
+
+
+@router.post("/workspaces")
+def create_workspace(body: WorkspaceCreate, db=Depends(get_db), user=Depends(require_perm("workspace.settings"))):
+    """Any Admin of a workspace can create another one; they become its Admin. Odoo starts off."""
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The name cannot be empty")
+    ws = workspace_service.create_workspace(db, name, body.color, user.id, body.with_departments)
+    return {**_workspace_dict(ws, "Admin"), **_token_for(user, ws.id)}
+
+
+@router.post("/workspaces/{workspace_id}/switch")
+def switch_workspace(workspace_id: int, db=Depends(get_db), user=Depends(get_current_user)):
+    membership = db.query(MembershipModel).filter_by(user_id=user.id, workspace_id=workspace_id).first()
+    if membership is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
+    return _token_for(user, workspace_id)
+
+
+@router.put("/workspaces/current")
+def update_workspace(body: WorkspaceUpdate, db=Depends(get_db), user=Depends(require_perm("workspace.settings"))):
+    ws = db.get(WorkspaceModel, _ws(user))
+    if body.odoo_enabled is not None and not user.access.has("workspace.odoo"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You cannot change the Odoo switch.")
+    if body.name is not None and body.name.strip():
+        ws.name = body.name.strip()
+    if body.color:
+        ws.color = body.color
+    if body.odoo_enabled is not None:
+        ws.odoo_enabled = body.odoo_enabled
+    if body.managers_see_all is not None:
+        ws.managers_see_all = body.managers_see_all
+    db.commit()
+    return _workspace_dict(ws, user.access.role_name)
+
+
+# ---------- roles ----------
+
+class RoleBody(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    description: str = ""
+    color: str = "#62748e"
+    is_manager: bool = False
+    permissions: dict = {}
+
+
+def _role_dict(db, role: RoleModel) -> dict:
+    people = db.query(MembershipModel).filter_by(role_id=role.id).count()
+    return {"id": role.id, "name": role.name, "description": role.description or "", "color": role.color,
+            "is_system": bool(role.is_system), "is_manager": bool(role.is_manager),
+            "permissions": dict(role.permissions or {}), "people": people}
+
+
+def _role_in_ws(db, role_id: int, ws: int) -> RoleModel:
+    role = db.get(RoleModel, role_id)
+    if not role or role.workspace_id != ws:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found")
+    return role
+
+
+def _sync_legacy_role(db, user_id: int, membership_id: int, role: RoleModel) -> None:
+    """users.role (admin/manager/member) follows the role in the person's first workspace."""
+    first = db.query(MembershipModel).filter_by(user_id=user_id).order_by(MembershipModel.id).first()
+    if first and first.id == membership_id:
+        user = db.get(UserModel, user_id)
+        if user:
+            user.role = legacy_role(role)
+
+
+@router.get("/roles")
+def list_roles(db=Depends(get_db), user=Depends(require_perm("team.view"))):
+    ws = _ws(user)
+    return [_role_dict(db, r) for r in db.query(RoleModel).filter_by(workspace_id=ws).order_by(RoleModel.id)]
+
+
+@router.post("/roles")
+def create_role(body: RoleBody, db=Depends(get_db), user=Depends(require_perm("roles.manage"))):
+    role = RoleModel(workspace_id=_ws(user), name=body.name.strip(), description=body.description.strip(),
+                     color=body.color, is_manager=body.is_manager, permissions=clean_permissions(body.permissions),
+                     created_at=datetime.utcnow())
+    db.add(role)
+    db.commit()
+    return _role_dict(db, role)
+
+
+@router.put("/roles/{role_id}")
+def update_role(role_id: int, body: RoleBody, db=Depends(get_db), user=Depends(require_perm("roles.manage"))):
+    role = _role_in_ws(db, role_id, _ws(user))
+    role.name = body.name.strip() or role.name
+    role.description = body.description.strip()
+    role.color = body.color
+    if not role.is_system:  # the Admin role always keeps everything
+        role.is_manager = body.is_manager
+        role.permissions = clean_permissions(body.permissions)
+        for m in db.query(MembershipModel).filter_by(role_id=role.id).all():
+            _sync_legacy_role(db, m.user_id, m.id, role)
+    db.commit()
+    return _role_dict(db, role)
+
+
+@router.delete("/roles/{role_id}")
+def delete_role(role_id: int, move_to: int | None = None, db=Depends(get_db),
+                user=Depends(require_perm("roles.manage"))):
+    ws = _ws(user)
+    role = _role_in_ws(db, role_id, ws)
+    if role.is_system:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The Admin role cannot be deleted.")
+    members = db.query(MembershipModel).filter_by(role_id=role.id).all()
+    if members:
+        if move_to is None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                                detail=f"{len(members)} people have this role. Choose a role to move them to.")
+        target = _role_in_ws(db, move_to, ws)
+        for m in members:
+            m.role_id = target.id
+            _sync_legacy_role(db, m.user_id, m.id, target)
+    db.delete(role)
+    db.commit()
+    return {"deleted": True}
+
+
+# ---------- departments ----------
+
+class DepartmentBody(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    color: str = "#62748e"
+
+
+def _department_dict(db, d: DepartmentModel) -> dict:
+    members = db.query(MembershipModel).filter_by(workspace_id=d.workspace_id, department_id=d.id).all()
+    heads = [db.get(UserModel, m.user_id) for m in members if m.is_head]
+    return {"id": d.id, "name": d.name, "color": d.color, "people": len(members),
+            "heads": [{"id": u.id, "name": u.display_name or u.username} for u in heads if u],
+            "meetings": db.query(MeetingModel).filter_by(workspace_id=d.workspace_id, department_id=d.id).count()}
+
+
+def _department_in_ws(db, department_id: int, ws: int) -> DepartmentModel:
+    d = db.get(DepartmentModel, department_id)
+    if not d or d.workspace_id != ws:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
+    return d
+
+
+@router.get("/departments")
+def list_departments(db=Depends(get_db), user=Depends(get_current_user)):
+    ws = _ws(user)
+    return [_department_dict(db, d) for d in
+            db.query(DepartmentModel).filter_by(workspace_id=ws).order_by(DepartmentModel.name)]
+
+
+@router.post("/departments")
+def create_department(body: DepartmentBody, db=Depends(get_db), user=Depends(require_perm("roles.manage"))):
+    d = DepartmentModel(workspace_id=_ws(user), name=body.name.strip(), color=body.color)
+    db.add(d)
+    db.commit()
+    return _department_dict(db, d)
+
+
+@router.put("/departments/{department_id}")
+def update_department(department_id: int, body: DepartmentBody, db=Depends(get_db),
+                      user=Depends(require_perm("roles.manage"))):
+    d = _department_in_ws(db, department_id, _ws(user))
+    d.name = body.name.strip() or d.name
+    d.color = body.color
+    db.commit()
+    return _department_dict(db, d)
+
+
+@router.delete("/departments/{department_id}")
+def delete_department(department_id: int, db=Depends(get_db), user=Depends(require_perm("roles.manage"))):
+    ws = _ws(user)
+    d = _department_in_ws(db, department_id, ws)
+    if db.query(MembershipModel).filter_by(workspace_id=ws, department_id=d.id).count():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Move the people in this department first.")
+    db.query(MeetingModel).filter_by(workspace_id=ws, department_id=d.id).update({"department_id": None})
+    db.delete(d)
+    db.commit()
+    return {"deleted": True}
+
+
+# ---------- members ----------
+
+class MemberUpdate(BaseModel):
+    role_id: int | None = None
+    department_id: int | None = None
+    is_head: bool | None = None
+    sees_all: bool | None = None
+
+
+class MemberAdd(BaseModel):
+    username: str
+    role_id: int
+    department_id: int | None = None
+
+
+def _member_dict(db, m: MembershipModel) -> dict:
+    user = db.get(UserModel, m.user_id)
+    role = db.get(RoleModel, m.role_id)
+    d = db.get(DepartmentModel, m.department_id) if m.department_id else None
+    return {"user_id": m.user_id, "username": user.username if user else "",
+            "display_name": (user.display_name or user.username) if user else "",
+            "is_active": bool(user and user.is_active), "odoo_user_name": (user.odoo_user_name or "") if user else "",
+            "role": {"id": role.id, "name": role.name, "color": role.color, "is_system": bool(role.is_system),
+                     "is_manager": bool(role.is_manager)} if role else None,
+            "department": {"id": d.id, "name": d.name, "color": d.color} if d else None,
+            "is_head": bool(m.is_head), "sees_all": bool(m.sees_all)}
+
+
+@router.get("/members")
+def list_members(db=Depends(get_db), user=Depends(require_perm("team.view"))):
+    ws = _ws(user)
+    return [_member_dict(db, m) for m in
+            db.query(MembershipModel).filter_by(workspace_id=ws).order_by(MembershipModel.id)]
+
+
+@router.post("/members")
+def add_member(body: MemberAdd, db=Depends(get_db), user=Depends(require_perm("team.manage"))):
+    """Add an existing account (from another workspace) to this one."""
+    ws = _ws(user)
+    target = db.query(UserModel).filter_by(username=body.username.strip().lower()).first()
+    if not target:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No account with this username")
+    if db.query(MembershipModel).filter_by(user_id=target.id, workspace_id=ws).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Already in this workspace")
+    role = _role_in_ws(db, body.role_id, ws)
+    department = _department_in_ws(db, body.department_id, ws) if body.department_id else None
+    m = MembershipModel(user_id=target.id, workspace_id=ws, role_id=role.id,
+                        department_id=department.id if department else None)
+    db.add(m)
+    db.commit()
+    return _member_dict(db, m)
+
+
+def _other_admins(db, ws: int, without_user: int) -> int:
+    admin_roles = [r.id for r in db.query(RoleModel).filter_by(workspace_id=ws, is_system=True)]
+    return db.query(MembershipModel).filter(MembershipModel.workspace_id == ws,
+                                            MembershipModel.role_id.in_(admin_roles),
+                                            MembershipModel.user_id != without_user).count()
+
+
+@router.put("/members/{user_id}")
+def update_member(user_id: int, body: MemberUpdate, db=Depends(get_db), user=Depends(require_perm("team.manage"))):
+    ws = _ws(user)
+    m = db.query(MembershipModel).filter_by(user_id=user_id, workspace_id=ws).first()
+    if not m:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person not found in this workspace")
+    if body.role_id is not None and body.role_id != m.role_id:
+        new_role = _role_in_ws(db, body.role_id, ws)
+        current = db.get(RoleModel, m.role_id)
+        if current and current.is_system and not new_role.is_system and _other_admins(db, ws, user_id) == 0:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="This is the last Admin. Make someone else Admin first.")
+        m.role_id = new_role.id
+        _sync_legacy_role(db, user_id, m.id, new_role)
+    if body.department_id is not None:
+        m.department_id = _department_in_ws(db, body.department_id, ws).id
+    if body.is_head is not None:
+        m.is_head = body.is_head
+    if body.sees_all is not None:
+        m.sees_all = body.sees_all
+    db.commit()
+    return _member_dict(db, m)
+
+
+@router.delete("/members/{user_id}")
+def remove_member(user_id: int, db=Depends(get_db), user=Depends(require_perm("team.manage"))):
+    """Remove a person from this workspace (their account and other workspaces stay)."""
+    ws = _ws(user)
+    m = db.query(MembershipModel).filter_by(user_id=user_id, workspace_id=ws).first()
+    if not m:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person not found in this workspace")
+    role = db.get(RoleModel, m.role_id)
+    if role and role.is_system and _other_admins(db, ws, user_id) == 0:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This is the last Admin.")
+    db.delete(m)
+    db.commit()
+    return {"removed": True}

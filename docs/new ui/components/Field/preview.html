@@ -1,0 +1,25 @@
+<!-- @dsCard group="Forms" height=132 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+<style>
+html,body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-sans);font-size:14px;line-height:20px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);padding:var(--space-5)}
+.note{font-size:12px;line-height:16px;color:var(--ink-muted)}
+
+.f{display:flex;flex-direction:column;gap:6px;min-width:220px;flex:1}
+.f label{font:500 12px/16px var(--font-sans);color:var(--ink-muted)}
+.in{height:40px;padding:0 12px;border:1px solid var(--border-control);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);
+  font:400 14px/20px var(--font-sans);display:flex;align-items:center;justify-content:space-between;box-sizing:border-box}
+.in.ph{color:var(--ink-subtle)}
+.in.focus{border-color:var(--focus);outline:3px solid var(--focus);outline-offset:1px}
+.in.err{border-color:var(--danger)}
+.help{font:400 12px/16px var(--font-sans);color:var(--ink-muted)} .help.err{color:var(--danger-ink)}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--ink-subtle)}
+</style>
+<div class="row" style="align-items:flex-start">
+  <div class="f"><label>Meeting title</label><div class="in">Weekly delivery sync</div></div>
+  <div class="f"><label>Project</label><div class="in ph">Choose a project<i data-lucide="chevron-down"></i></div></div>
+  <div class="f"><label>Email</label><div class="in focus">lina@example.com</div><span class="help">We send the invitation link here.</span></div>
+  <div class="f"><label>Odoo address</label><div class="in err">odoo.example</div><span class="help err">Add https:// at the start.</span></div>
+</div>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>if (window.lucide) lucide.createIcons();</script>

@@ -24,6 +24,13 @@ from app.services.llm_service import LLMService
 from app.services.transcription_service import TranscriptionService
 
 
+@pytest.fixture(autouse=True)
+def _run_in_sandbox(monkeypatch):
+    """Tests never run with the project as the working directory, so a bad relative path can
+    only ever touch this throwaway folder."""
+    monkeypatch.chdir(_tmp)
+
+
 @pytest.fixture(scope="module")
 def client():
     init_db()
