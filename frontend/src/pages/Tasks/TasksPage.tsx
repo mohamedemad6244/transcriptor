@@ -10,6 +10,7 @@ import ProjectBadge from '../../components/ui/ProjectBadge';
 import { parseTime } from '../../utils/time';
 import { useI18n } from '../../i18n';
 import { DashboardTask, User } from '../../types';
+import { useAccess } from '../../services/access';
 import Select from '../../components/ui/Select';
 
 interface TasksPageProps {
@@ -26,7 +27,8 @@ export default function TasksPage({ user, addToast }: TasksPageProps) {
   const { t: tr, locale } = useI18n();
   const tasks = useDashboardTasks(true);
   const { data: projects = [] } = useProjects();
-  const canAssign = user.role === 'admin' || user.role === 'manager';
+  const { can } = useAccess();
+  const canAssign = can('odoo.send');  // false while Odoo is off for this workspace
 
   const [status, setStatus] = useState<Status>('open');
   const [projectFilter, setProjectFilter] = useState('');

@@ -14,6 +14,7 @@ import AssignModal from '../../components/tasks/AssignModal';
 import { formatTime } from '../../utils/time';
 import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
+import { useAccess } from '../../services/access';
 import { CostSummary, User } from '../../types';
 
 interface OverviewPageProps {
@@ -34,7 +35,8 @@ export default function OverviewPage({ user, onOpen, addToast }: OverviewPagePro
   const { pathname } = useLocation();
   const analytics = pathname === '/analytics' || params.get('view') === 'analytics';
   const { data, isLoading, error } = useOverview();
-  const canAssign = user.role === 'admin' || user.role === 'manager';
+  const { can } = useAccess();
+  const canAssign = can('odoo.send');
   const tasks = useDashboardTasks(canAssign);
   const { data: projects = [] } = useProjects();
   const [newOpen, setNewOpen] = useState(false);

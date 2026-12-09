@@ -29,6 +29,8 @@ interface MeetingPageProps {
   addToast: (type: 'success' | 'error' | 'info', title: string, description?: string) => void;
   /** Admins and managers can create public share links. */
   canShare?: boolean;
+  /** Send tasks to Odoo (false while Odoo is off for the workspace). */
+  canAssign?: boolean;
 }
 
 type Tab = 'transcript' | 'summary' | 'requirements' | 'notes' | 'ask';
@@ -41,7 +43,7 @@ const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: 'ask', label: 'Ask', icon: <MessageCircleQuestion className="h-4 w-4" /> },
 ];
 
-export default function MeetingPage({ meetingId, addToast, canShare = false }: MeetingPageProps) {
+export default function MeetingPage({ meetingId, addToast, canShare = false, canAssign = false }: MeetingPageProps) {
   const { t, locale } = useI18n();
   const { data: meeting, isLoading, isError } = useMeeting(meetingId);
   const updateMeeting = useUpdateMeeting(meetingId);
@@ -71,7 +73,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
   // Sent tasks: read their stage/deadline from Odoo when the summary is opened.
   const hasSent = !!meeting?.assignments?.length;
   useEffect(() => {
-    if (tab !== 'summary' || !canShare || !hasSent) return;
+    if (tab !== 'summary' || !canAssign || !hasSent) return;
     apiService.syncOdooTasks()
       .then(() => queryClient.invalidateQueries({ queryKey: ['meeting', meetingId] }))
       .catch(() => { /* Odoo unreachable: keep the last known state */ });
@@ -361,7 +363,7 @@ export default function MeetingPage({ meetingId, addToast, canShare = false }: M
               onGenerate={() => summary.mutate(undefined, { onError: onError(t('Summarization failed')) })}
               onSeek={openSource}
               assignments={meeting.assignments}
-              canAssign={canShare}
+              canAssign={canAssign}
               onUpdateItem={async (index, body) => {
                 try {
                   const updated = await apiService.updateActionItem(meeting.id, index, body);

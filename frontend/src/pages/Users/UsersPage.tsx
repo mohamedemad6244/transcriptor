@@ -20,6 +20,10 @@ import Select from '../../components/ui/Select';
 interface UsersPageProps {
   me: User;
   addToast: (type: 'success' | 'error' | 'info', title: string, description?: string) => void;
+  /** Team page tabs, shown under the banner. */
+  tabs?: React.ReactNode;
+  /** Roles and departments per person, shown above the account list. */
+  members?: React.ReactNode;
 }
 
 const roleLabel: Record<Role, string> = { admin: 'Admin', manager: 'Manager', member: 'Member' };
@@ -104,7 +108,7 @@ function NewUserModal({ odooReady, onClose, onCreated, addToast }: {
 
 const isOnHold = (u: User) => !!u.hold_until && new Date(u.hold_until + 'Z') > new Date();
 
-export default function UsersPage({ me, addToast }: UsersPageProps) {
+export default function UsersPage({ me, addToast, tabs, members }: UsersPageProps) {
   const { t, locale } = useI18n();
   const users = useUsers(true);
   const updateUser = useUpdateUser();
@@ -186,13 +190,15 @@ export default function UsersPage({ me, addToast }: UsersPageProps) {
       <header className="page-heading">
         <PageArtwork variant="team" />
         <div>
-          <h1 className="page-title">{t('Users')}</h1>
+          <h1 className="page-title">{t('Team')}</h1>
           <p className="page-description">
-            {t('Members see their own meetings. Managers see all meetings and send tasks to Odoo. Admins also manage users and settings.')}
+            {t('People, roles and departments in this workspace. What each person can do comes from their role.')}
           </p>
         </div>
         <button onClick={() => setNewOpen(true)} className="btn-primary"><UserPlus className="h-4 w-4" /> {t('Invite user')}</button>
       </header>
+      {tabs}
+      {members}
 
       {all.some((u) => u.reset_requested_at) && (
         <section className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">

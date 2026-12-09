@@ -11,6 +11,7 @@ import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
 import { AppSettings } from '../../types';
 import Select from '../../components/ui/Select';
+import { ManagersAccessForm, OdooSwitch } from './WorkspaceSettings';
 
 interface SettingsPageProps {
   isAdmin: boolean;
@@ -386,6 +387,7 @@ export default function SettingsPage({ addToast, isAdmin, motion, onMotionChange
 
             <SectionCard active={active} id="odoo" title={t('Odoo connection')} icon={section('odoo').icon} tone={section('odoo').tone}
               description={t('Connect Odoo so action items can be assigned to your projects.')}>
+              <OdooSwitch addToast={addToast} />
               <OdooForm addToast={addToast} />
             </SectionCard>
 
@@ -404,15 +406,7 @@ export default function SettingsPage({ addToast, isAdmin, motion, onMotionChange
 
             <SectionCard active={active} id="access" title={t('Access')} icon={section('access').icon} tone={section('access').tone}
               description={t('Who can see which meetings.')}>
-              <AppSettingsForm
-                addToast={addToast}
-                keys={[
-                  { name: 'MEETING_VISIBILITY', label: t('Members can see'), type: 'select', options: [
-                    { value: 'own', label: t('Only the meetings they uploaded (recommended)') },
-                    { value: 'all', label: t('All meetings') },
-                  ], hint: t('Admins and managers always see all meetings and who created them.') },
-                ]}
-              />
+              <ManagersAccessForm addToast={addToast} />
             </SectionCard>
           </>}
         </div>

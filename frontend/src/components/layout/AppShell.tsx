@@ -7,6 +7,8 @@ import { User } from '../../types';
 import { useI18n } from '../../i18n';
 import CommandPalette from './CommandPalette';
 import AccountModal from './AccountModal';
+import WorkspaceSwitcher from './WorkspaceSwitcher';
+import { useAccess } from '../../services/access';
 
 interface AppShellProps {
   user: User;
@@ -84,7 +86,8 @@ export default function AppShell({ user, motion, onLogout, children, onNotify }:
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || user.role === 'admin');
+  const { can, me } = useAccess();
+  const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || can('team.view'));
 
   const navLink = (item: NavItem) => (
     <NavLink
@@ -122,9 +125,7 @@ export default function AppShell({ user, motion, onLogout, children, onNotify }:
     <Link className="studio-brand" to="/" onClick={() => setMobileNav(false)}>
       <img src={'/brand/lockup-horizontal' + (dark ? '-night' : '') + '.svg'} alt="MeetScribe" />
     </Link>
-    <Link to="/" onClick={() => setMobileNav(false)} className="studio-workspace">
-      <span aria-hidden="true">M</span><div><strong>MeetScribe</strong><small>{t('Meeting workspace')}</small></div>
-    </Link>
+    <WorkspaceSwitcher />
     <nav className="studio-navigation">
       {['Workspace', 'Insights', 'Manage'].map(group => <div key={group}>
         <p className="workspace-kicker">{t(group)}</p>
@@ -132,7 +133,7 @@ export default function AppShell({ user, motion, onLogout, children, onNotify }:
       </div>)}
     </nav>
     <div className="studio-account"><button type="button" onClick={openAccount} title={t('My account')}>
-      {avatar}<span className="min-w-0 text-start"><strong className="block truncate">{name}</strong><small>{t(roleLabel[user.role])}</small></span>
+      {avatar}<span className="min-w-0 text-start"><strong className="block truncate">{name}</strong><small>{me?.role.name || t(roleLabel[user.role])}</small></span>
     </button><div className="flex items-center justify-between">{utilityButtons}</div></div>
   </>;
 

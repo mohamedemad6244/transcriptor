@@ -449,3 +449,20 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(37 99 235 / 0.35
   .ask-meetings { max-height: 175px; }
   .ask-index-head,.ask-new,.ask-composer,.ask-thread-head,.ask-history { padding: 14px; }
 }
+
+/* Team tabs (design system "Tabs"): one surface bar, the selected tab is a brand fill. */
+.team-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 20px; max-width: 560px; background: #fff;
+  border: 1px solid var(--workspace-line); border-radius: 16px; }
+.dark .team-tabs { background: var(--color-neutral-900); }
+.team-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px;
+  border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--workspace-muted); transition: background .15s ease-out; }
+.team-tabs button:hover { background: var(--workspace-soft); }
+.team-tabs button[aria-selected=true] { background: #155dfc; color: #fff; }
+
+/* Workspace switcher in the sidebar */
+.ws-menu { position: absolute; inset-inline: 8px; top: calc(100% + 6px); z-index: 30; padding: 6px; background: #fff;
+  border: 1px solid var(--workspace-line); border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,.25); }
+.dark .ws-menu { background: var(--color-neutral-900); }
+.ws-menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; text-align: start; font-size: 13px; }
+.ws-menu button:hover, .ws-menu button[aria-current=true] { background: var(--workspace-tint); }
+.ws-tile { width: 32px; height: 32px; flex: none; display: inline-grid; place-items: center; border-radius: 9px; color: #fff; font-size: 12px; font-weight: 750; }

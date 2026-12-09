@@ -15,7 +15,8 @@ import SharePage from './pages/Share/SharePage';
 import PrintPage from './pages/Meeting/PrintPage';
 import TasksPage from './pages/Tasks/TasksPage';
 import SettingsPage from './pages/Settings/SettingsPage';
-import UsersPage from './pages/Users/UsersPage';
+import TeamPage from './pages/Team/TeamPage';
+import { AccessProvider, useAccess } from './services/access';
 import LoginPage from './pages/Login/LoginPage';
 import ChangePasswordPage from './pages/Login/ChangePasswordPage';
 import ToastContainer, { ToastMessage } from './components/ui/Toast';
@@ -34,15 +35,20 @@ const queryClient = new QueryClient({
 
 export type AddToast = (type: 'success' | 'error' | 'info', title: string, description?: string) => void;
 
-function MeetingRoute({ addToast, canShare }: { addToast: AddToast; canShare: boolean }) {
+function MeetingRoute({ addToast, canShare, canAssign }: { addToast: AddToast; canShare: boolean; canAssign: boolean }) {
   const { id = '' } = useParams();
-  return <MeetingPage key={id} meetingId={id} addToast={addToast} canShare={canShare} />;
+  return <MeetingPage key={id} meetingId={id} addToast={addToast} canShare={canShare} canAssign={canAssign} />;
 }
 
-function AuthedApp({ user, onLogout, addToast }: { user: User; onLogout: () => void; addToast: AddToast }) {
+function AuthedApp(props: { user: User; onLogout: () => void; addToast: AddToast }) {
+  return <AccessProvider><AuthedRoutes {...props} /></AccessProvider>;
+}
+
+function AuthedRoutes({ user, onLogout, addToast }: { user: User; onLogout: () => void; addToast: AddToast }) {
   const navigate = useNavigate();
   const openMeeting = (id: string) => navigate(`/meetings/${id}`);
-  const isAdmin = user.role === 'admin';
+  const { can, me, loading } = useAccess();
+  const isAdmin = can('workspace.settings');
   const [motion, setMotion] = useState(() => {
     try { return localStorage.getItem('ms-motion') !== 'off'; } catch { return true; }
   });
@@ -59,12 +65,12 @@ function AuthedApp({ user, onLogout, addToast }: { user: User; onLogout: () => v
         <Route path="/ask" element={<ProjectAskPage />} />
         <Route path="/digest" element={<DigestPage />} />
         <Route path="/analytics" element={<OverviewPage user={user} onOpen={openMeeting} addToast={addToast} />} />
-        <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} showOwner={user.role === 'admin' || user.role === 'manager'} />} />
-        <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} canShare={user.role === 'admin' || user.role === 'manager'} />} />
-        <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} canUseOdoo={user.role === 'admin' || user.role === 'manager'} />} />
+        <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} showOwner={me?.role.is_manager || isAdmin} />} />
+        <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} canShare={can('share.manage')} canAssign={can('odoo.send')} />} />
+        <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} canUseOdoo={can('odoo.send')} />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/tasks" element={<TasksPage user={user} addToast={addToast} />} />
-        <Route path="/users" element={isAdmin ? <UsersPage me={user} addToast={addToast} /> : <Navigate to="/" replace />} />
+        <Route path="/users" element={loading ? null : can('team.view') ? <TeamPage me={user} addToast={addToast} /> : <Navigate to="/" replace />} />
         <Route path="/settings" element={<SettingsPage addToast={addToast} isAdmin={isAdmin} motion={motion} onMotionChange={setMotion} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
