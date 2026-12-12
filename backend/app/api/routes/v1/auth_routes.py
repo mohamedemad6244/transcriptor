@@ -17,13 +17,13 @@ controller = AuthController()
 
 @router.post("/login", response_model=LoginResponseSchema)
 def login(body: LoginRequestSchema, db=Depends(get_db)):
-    return controller.login(db, body.username, body.password)
+    return controller.login(db, body.username, body.password, body.workspace)
 
 
 @router.post("/password-reset-requests")
 def request_password_reset(body: ResetRequestSchema, db=Depends(get_db)):
     """Login page "forgot password": no sign-in needed. Admins see the request on the Users page."""
-    controller.request_reset(db, body.username)
+    controller.request_reset(db, body.username, body.workspace)
     return {"ok": True}  # same answer whether or not the user exists
 
 
@@ -84,7 +84,8 @@ def list_users(db=Depends(get_db), _admin=Depends(require_perm("team.manage"))):
 
 @router.post("/users", response_model=UserCreatedSchema)
 def create_user(body: UserCreateSchema, db=Depends(get_db), _admin=Depends(require_perm("team.manage"))):
-    user = controller.create_user(db, body)
+    access = getattr(_admin, "access", None)
+    user = controller.create_user(db, body, access.workspace_id if access is not None else None)
     _join_actor_workspace(db, user, _admin)
     return user
 
@@ -176,6 +177,10 @@ def delete_user(user_id: int, db=Depends(get_db), actor=Depends(require_perm("te
                                         MembershipModel.workspace_id != actor.access.workspace_id).count():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail="This person is also in another workspace. Remove them from this workspace in Team → People instead.")
+    from app.api.routes.v1.access_routes import _is_owner
+    if _is_owner(db, actor.access.workspace_id, user_id):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="This person owns the workspace. Move ownership first (Settings → Workspace).")
     deleted = controller.delete_user(db, user_id, actor)
     db.query(MembershipModel).filter_by(user_id=user_id).delete()
     db.commit()

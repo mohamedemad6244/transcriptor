@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Link2, Loader2, PlugZap, ShieldCheck, Trash2 } from 'lucide-react';
+import { Building2, KeyRound, Link2, Loader2, PlugZap, ShieldCheck, Trash2 } from 'lucide-react';
+import { useAccess } from '../../services/access';
+import { Link } from 'react-router-dom';
 import Modal from '../ui/Modal';
 import { apiService } from '../../services/api';
 import { useI18n } from '../../i18n';
@@ -15,6 +17,8 @@ interface AccountModalProps {
 export default function AccountModal({ user: initialUser, onClose, onSaved }: AccountModalProps) {
   const { t } = useI18n();
   const [user, setUser] = useState(initialUser);
+  const { me, can } = useAccess();
+  const ws = me?.workspace;
   // the copy held by the app can be older than a key saved earlier in this session
   useEffect(() => { apiService.me().then(setUser).catch(() => {}); }, []);
   const [current, setCurrent] = useState('');
@@ -50,11 +54,35 @@ export default function AccountModal({ user: initialUser, onClose, onSaved }: Ac
           <p className="truncate font-medium">{user.display_name}</p>
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-neutral-500">
             <span dir="ltr">@{user.username}</span>
-            <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3 w-3" /> {t({ admin: 'Admin', manager: 'Manager', member: 'Member' }[user.role] || user.role)}</span>
+            <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3 w-3" /> {me?.role.name || t({ admin: 'Admin', manager: 'Manager', member: 'Member' }[user.role] || user.role)}</span>
             {user.odoo_user_id ? <span className="inline-flex items-center gap-1"><Link2 className="h-3 w-3" /> Odoo: {user.odoo_user_name}</span> : null}
           </p>
         </div>
       </div>
+      {ws && (
+        <div className="-mt-3 mb-5 flex items-center gap-3 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm dark:border-neutral-700">
+          <Building2 className="h-4 w-4 shrink-0 text-blue-600" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-neutral-500">{t('Workspace')}</p>
+            <p className="truncate font-medium">{ws.name}</p>
+          </div>
+          <div className="text-end">
+            <p className="text-xs text-neutral-500">{t('Workspace ID')}</p>
+            <code dir="ltr" className="rounded bg-neutral-100 px-1.5 py-0.5 text-sm font-semibold dark:bg-neutral-800">{ws.code}</code>
+          </div>
+        </div>
+      )}
+      {ws && (
+        <p className="-mt-3 mb-5 flex flex-wrap items-center gap-x-2 px-1 text-xs text-neutral-500">
+          <span>{t('Owner')}: <strong className="text-neutral-700 dark:text-neutral-200">{ws.owner?.name ?? '—'}</strong>
+            {ws.owner?.id === user.id && <> ({t('you')})</>}</span>
+          {can('workspace.settings') && (
+            <Link to="/settings?section=workspace" onClick={onClose} className="ms-auto font-medium text-blue-600 hover:underline dark:text-blue-400">
+              {t('Manage workspace')}
+            </Link>
+          )}
+        </p>
+      )}
 
       <form onSubmit={submit} className="space-y-3" autoComplete="off">
         <h3 className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="h-4 w-4 text-blue-600" /> {t('Change password')}</h3>

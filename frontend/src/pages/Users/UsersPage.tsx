@@ -22,8 +22,15 @@ interface UsersPageProps {
   addToast: (type: 'success' | 'error' | 'info', title: string, description?: string) => void;
   /** Team page tabs, shown under the banner. */
   tabs?: React.ReactNode;
-  /** Roles and departments per person, shown above the account list. */
-  members?: React.ReactNode;
+  /** Workspace role and departments per person, shown as columns of the same table. */
+  access?: PeopleAccess;
+}
+
+export interface PeopleAccess {
+  roleOptions: { value: string; label: string }[];
+  roleOf: (userId: number) => string;
+  role: (userId: number) => React.ReactNode;
+  departments: (userId: number) => React.ReactNode;
 }
 
 const roleLabel: Record<Role, string> = { admin: 'Admin', manager: 'Manager', member: 'Member' };
@@ -108,7 +115,7 @@ function NewUserModal({ odooReady, onClose, onCreated, addToast }: {
 
 const isOnHold = (u: User) => !!u.hold_until && new Date(u.hold_until + 'Z') > new Date();
 
-export default function UsersPage({ me, addToast, tabs, members }: UsersPageProps) {
+export default function UsersPage({ me, addToast, tabs, access }: UsersPageProps) {
   const { t, locale } = useI18n();
   const users = useUsers(true);
   const updateUser = useUpdateUser();
@@ -125,14 +132,14 @@ export default function UsersPage({ me, addToast, tabs, members }: UsersPageProp
   const [viewing, setViewing] = useState<User | null>(null);
   const setStatus = useSetUserStatus();
   const [query, setQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<Role | ''>('');
+  const [roleFilter, setRoleFilter] = useState('');
 
   const all = users.data || [];
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return all.filter((u) => (!roleFilter || u.role === roleFilter)
+    return all.filter((u) => (!roleFilter || (access ? access.roleOf(u.id) === roleFilter : u.role === roleFilter))
       && (!q || u.username.toLowerCase().includes(q) || u.display_name.toLowerCase().includes(q)));
-  }, [all, query, roleFilter]);
+  }, [all, query, roleFilter, access]);
 
   const onError = (err: unknown) => addToast('error', t('Update failed'), (err as Error).message);
 
@@ -198,7 +205,6 @@ export default function UsersPage({ me, addToast, tabs, members }: UsersPageProp
         <button onClick={() => setNewOpen(true)} className="btn-primary"><UserPlus className="h-4 w-4" /> {t('Invite user')}</button>
       </header>
       {tabs}
-      {members}
 
       {all.some((u) => u.reset_requested_at) && (
         <section className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
@@ -244,8 +250,9 @@ export default function UsersPage({ me, addToast, tabs, members }: UsersPageProp
             <input name="user-search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder={t('Search users')} className="input !ps-9" />
           </div>
-          <Select value={roleFilter} onChange={(v) => setRoleFilter(v as Role | '')} options={[
-            { value: '', label: t('All roles') }, ...(['admin', 'manager', 'member'] as Role[]).map((r) => ({ value: r, label: t(roleLabel[r]) })),
+          <Select value={roleFilter} onChange={(v) => setRoleFilter(v)} ariaLabel={t('Filter by role')} options={[
+            { value: '', label: t('All roles') },
+            ...(access ? access.roleOptions : (['admin', 'manager', 'member'] as Role[]).map((r) => ({ value: r, label: t(roleLabel[r]) }))),
           ]} />
         </div>
 
@@ -255,6 +262,7 @@ export default function UsersPage({ me, addToast, tabs, members }: UsersPageProp
               <tr>
                 <th className="px-4 py-2.5 text-start font-medium">{t('User')}</th>
                 <th className="px-4 py-2.5 text-start font-medium">{t('Role')}</th>
+                {access && <th className="px-4 py-2.5 text-start font-medium">{t('Departments')}</th>}
                 {odooReady && <th className="px-4 py-2.5 text-start font-medium">Odoo</th>}
                 <th className="px-4 py-2.5 text-start font-medium">{t('Status')}</th>
                 <th className="px-4 py-2.5 text-end font-medium">{t('Actions')}</th>
@@ -262,7 +270,7 @@ export default function UsersPage({ me, addToast, tabs, members }: UsersPageProp
             </thead>
             <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
               {users.isLoading && (
-                <tr><td colSpan={5} className="py-10 text-center text-neutral-400"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>
+                <tr><td colSpan={7} className="py-10 text-center text-neutral-400"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>
               )}
               {shown.map((u) => {
                 const isMe = u.id === me.id;
@@ -281,7 +289,12 @@ export default function UsersPage({ me, addToast, tabs, members }: UsersPageProp
                         </div>
                       </button>
                     </td>
-                    <td className="px-4 py-3">
+                    {access ? (
+                      <>
+                        <td className="px-4 py-3">{access.role(u.id)}</td>
+                        <td className="min-w-[240px] px-4 py-3">{access.departments(u.id)}</td>
+                      </>
+                    ) : <td className="px-4 py-3">
                       {isMe ? (
                         <span className={`chip ${roleStyle[u.role]}`}><ShieldCheck className="h-3 w-3" /> {t(roleLabel[u.role])}</span>
                       ) : (
@@ -289,7 +302,7 @@ export default function UsersPage({ me, addToast, tabs, members }: UsersPageProp
                           triggerClassName={`chip !px-3 !py-1 font-semibold ${roleStyle[u.role]}`}
                           options={(['member', 'manager', 'admin'] as Role[]).map((r) => ({ value: r, label: t(roleLabel[r]) }))} />
                       )}
-                    </td>
+                    </td>}
                     {odooReady && (
                       <td className="px-4 py-3">
                         <OdooUserPicker compact value={u.odoo_user_id ?? null}
@@ -328,7 +341,7 @@ export default function UsersPage({ me, addToast, tabs, members }: UsersPageProp
                 );
               })}
               {!users.isLoading && shown.length === 0 && (
-                <tr><td colSpan={5} className="py-10 text-center text-sm text-neutral-400">{t('No users match.')}</td></tr>
+                <tr><td colSpan={7} className="py-10 text-center text-sm text-neutral-400">{t('No users match.')}</td></tr>
               )}
             </tbody>
           </table>

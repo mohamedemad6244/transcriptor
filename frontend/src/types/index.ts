@@ -212,6 +212,8 @@ export interface Project {
   open_action_items: number;
   odoo_project_id?: number | null;
   odoo_project_name?: string;
+  /** Teams on this project. Empty = open to the whole workspace. */
+  departments?: { id: number; name: string; color: string }[];
 }
 
 export interface SearchResult {

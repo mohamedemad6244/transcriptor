@@ -21,6 +21,43 @@ class ProjectBody(BaseModel):
     color: str = "indigo"
     odoo_project_id: int | None = None
     odoo_project_name: str = ""
+    departments: list[int] | None = None     # teams on this project; None = leave as they are
+
+
+class ProjectTeamsBody(BaseModel):
+    departments: list[int]
+
+
+def project_teams(db, project_id: int) -> list[int]:
+    from app.models.access_model import ProjectDepartmentModel
+    return [r.department_id for r in db.query(ProjectDepartmentModel).filter_by(project_id=project_id)
+            .order_by(ProjectDepartmentModel.id)]
+
+
+def set_project_teams(db, project, department_ids: list[int]) -> None:
+    """Replace a project's teams with departments of the project's own workspace."""
+    from app.models.access_model import DepartmentModel, ProjectDepartmentModel
+    keep = []
+    for department_id in dict.fromkeys(department_ids):
+        d = db.get(DepartmentModel, department_id)
+        if not d or (project.workspace_id is not None and d.workspace_id != project.workspace_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
+        keep.append(d.id)
+    db.query(ProjectDepartmentModel).filter_by(project_id=project.id).delete(synchronize_session=False)
+    for department_id in keep:
+        db.add(ProjectDepartmentModel(project_id=project.id, department_id=department_id))
+    db.flush()
+
+
+def can_see_project(user, teams: list[int]) -> bool:
+    """No team: everyone in the workspace. With teams: people in one of them, or anyone whose
+    role reaches every project."""
+    access = getattr(user, "access", None)
+    if not teams or access is None or access.workspace_id is None:
+        return True
+    if access.is_admin or access.reach("projects.view") == "all" or access.has("projects.manage"):
+        return True
+    return bool(set(teams) & set(access.my_departments()))
 
 
 class ShareBody(BaseModel):
@@ -28,9 +65,15 @@ class ShareBody(BaseModel):
     include_transcript: bool = False
 
 
-def _project_dict(project, meetings: list) -> dict:
+def _project_dict(project, meetings: list, db=None) -> dict:
     mine = [m for m in meetings if m.project_id == project.id]
+    teams = []
+    if db is not None:
+        from app.models.access_model import DepartmentModel
+        teams = [{"id": d.id, "name": d.name, "color": d.color}
+                 for d in (db.get(DepartmentModel, i) for i in project_teams(db, project.id)) if d]
     return {
+        "departments": teams,
         "id": project.id, "name": project.name, "client": project.client or "", "color": project.color or "indigo",
         "odoo_project_id": project.odoo_project_id, "odoo_project_name": project.odoo_project_name or "",
         "meetings": len(mine),
@@ -49,7 +92,7 @@ def _project_in_workspace(db, project_id: int, user):
     return project
 
 
-def _clean(body: ProjectBody) -> dict:
+def _clean(body: ProjectBody) -> dict:  # noqa: D401 - the stored fields, without teams
     name = body.name.strip()
     if not name:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The name cannot be empty")
@@ -71,7 +114,7 @@ def list_projects(db=Depends(get_db), _user=Depends(get_current_user)):
     if ws is not None:
         query = query.filter(ProjectModel.workspace_id == ws)
     projects = query.order_by(ProjectModel.name).all()
-    return [_project_dict(p, meetings) for p in projects]
+    return [_project_dict(p, meetings, db) for p in projects if can_see_project(_user, project_teams(db, p.id))]
 
 
 @router.post("/projects")
@@ -81,9 +124,12 @@ def create_project(body: ProjectBody, db=Depends(get_db), _user=Depends(require_
     project = ProjectModel(created_at=datetime.utcnow(), workspace_id=workspace_of(_user),
                            department_id=access.department_id if access else None, **_clean(body))
     db.add(project)
+    db.flush()
+    if body.departments:
+        set_project_teams(db, project, body.departments)
     db.commit()
     db.refresh(project)
-    return _project_dict(project, [])
+    return _project_dict(project, [], db)
 
 
 @router.put("/projects/{project_id}")
@@ -92,8 +138,22 @@ def update_project(project_id: int, body: ProjectBody, db=Depends(get_db),
     project = _project_in_workspace(db, project_id, _user)
     for key, value in _clean(body).items():
         setattr(project, key, value)
+    if body.departments is not None:
+        set_project_teams(db, project, body.departments)
     db.commit()
-    return _project_dict(project, db.query(MeetingModel).filter(MeetingModel.project_id == project_id).all())
+    return _project_dict(project, db.query(MeetingModel).filter(MeetingModel.project_id == project_id).all(), db)
+
+
+@router.put("/projects/{project_id}/departments")
+def set_project_departments(project_id: int, body: ProjectTeamsBody, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Set the teams on a project (from the project or from a department card)."""
+    access = getattr(_user, "access", None)
+    if access is not None and access.workspace_id is not None and not (access.has("projects.manage") or access.has("roles.manage")):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission for this.")
+    project = _project_in_workspace(db, project_id, _user)
+    set_project_teams(db, project, body.departments)
+    db.commit()
+    return _project_dict(project, db.query(MeetingModel).filter(MeetingModel.project_id == project_id).all(), db)
 
 
 @router.delete("/projects/{project_id}")
@@ -101,6 +161,8 @@ def delete_project(project_id: int, db=Depends(get_db), _user=Depends(require_pe
     """Deletes the project only; its meetings stay, without a project."""
     project = _project_in_workspace(db, project_id, _user)
     db.query(MeetingModel).filter(MeetingModel.project_id == project_id).update({"project_id": None})
+    from app.models.access_model import ProjectDepartmentModel
+    db.query(ProjectDepartmentModel).filter_by(project_id=project_id).delete(synchronize_session=False)
     db.delete(project)
     db.commit()
     return {"deleted": True}

@@ -2,7 +2,7 @@ import PageArtwork from '../../components/ui/PageArtwork';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Activity, BookA, Bot, Cable, CheckCircle2, CircleDollarSign, Eye, Loader2, Lock, PlugZap, Save, Monitor, X,
+  Activity, BookA, Bot, Building2, Cable, CheckCircle2, CircleDollarSign, Eye, Loader2, Lock, PlugZap, Save, Monitor, X,
 } from 'lucide-react';
 import {
   useAppSettings, useGlossary, useOdooSettings, useSaveAppSettings, useSaveGlossary, useSaveOdooSettings, useTestOdoo,
@@ -11,7 +11,7 @@ import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
 import { AppSettings } from '../../types';
 import Select from '../../components/ui/Select';
-import { ManagersAccessForm, OdooSwitch } from './WorkspaceSettings';
+import { ManagersAccessForm, OdooSwitch, WorkspaceForm } from './WorkspaceSettings';
 import { useAccess } from '../../services/access';
 
 interface SettingsPageProps {
@@ -21,9 +21,10 @@ interface SettingsPageProps {
   addToast: AddToast;
 }
 
-type SectionKey = 'ai' | 'costs' | 'glossary' | 'odoo' | 'langfuse' | 'access' | 'appearance';
+type SectionKey = 'workspace' | 'ai' | 'costs' | 'glossary' | 'odoo' | 'langfuse' | 'access' | 'appearance';
 
 const SECTIONS: { key: SectionKey; label: string; icon: React.ReactNode; tone: string }[] = [
+  { key: 'workspace', label: 'Workspace', icon: <Building2 className="h-4 w-4" />, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
   { key: 'appearance', label: 'Appearance', icon: <Monitor size={16} />, tone: 'bg-[var(--workspace-tint)] text-[var(--workspace-link)]' },
   { key: 'ai', label: 'AI and transcription', icon: <Bot className="h-4 w-4" />, tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300' },
   { key: 'costs', label: 'Prices', icon: <CircleDollarSign className="h-4 w-4" />, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
@@ -318,8 +319,8 @@ export default function SettingsPage({ addToast, isAdmin, motion, onMotionChange
   // appearance, the Odoo switch and access.
   const serverAdmin = Boolean(me?.server_admin);
   const sections = !isAdmin ? SECTIONS.filter(s => s.key === 'appearance')
-    : serverAdmin ? SECTIONS : SECTIONS.filter(s => ['appearance', 'odoo', 'access'].includes(s.key));
-  const active = sections.find(s => s.key === params.get('section'))?.key ?? (isAdmin ? 'ai' : 'appearance');
+    : serverAdmin ? SECTIONS : SECTIONS.filter(s => ['workspace', 'appearance', 'odoo', 'access'].includes(s.key));
+  const active = sections.find(s => s.key === params.get('section'))?.key ?? (isAdmin ? 'workspace' : 'appearance');
   const go = (key: SectionKey) => setParams(p => { p.set('section', key); return p; });
   const section = (key: SectionKey) => SECTIONS.find((s) => s.key === key)!;
 
@@ -358,6 +359,11 @@ export default function SettingsPage({ addToast, isAdmin, motion, onMotionChange
           </SectionCard>
 
           {isAdmin && <>
+            <SectionCard active={active} id="workspace" title={t('Workspace')} icon={section('workspace').icon} tone={section('workspace').tone}
+              description={t('Name, ID and owner of this workspace.')}>
+              <WorkspaceForm addToast={addToast} />
+            </SectionCard>
+
             <SectionCard active={active} id="ai" title={t('AI and transcription')} icon={section('ai').icon} tone={section('ai').tone}
               description={t('The OpenAI key and the models used for transcription, speakers and analysis.')}>
               <AppSettingsForm

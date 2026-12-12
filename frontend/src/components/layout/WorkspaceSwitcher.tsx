@@ -46,7 +46,7 @@ export default function WorkspaceSwitcher() {
         <span aria-hidden="true" style={current ? { background: current.color, color: '#fff' } : undefined}>{initial(current?.name || 'M')}</span>
         <div className="min-w-0 flex-1">
           <strong className="block truncate">{current?.name || 'MeetScribe'}</strong>
-          <small>{me?.role.name ? `${me.role.name}${me.department ? ' · ' + me.department.name : ''}` : t('Meeting workspace')}</small>
+          <small>{me?.role.name ? `${me.role.name}${me.department ? ' · ' + me.department.name + ((me.departments?.length || 0) > 1 ? ` +${(me.departments?.length || 1) - 1}` : '') : ''}` : t('Meeting workspace')}</small>
         </div>
         <ChevronsUpDown className="h-4 w-4 shrink-0 text-[var(--workspace-muted)]" />
       </button>
@@ -58,7 +58,7 @@ export default function WorkspaceSwitcher() {
             <button key={w.id} type="button" role="menuitem" aria-current={w.id === current?.id} onClick={() => switchTo(w.id)}>
               <span className="ws-tile" style={{ background: w.color }}>{initial(w.name)}</span>
               <span className="min-w-0 flex-1"><strong className="block truncate">{w.name}</strong>
-                <small className="text-xs text-[var(--workspace-muted)]">{w.role}</small></span>
+                <small className="text-xs text-[var(--workspace-muted)]">{w.role} · <span dir="ltr">{w.code}</span></small></span>
               {busy === w.id ? <Loader2 className="h-4 w-4 animate-spin" /> : w.id === current?.id && <Check className="h-4 w-4 text-[var(--workspace-link)]" />}
             </button>
           ))}

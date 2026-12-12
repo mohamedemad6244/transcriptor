@@ -11,15 +11,36 @@ ROLES = {"admin", "manager", "member"}
 class AuthController:
 
     @staticmethod
-    def login(db, username: str, password: str):
-        user = UserRepository.get_by_username(db, username.strip())
-        if not user or not verify_password(password, user.password_hash):
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="اسم المستخدم أو كلمة السر غلط")
+    def login(db, username: str, password: str, workspace: str = ""):
+        from app.models.user_model import UserModel
+        from app.services.workspace_service import account_in, find_workspace, memberships_for
+        name = username.strip().lower()
+        wrong = HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Wrong workspace, username or password.")
+        if workspace.strip():
+            # same answer for an unknown workspace, a stranger and a wrong password, so nothing can be probed
+            spaces = find_workspace(db, workspace)
+            user, ws_id = None, None
+            for ws in spaces:
+                user, ws_id = account_in(db, ws.id, name), ws.id
+                if user:
+                    break
+            if not user or not verify_password(password, user.password_hash):
+                raise wrong
+            mine = [m for m in memberships_for(db, user.id) if m.workspace_id == ws_id]
+            if not mine:
+                raise wrong
+        else:
+            found = db.query(UserModel).filter(UserModel.username == name).all()
+            if len(found) > 1:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                                    detail="Type your workspace ID to sign in.")
+            user = found[0] if found else None
+            if not user or not verify_password(password, user.password_hash):
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="اسم المستخدم أو كلمة السر غلط")
+            mine = memberships_for(db, user.id)
         AuthController.check_can_sign_in(user)
         from datetime import datetime
         user = UserRepository.update(db, user.id, {"last_login_at": datetime.utcnow()})
-        from app.services.workspace_service import memberships_for
-        mine = memberships_for(db, user.id)
         return {"token": create_token(user.id, user.username, user.role, mine[0].workspace_id if mine else None),
                 "user": user}
 
@@ -36,11 +57,13 @@ class AuthController:
                                 detail=f"This account is on hold until {until} UTC{reason}.")
 
     @staticmethod
-    def create_user(db, body):
+    def create_user(db, body, workspace_id: int | None = None):
         username = body.username.strip().lower()
         if body.role not in ROLES:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="الدور لازم يكون admin أو manager أو member")
-        if UserRepository.get_by_username(db, username):
+        from app.services.workspace_service import username_taken
+        if (username_taken(db, workspace_id, username) if workspace_id is not None
+                else UserRepository.get_by_username(db, username)):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="اسم المستخدم ده موجود")
         password = (body.password or "").strip()
         if password and len(password) < 6:
@@ -49,6 +72,7 @@ class AuthController:
         user = UserRepository.create(
             db,
             username=username,
+            workspace_id=workspace_id,
             display_name=body.display_name.strip() or username,
             password_hash=hash_password(temporary),
             role=body.role,
@@ -66,11 +90,18 @@ class AuthController:
         return "".join(secrets.choice(alphabet) for _ in range(10))
 
     @staticmethod
-    def request_reset(db, username: str) -> None:
+    def request_reset(db, username: str, workspace: str = "") -> None:
         """Mark that this user asked for a new password. Silent when the user does not
         exist, so the login page cannot be used to find out which usernames exist."""
         from datetime import datetime
-        user = UserRepository.get_by_username(db, (username or "").strip().lower())
+        from app.models.user_model import UserModel
+        from app.services.workspace_service import account_in, find_workspace
+        name = (username or "").strip().lower()
+        if workspace.strip():
+            user = next((u for u in (account_in(db, w.id, name) for w in find_workspace(db, workspace)) if u), None)
+        else:
+            found = db.query(UserModel).filter(UserModel.username == name).all()
+            user = found[0] if len(found) == 1 else None
         if user and user.is_active:
             UserRepository.update(db, user.id, {"reset_requested_at": datetime.utcnow()})
 

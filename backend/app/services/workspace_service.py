@@ -37,12 +37,44 @@ def create_departments(db: Session, workspace_id: int, names=DEFAULT_DEPARTMENTS
     return rows
 
 
+def username_taken(db: Session, workspace_id: int, username: str, except_user: int | None = None) -> bool:
+    """Is this username already used by someone in this workspace (as home or as member)?"""
+    from app.models.user_model import UserModel
+    name = (username or "").strip().lower()
+    member_ids = {m.user_id for m in db.query(MembershipModel).filter_by(workspace_id=workspace_id)}
+    return any(u.id != except_user and (u.workspace_id == workspace_id or u.id in member_ids)
+               for u in db.query(UserModel).filter(UserModel.username == name))
+
+
+def account_in(db: Session, workspace_id: int, username: str):
+    """The account called username in this workspace: its home account first, else a member."""
+    from app.models.user_model import UserModel
+    found = db.query(UserModel).filter(UserModel.username == (username or "").strip().lower()).all()
+    member_ids = {m.user_id for m in db.query(MembershipModel).filter_by(workspace_id=workspace_id)}
+    home = [u for u in found if u.workspace_id == workspace_id]
+    return (home or [u for u in found if u.id in member_ids] or [None])[0]
+
+
+def code_for(workspace_id: int) -> str:
+    return f"mts-{workspace_id:03d}"
+
+
+def find_workspace(db: Session, text: str) -> list[WorkspaceModel]:
+    """Workspaces matching what was typed at sign-in: the code (mts-001) or the exact name, any case."""
+    wanted = (text or "").strip().lower()
+    if not wanted:
+        return []
+    return [w for w in db.query(WorkspaceModel).all()
+            if (w.code or code_for(w.id)).lower() == wanted or (w.name or "").strip().lower() == wanted]
+
+
 def create_workspace(db: Session, name: str, color: str, creator_id: int, with_departments: bool = True) -> WorkspaceModel:
     """A new, empty workspace whose creator is its Admin. Odoo starts off."""
     workspace = WorkspaceModel(name=name, color=color or "#155dfc", odoo_enabled=False,
                                managers_see_all=False, created_by=creator_id, created_at=datetime.utcnow())
     db.add(workspace)
     db.flush()
+    workspace.code = code_for(workspace.id)
     roles = create_default_roles(db, workspace.id)
     departments = create_departments(db, workspace.id) if with_departments else []
     db.add(MembershipModel(user_id=creator_id, workspace_id=workspace.id, role_id=roles["admin"].id,
@@ -66,6 +98,7 @@ def bootstrap(db: Session, meeting_visibility: str = "all") -> None:
                                    managers_see_all=False, created_at=datetime.utcnow())
         db.add(workspace)
         db.flush()
+        workspace.code = code_for(workspace.id)
         create_default_roles(db, workspace.id, "own" if meeting_visibility == "own" else "all")
         db.add(DepartmentModel(workspace_id=workspace.id, name="General", color="#62748e"))
         create_departments(db, workspace.id)
@@ -73,7 +106,9 @@ def bootstrap(db: Session, meeting_visibility: str = "all") -> None:
 
     general = _general(db, workspace.id)
     for user in db.query(UserModel).all():
-        ensure_membership(db, user, workspace, general)
+        first = ensure_membership(db, user, workspace, general)
+        if user.workspace_id is None and first is not None:
+            user.workspace_id = first.workspace_id      # older accounts: home = first workspace
 
     db.query(MeetingModel).filter(MeetingModel.workspace_id.is_(None)).update(
         {"workspace_id": workspace.id}, synchronize_session=False)
@@ -136,6 +171,45 @@ def join_workspace(db: Session, user, workspace_id: int) -> None:
     db.commit()
 
 
+def teams(db: Session, membership) -> list[tuple[int, bool]]:
+    """[(department_id, is_head)] for a membership, main department first."""
+    from app.models.access_model import MembershipDepartmentModel
+    rows = (db.query(MembershipDepartmentModel).filter_by(membership_id=membership.id)
+            .order_by(MembershipDepartmentModel.id).all())
+    if rows:
+        out = [(r.department_id, bool(r.is_head)) for r in rows]
+        main = membership.department_id
+        out.sort(key=lambda item: item[0] != main)
+        return out
+    return [(membership.department_id, bool(membership.is_head))] if membership.department_id else []
+
+
+def set_teams(db: Session, membership, items: list[tuple[int, bool]]) -> None:
+    """Replace a person's departments. The first one becomes their main department."""
+    from app.models.access_model import MembershipDepartmentModel
+    seen, clean = set(), []
+    for department_id, is_head in items:
+        if department_id not in seen:
+            seen.add(department_id)
+            clean.append((department_id, bool(is_head)))
+    db.query(MembershipDepartmentModel).filter_by(membership_id=membership.id).delete(synchronize_session=False)
+    for department_id, is_head in clean:
+        db.add(MembershipDepartmentModel(membership_id=membership.id, department_id=department_id, is_head=is_head))
+    membership.department_id = clean[0][0] if clean else None
+    membership.is_head = any(head for _, head in clean)
+    db.flush()
+
+
+def department_people(db: Session, workspace_id: int, department_id: int) -> list[tuple[int, bool]]:
+    """[(user_id, is_head)] for everyone in a department."""
+    out = []
+    for m in db.query(MembershipModel).filter_by(workspace_id=workspace_id).all():
+        for dep, head in teams(db, m):
+            if dep == department_id:
+                out.append((m.user_id, head))
+    return out
+
+
 def memberships_for(db: Session, user_id: int) -> list[MembershipModel]:
     return db.query(MembershipModel).filter_by(user_id=user_id).order_by(MembershipModel.id).all()
 
@@ -154,11 +228,13 @@ def load_access(db: Session, user, workspace_id: int | None = None) -> Access:
         return Access(user_id=user.id, workspace_id=None)
     workspace = db.get(WorkspaceModel, membership.workspace_id)
     role = db.get(RoleModel, membership.role_id)
+    mine = teams(db, membership)
     return Access(
+        department_ids=frozenset(d for d, _ in mine), head_ids=frozenset(d for d, head in mine if head),
         user_id=user.id, workspace_id=membership.workspace_id,
         role_id=role.id if role else None, role_name=role.name if role else "",
         is_admin=bool(role and role.is_system), is_manager=bool(role and role.is_manager),
-        department_id=membership.department_id, is_head=bool(membership.is_head),
+        department_id=membership.department_id, is_head=any(head for _, head in mine),
         sees_all=bool(membership.sees_all),
         managers_see_all=bool(workspace and workspace.managers_see_all),
         odoo_enabled=bool(workspace and workspace.odoo_enabled),

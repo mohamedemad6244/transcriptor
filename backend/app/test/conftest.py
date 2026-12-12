@@ -63,10 +63,10 @@ def fake_openai(monkeypatch):
     monkeypatch.setattr(LLMService, "_call", fake_call)
 
 
-def activate_user(client, username: str, temporary: str, password: str = "secret1") -> dict:
+def activate_user(client, username: str, temporary: str, password: str = "secret1", workspace: str = "") -> dict:
     """First login of a new user: sign in with the temporary password, choose a real one.
     Returns auth headers for the user."""
-    token = client.post("/auth/login", json={"username": username, "password": temporary}).json()["token"]
+    token = client.post("/auth/login", json={"username": username, "password": temporary, "workspace": workspace}).json()["token"]
     headers = {"Authorization": f"Bearer {token}"}
     r = client.put("/auth/me/password", headers=headers, json={"old_password": temporary, "new_password": password})
     assert r.status_code == 200, r.text

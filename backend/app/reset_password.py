@@ -23,10 +23,20 @@ def main(argv: list[str]) -> int:
             return 1
         if argv[0] == "--list":
             for user in UserRepository.get_all(db):
-                print(f"{user.username:20} {user.role:8} {'active' if user.is_active else 'disabled'}")
+                print(f"{user.username:20} {user.role:8} ws={user.workspace_id} {'active' if user.is_active else 'disabled'}")
             return 0
 
-        user = UserRepository.get_by_username(db, argv[0].strip().lower())
+        from app.models.user_model import UserModel
+        from app.services.workspace_service import account_in, find_workspace
+        name = argv[0].strip().lower()
+        if len(argv) > 1:   # python -m app.reset_password ahmed mts-002
+            user = next((u for u in (account_in(db, w.id, name) for w in find_workspace(db, argv[1])) if u), None)
+        else:
+            found = db.query(UserModel).filter(UserModel.username == name).all()
+            if len(found) > 1:
+                print(f"{len(found)} workspaces have {name!r}. Add the workspace ID: python -m app.reset_password {name} mts-002")
+                return 2
+            user = found[0] if found else None
         if not user:
             print(f"No user called {argv[0]!r}. See: python -m app.reset_password --list")
             return 2

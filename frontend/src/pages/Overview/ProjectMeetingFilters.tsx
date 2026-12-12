@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import Select from '../../components/ui/Select';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 
@@ -24,16 +25,14 @@ export default function ProjectMeetingFilters({ projects, meetings, project, mee
 
   return <div className="grid max-w-3xl gap-3 sm:grid-cols-2">
       <div className="min-w-0"><label className="label" htmlFor={filterId + '-project'}>{t('Project')}</label>
-        <select id={filterId + '-project'} value={project} className="input" onChange={e => changeFilter('project', e.target.value)}>
-          <option value={allProjects}>{t('All projects')}</option>
-          {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <Select id={filterId + '-project'} className="w-full" value={String(project)}
+          options={[{ value: String(allProjects), label: t('All projects') }, ...projects.map(p => ({ value: String(p.id), label: p.name }))]}
+          onChange={v => changeFilter('project', v)} />
       </div>
       <div className="min-w-0"><label className="label" htmlFor={filterId + '-meeting'}>{t('Meeting')}</label>
-        <select id={filterId + '-meeting'} value={meeting} className="input" disabled={!meetings.size} onChange={e => changeFilter('meeting', e.target.value)}>
-          <option value="">{t('All meetings')}</option>
-          {Array.from(meetings, ([id, title]) => <option key={id} value={id} dir="auto">{title}</option>)}
-        </select>
+        <Select id={filterId + '-meeting'} className="w-full" value={String(meeting)} disabled={!meetings.size}
+          options={[{ value: '', label: t('All meetings') }, ...Array.from(meetings, ([id, title]) => ({ value: String(id), label: String(title) }))]}
+          onChange={v => changeFilter('meeting', v)} />
       </div>
     </div>;
 }

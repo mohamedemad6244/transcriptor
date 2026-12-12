@@ -17,6 +17,8 @@ class WorkspaceModel(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False)
+    # Short public id typed at sign-in, e.g. "mts-001". Filled from the id, so it is unique.
+    code = Column(String, default="", index=True)
     color = Column(String, default="#155dfc")
     # Odoo controls are hidden and Odoo calls refused while this is off.
     odoo_enabled = Column(Boolean, default=False)
@@ -66,3 +68,29 @@ class MembershipModel(Base):
     is_head = Column(Boolean, default=False)      # head of department_id
     sees_all = Column(Boolean, default=False)     # per-person exception: sees every department
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class MembershipDepartmentModel(Base):
+    """A person's departments in a workspace: one row per department, head or member there.
+
+    memberships.department_id stays as the person's main department (the default for new
+    meetings) and always equals their first row here. A membership with no rows yet uses
+    memberships.department_id / is_head (data from before people could be in several)."""
+    __tablename__ = "membership_departments"
+    __table_args__ = (UniqueConstraint("membership_id", "department_id", name="uq_membership_department"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    membership_id = Column(Integer, nullable=False, index=True)
+    department_id = Column(Integer, nullable=False, index=True)
+    is_head = Column(Boolean, default=False)
+
+
+class ProjectDepartmentModel(Base):
+    """Which departments (teams) work on a project. A project can have several teams and a
+    team several projects. A project with no team is open to the whole workspace."""
+    __tablename__ = "project_departments"
+    __table_args__ = (UniqueConstraint("project_id", "department_id", name="uq_project_department"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    project_id = Column(Integer, nullable=False, index=True)
+    department_id = Column(Integer, nullable=False, index=True)

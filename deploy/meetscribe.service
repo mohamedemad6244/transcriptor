@@ -1,0 +1,17 @@
+[Unit]
+Description=MeetScribe backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=meetscribe
+Group=meetscribe
+WorkingDirectory=/opt/meetscribe/backend
+EnvironmentFile=/etc/meetscribe/meetscribe.env
+# One process only: the transcription queue runs inside it.
+ExecStart=/opt/meetscribe/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8010 --proxy-headers
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

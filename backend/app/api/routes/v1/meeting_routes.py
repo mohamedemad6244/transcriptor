@@ -49,6 +49,16 @@ def require_transcript(meeting):
 # =========================
 # Plain `def` handlers: FastAPI runs them in a thread pool, so slow work never blocks other requests.
 
+def _upload_department(access, requested: str):
+    """The department a new meeting belongs to: the one picked, if the person is in it, else
+    their main department."""
+    if access is None:
+        return None
+    if requested.strip().isdigit() and int(requested) in access.my_departments():
+        return int(requested)
+    return access.department_id
+
+
 @router.post("", response_model=MeetingResponseSchema)
 def create_meeting(
     background_tasks: BackgroundTasks,
@@ -56,6 +66,7 @@ def create_meeting(
     context: str = Form(""),
     project_id: str = Form(""),
     diarize: str = Form(""),
+    department_id: str = Form(""),
     db=Depends(get_db),
     _user=Depends(get_current_user),
 ):
@@ -72,7 +83,7 @@ def create_meeting(
     meeting = MeetingRepository.update_meeting(db, meeting.id, {
         "owner_id": _user.id, "diarize": diarize.strip().lower() in ("1", "true", "yes", "on"),
         "workspace_id": access.workspace_id if access else None,
-        "department_id": access.department_id if access else None,
+        "department_id": _upload_department(access, department_id),
     })
     if project_id.strip().isdigit():
         from app.models.project_model import ProjectModel

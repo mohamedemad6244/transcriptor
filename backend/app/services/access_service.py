@@ -106,9 +106,11 @@ class Access:
     role_name: str = ""
     is_admin: bool = False
     is_manager: bool = False
-    department_id: int | None = None
-    is_head: bool = False
+    department_id: int | None = None        # main department (new meetings go here by default)
+    is_head: bool = False                   # head of at least one department
     sees_all: bool = False
+    department_ids: frozenset = frozenset()  # every department the person is in
+    head_ids: frozenset = frozenset()        # the departments they head
     managers_see_all: bool = False
     odoo_enabled: bool = False
     permissions: dict = field(default_factory=dict)
@@ -145,11 +147,23 @@ class Access:
             return True
         if owner_id is not None and owner_id == self.user_id:
             return True
+        if department_id is None:
+            return False
         if reach == "department":
-            return department_id is not None and department_id == self.department_id
+            return department_id in self.my_departments()
         if reach == "heads":
-            return self.is_head and department_id is not None and department_id == self.department_id
+            return department_id in self.my_heads()
         return False
+
+    def my_departments(self) -> frozenset:
+        if self.department_ids:
+            return self.department_ids
+        return frozenset({self.department_id}) if self.department_id else frozenset()
+
+    def my_heads(self) -> frozenset:
+        if self.head_ids or self.department_ids:
+            return self.head_ids
+        return frozenset({self.department_id}) if self.department_id and self.is_head else frozenset()
 
     def effective(self) -> dict:
         """{action: reach} for the frontend; Odoo actions dropped while Odoo is off."""

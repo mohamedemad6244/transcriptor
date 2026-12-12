@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Select from '../../components/ui/Select';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useIsMutating } from '@tanstack/react-query';
 import { ArrowUpRight, AudioLines, ChevronRight, FolderKanban, Loader2, MessageCircle, MessagesSquare, Send, Sparkles } from 'lucide-react';
@@ -89,9 +90,9 @@ export default function ProjectAskPage() {
         <aside className="card ask-index" aria-label={t('Meeting conversations')}>
           <div className="ask-index-head"><div className="flex items-center gap-2"><MessagesSquare size={17} className="text-[var(--workspace-link)]"/>
             <h2 className="font-bold">{t('Conversations')}</h2><span className="ask-count">{conversations.length.toLocaleString(locale)}</span></div>
-            <label><span className="label">{t('Project')}</span><select className="input" value={project} onChange={e => setParams(e.target.value ? {project:e.target.value} : {})}>
-              <option value="">{t('All projects')}</option>{projects.data?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select></label>
+            <div><span className="label">{t('Project')}</span><Select className="w-full" ariaLabel={t('Project')} value={project}
+              options={[{ value: '', label: t('All projects') }, ...(projects.data || []).map(p => ({ value: String(p.id), label: p.name }))]}
+              onChange={v => setParams(v ? { project: v } : {})} /></div>
           </div>
           {conversations.length ? <ul className="ask-meetings">{conversations.map(m => <li key={m.id}>
             <button type="button" onClick={() => select(m.id)} aria-current={selected?.id === m.id ? 'true' : undefined}>
@@ -103,9 +104,9 @@ export default function ProjectAskPage() {
             </button>
           </li>)}</ul> : <p className="px-4 py-5 text-sm text-[var(--workspace-muted)]">{t('No saved conversations here yet.')}</p>}
           {fresh.length > 0 && <label className="ask-new"><span className="label">{t('Start a chat')}</span>
-            <select className="input" value={fresh.some(m => m.id === selected?.id) ? selected?.id : ''} onChange={e => select(e.target.value)}>
-              <option value="" disabled>{t('Choose a meeting')}</option>{fresh.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
-            </select>
+            <Select className="w-full" ariaLabel={t('Choose a meeting')} placeholder={t('Choose a meeting')}
+              value={fresh.some(m => m.id === selected?.id) ? String(selected?.id) : ''}
+              options={fresh.map(m => ({ value: String(m.id), label: m.title }))} onChange={v => select(v)} />
           </label>}
         </aside>
         {selected ? <MeetingConversation key={selected.id} id={selected.id} project={projects.data?.find(p => p.id===selected.project_id)?.name}/> :

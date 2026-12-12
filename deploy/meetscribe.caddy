@@ -1,0 +1,22 @@
+# MeetScribe site. Replace meet.example.com with your (sub)domain.
+# Caddy gets the HTTPS certificate on its own once the DNS points here.
+meet.example.com {
+	encode gzip
+
+	# API -> backend (the /api prefix is removed before it reaches FastAPI)
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:8010 {
+			transport http {
+				read_timeout 10m
+				write_timeout 10m
+			}
+		}
+	}
+
+	# React app; unknown paths go to index.html so links and refresh work
+	handle {
+		root * /opt/meetscribe/frontend/dist
+		try_files {path} /index.html
+		file_server
+	}
+}

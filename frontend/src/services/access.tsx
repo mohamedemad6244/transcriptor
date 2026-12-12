@@ -8,7 +8,8 @@ import { API_URL, authStore } from './api';
 export type Reach = 'own' | 'department' | 'heads' | 'all';
 
 export interface WorkspaceInfo {
-  id: number; name: string; color: string; odoo_enabled: boolean; managers_see_all: boolean; role: string;
+  id: number; code: string; name: string; color: string; odoo_enabled: boolean; managers_see_all: boolean; role: string;
+  owner?: { id: number; name: string; username: string } | null;
 }
 
 export interface AccessMe {
@@ -16,6 +17,7 @@ export interface AccessMe {
   workspaces: WorkspaceInfo[];
   role: { id: number | null; name: string; is_admin: boolean; is_manager: boolean };
   department: { id: number; name: string; color: string } | null;
+  departments?: MemberDepartment[];
   is_head: boolean;
   sees_all: boolean;
   odoo_enabled: boolean;
@@ -30,11 +32,14 @@ export interface RoleInfo {
 }
 export interface DepartmentInfo {
   id: number; name: string; color: string; people: number; meetings: number; heads: { id: number; name: string }[];
+  projects?: { id: number; name: string; color: string }[];
 }
+export interface MemberDepartment { id: number; name: string; color: string; is_head: boolean }
 export interface MemberInfo {
   user_id: number; username: string; display_name: string; is_active: boolean; odoo_user_name: string;
   role: { id: number; name: string; color: string; is_system: boolean; is_manager: boolean } | null;
   department: { id: number; name: string; color: string } | null;
+  departments: MemberDepartment[];
   is_head: boolean; sees_all: boolean;
 }
 
@@ -62,6 +67,7 @@ export const accessApi = {
   switchWorkspace: (id: number) => call<{ token: string }>(api.post(`/workspaces/${id}/switch`)),
   updateWorkspace: (body: Partial<Pick<WorkspaceInfo, 'name' | 'color' | 'odoo_enabled' | 'managers_see_all'>>) =>
     call<WorkspaceInfo>(api.put('/workspaces/current', body)),
+  moveOwnership: (userId: number) => call<WorkspaceInfo>(api.put('/workspaces/current/owner', { user_id: userId })),
   roles: () => call<RoleInfo[]>(api.get('/roles')),
   createRole: (body: Partial<RoleInfo>) => call<RoleInfo>(api.post('/roles', body)),
   updateRole: (id: number, body: Partial<RoleInfo>) => call<RoleInfo>(api.put(`/roles/${id}`, body)),
@@ -72,7 +78,10 @@ export const accessApi = {
   updateDepartment: (id: number, body: { name: string; color: string }) => call<DepartmentInfo>(api.put(`/departments/${id}`, body)),
   deleteDepartment: (id: number) => call<{ deleted: boolean }>(api.delete(`/departments/${id}`)),
   members: () => call<MemberInfo[]>(api.get('/members')),
-  updateMember: (userId: number, body: Partial<{ role_id: number; department_id: number; is_head: boolean; sees_all: boolean }>) =>
+  setProjectTeams: (projectId: number, departments: number[]) =>
+    call<unknown>(api.put(`/projects/${projectId}/departments`, { departments })),
+  updateMember: (userId: number, body: Partial<{ role_id: number; department_id: number; is_head: boolean; sees_all: boolean;
+    departments: { id: number; is_head: boolean }[] }>) =>
     call<MemberInfo>(api.put(`/members/${userId}`, body)),
   addMember: (body: { username: string; role_id: number; department_id?: number | null }) =>
     call<MemberInfo>(api.post('/members', body)),

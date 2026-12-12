@@ -5,6 +5,7 @@ import { useProjects, useUploadMeeting } from '../../hooks/useApi';
 import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
 import Select from '../../components/ui/Select';
+import { useAccess } from '../../services/access';
 
 interface NewMeetingModalProps {
   onClose: () => void;
@@ -21,6 +22,9 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
   const { data: projects = [] } = useProjects();
   const [projectId, setProjectId] = useState<number | null>(defaultProjectId);
   const [diarize, setDiarize] = useState(false);
+  const { me } = useAccess();
+  const myDepartments = me?.departments || [];
+  const [departmentId, setDepartmentId] = useState<number | null>(null);
 
   const close = () => {
     if (recording && !confirm(t('A recording is running. Stop it and lose the recording?'))) return;
@@ -28,7 +32,7 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
   };
 
   const handleUpload = (file: File, context: string) => {
-    upload.mutate({ file, context, projectId, diarize }, {
+    upload.mutate({ file, context, projectId, diarize, departmentId: departmentId ?? myDepartments[0]?.id ?? null }, {
       onSuccess: (meeting) => {
         addToast('success', t('Upload complete'), t('Transcription started.'));
         onCreated(meeting.id);
@@ -45,6 +49,14 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
         onError={(m) => addToast('error', t('Recording'), m)}
         onRecordingChange={setRecording}
       >
+        {myDepartments.length > 1 && (
+          <div className="mb-4">
+            <label className="label">{t('Department')}</label>
+            <Select className="w-full" value={String(departmentId ?? myDepartments[0].id)}
+              onChange={(v) => setDepartmentId(Number(v))}
+              options={myDepartments.map((d) => ({ value: String(d.id), label: d.name }))} />
+          </div>
+        )}
         {projects.length > 0 && (
           <div className="mb-4">
             <label className="label">{t('Project (optional)')}</label>

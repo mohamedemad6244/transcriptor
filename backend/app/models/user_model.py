@@ -9,7 +9,10 @@ class UserModel(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    username = Column(String, unique=True, nullable=False, index=True)
+    # Unique inside a workspace only: two workspaces can each have an "ahmed".
+    username = Column(String, nullable=False, index=True)
+    # The workspace the account was made in (its "home"). Sign-in is workspace + username.
+    workspace_id = Column(Integer, nullable=True, index=True)
     display_name = Column(String, nullable=False, default="")
     password_hash = Column(String, nullable=False)
     role = Column(String, nullable=False, default="member")  # admin | manager | member

@@ -13,7 +13,8 @@ from app.models.user_model import UserModel  # noqa: F401
 from app.models.usage_model import UsageLogModel  # noqa: F401
 from app.models.project_model import ProjectModel, ShareLinkModel  # noqa: F401
 from app.models.job_model import JobModel  # noqa: F401
-from app.models.access_model import (DepartmentModel, MembershipModel, RoleModel,  # noqa: F401
+from app.models.access_model import (DepartmentModel, MembershipDepartmentModel, MembershipModel,  # noqa: F401
+                                     ProjectDepartmentModel, RoleModel,  # noqa: F401
                                      WorkspaceModel)
 
 engine = create_engine(
@@ -53,6 +54,8 @@ MIGRATIONS = [
     ("meetings", "department_id", "department_id INTEGER"),
     ("projects", "workspace_id", "workspace_id INTEGER"),
     ("projects", "department_id", "department_id INTEGER"),
+    ("workspaces", "code", "code VARCHAR DEFAULT ''"),
+    ("users", "workspace_id", "workspace_id INTEGER"),
 ]
 
 
@@ -63,6 +66,15 @@ def _apply_migrations():
             if column not in existing:
                 conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {ddl}")
         # ALTER TABLE leaves old rows NULL; list columns must hold a list for the API.
+        conn.exec_driver_sql("UPDATE workspaces SET code = 'mts-' || substr('00' || id, -3, 3) "
+                             "WHERE (code IS NULL OR code = '') AND id < 1000")
+        conn.exec_driver_sql("UPDATE workspaces SET code = 'mts-' || id WHERE code IS NULL OR code = ''")
+        # usernames used to be unique server-wide; now only inside a workspace (checked in code)
+        unique = conn.exec_driver_sql(
+            "SELECT 1 FROM sqlite_master WHERE type='index' AND name='ix_users_username' AND sql LIKE 'CREATE UNIQUE%'").first()
+        if unique:
+            conn.exec_driver_sql("DROP INDEX ix_users_username")
+            conn.exec_driver_sql("CREATE INDEX ix_users_username ON users (username)")
         for column in ("tags", "assignments", "chat", "segments"):
             conn.exec_driver_sql(f"UPDATE meetings SET {column} = '[]' WHERE {column} IS NULL")
         conn.commit()

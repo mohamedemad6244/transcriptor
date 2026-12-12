@@ -51,6 +51,7 @@ export interface ProjectBody {
   color: string;
   odoo_project_id?: number | null;
   odoo_project_name?: string;
+  departments?: number[];
 }
 
 export interface MeetingPatch {
@@ -63,9 +64,9 @@ export interface MeetingPatch {
 
 export const apiService = {
   // ---------- auth ----------
-  async login(username: string, password: string): Promise<LoginResponse> {
+  async login(username: string, password: string, workspace = ''): Promise<LoginResponse> {
     try {
-      return (await api.post('/auth/login', { username, password })).data;
+      return (await api.post('/auth/login', { username, password, workspace })).data;
     } catch (e) { return fail(e); }
   },
 
@@ -132,12 +133,13 @@ export const apiService = {
     return data;
   },
 
-  async uploadMeeting(file: File, context: string, projectId?: number | null, diarize = false): Promise<Meeting> {
+  async uploadMeeting(file: File, context: string, projectId?: number | null, diarize = false, departmentId?: number | null): Promise<Meeting> {
     const form = new FormData();
     form.append('file', file);
     form.append('context', context);
     if (projectId) form.append('project_id', String(projectId));
     if (diarize) form.append('diarize', 'true');
+    if (departmentId) form.append('department_id', String(departmentId));
     try {
       const { data } = await api.post('/meetings', form);
       return data;
@@ -229,8 +231,8 @@ export const apiService = {
   },
 
   /** Login page "forgot password": public, always answers ok. */
-  async requestPasswordReset(username: string): Promise<void> {
-    try { await axios.post(`${API_URL}/auth/password-reset-requests`, { username }); } catch (e) { fail(e); }
+  async requestPasswordReset(username: string, workspace = ""): Promise<void> {
+    try { await axios.post(`${API_URL}/auth/password-reset-requests`, { username, workspace }); } catch (e) { fail(e); }
   },
 
   async setUserStatus(userId: number, body: { action: 'hold' | 'block' | 'activate'; until?: string; reason?: string }): Promise<User> {

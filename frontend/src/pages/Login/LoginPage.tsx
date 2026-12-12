@@ -9,7 +9,7 @@ interface LoginPageProps {
   onLogin: (session: LoginResponse) => void;
 }
 
-function ForgotPassword({ initialUsername }: { initialUsername: string }) {
+function ForgotPassword({ initialUsername, workspace }: { initialUsername: string; workspace: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -37,7 +37,7 @@ function ForgotPassword({ initialUsername }: { initialUsername: string }) {
         e.preventDefault();
         if (!name.trim()) return;
         setState('busy');
-        try { await apiService.requestPasswordReset(name.trim()); } finally { setState('sent'); }
+        try { await apiService.requestPasswordReset(name.trim(), workspace.trim()); } finally { setState('sent'); }
       }}
       className="card mt-4 space-y-3 p-4"
     >
@@ -53,6 +53,7 @@ function ForgotPassword({ initialUsername }: { initialUsername: string }) {
 
 export default function LoginPage({ onLogin }: LoginPageProps) {
   const { t } = useI18n();
+  const [workspace, setWorkspace] = useState(() => localStorage.getItem('ms-workspace') || '');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -60,11 +61,12 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !password) return;
+    if (!workspace.trim() || !username.trim() || !password) return;
     setBusy(true);
     setError('');
     try {
-      const session = await apiService.login(username.trim(), password);
+      const session = await apiService.login(username.trim(), password, workspace.trim());
+      localStorage.setItem('ms-workspace', workspace.trim());
       authStore.set(session.token);
       onLogin(session);
     } catch (err: any) {
@@ -84,11 +86,23 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         </div>
 
         <form onSubmit={submit} className="card p-5 sm:p-6">
+          <label className="label" htmlFor="login-workspace">{t('Workspace')}</label>
+          <input
+            id="login-workspace"
+            value={workspace}
+            onChange={(e) => setWorkspace(e.target.value)}
+            autoFocus={!workspace}
+            autoComplete="organization"
+            dir="auto"
+            placeholder={t('Workspace ID, e.g. mts-001, or its name')}
+            className="input mb-4"
+          />
+
           <label className="label">{t('Username')}</label>
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            autoFocus
+            autoFocus={!!workspace}
             autoComplete="username"
             className="input mb-4"
           />
@@ -108,11 +122,11 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             </p>
           )}
 
-          <button type="submit" disabled={busy || !username.trim() || !password} className="btn-primary w-full">
+          <button type="submit" disabled={busy || !workspace.trim() || !username.trim() || !password} className="btn-primary w-full">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} {t('Sign in')}
           </button>
         </form>
-        <ForgotPassword initialUsername={username} />
+        <ForgotPassword initialUsername={username} workspace={workspace} />
       </div>
     </div>
   );

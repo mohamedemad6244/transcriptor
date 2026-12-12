@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 class LoginRequestSchema(BaseModel):
     username: str
     password: str
+    workspace: str = ""     # code (mts-001) or name; empty = the person's first workspace
 
 
 class UserResponseSchema(BaseModel):
@@ -82,6 +83,7 @@ class UserStatusSchema(BaseModel):
 
 class ResetRequestSchema(BaseModel):
     username: str
+    workspace: str = ""
 
 
 class UserListResponseSchema(BaseModel):

@@ -10,6 +10,8 @@ import { useI18n } from '../../i18n';
 import type { AddToast } from '../../App';
 import { Project, ProjectColor, ProjectProgress } from '../../types';
 import Combobox from '../../components/ui/Combobox';
+import Select from '../../components/ui/Select';
+import { useAccess, useDepartments } from '../../services/access';
 
 interface ProjectsPageProps {
   onOpen: (id: string) => void;
@@ -43,12 +45,14 @@ function ProjectForm({ project, onClose, addToast, canUseOdoo }: { project: Part
   const [color, setColor] = useState<ProjectColor>((project?.color as ProjectColor) ?? 'indigo');
   const [odooId, setOdooId] = useState<number | null>(project?.odoo_project_id ?? null);
   const [odooName, setOdooName] = useState(project?.odoo_project_name ?? '');
+  const [teams, setTeams] = useState<number[]>((project?.departments || []).map((d) => d.id));
+  const departments = useDepartments();
   const odooSettings = useOdooSettings(canUseOdoo);
   const odooReady = canUseOdoo && !!odooSettings.data?.url && !!odooSettings.data?.db;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    save.mutate({ id: project?.id, name, client, color, odoo_project_id: odooId, odoo_project_name: odooName }, {
+    save.mutate({ id: project?.id, name, client, color, odoo_project_id: odooId, odoo_project_name: odooName, departments: teams }, {
       onSuccess: () => { addToast('success', project?.id ? t('Project updated') : t('Project created')); onClose(); },
       onError: (err) => addToast('error', t('Save failed'), err.message),
     });
@@ -78,6 +82,29 @@ function ProjectForm({ project, onClose, addToast, canUseOdoo }: { project: Part
               />
             ))}
           </div>
+        </div>
+        <div>
+          <label className="label">{t('Teams on this project')}</label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {teams.map((id) => {
+              const d = (departments.data || []).find((x) => x.id === id);
+              return (
+                <span key={id} className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 py-0.5 ps-2.5 pe-1 text-xs dark:bg-neutral-800">
+                  <span className="h-2 w-2 rounded-full" style={{ background: d?.color }} />{d?.name ?? `#${id}`}
+                  <button type="button" aria-label={t('Remove from {name}', { name: d?.name ?? '' })}
+                    onClick={() => setTeams(teams.filter((x) => x !== id))} className="rounded-full px-1 hover:text-red-600">×</button>
+                </span>
+              );
+            })}
+            {(departments.data || []).some((d) => !teams.includes(d.id)) && (
+              <Select className="w-40" size="sm" ariaLabel={t('Add a team')} value="" placeholder={t('+ Team')}
+                options={(departments.data || []).filter((d) => !teams.includes(d.id)).map((d) => ({ value: String(d.id), label: d.name }))}
+                onChange={(v) => v && setTeams([...teams, Number(v)])} />
+            )}
+          </div>
+          <p className="mt-1 text-xs text-neutral-400">
+            {teams.length ? t('Only these teams (and managers) see this project.') : t('No team: everyone in the workspace sees it.')}
+          </p>
         </div>
         {canUseOdoo && (
           <div>
@@ -201,6 +228,16 @@ export default function ProjectsPage({ addToast, canUseOdoo = false }: ProjectsP
                 data={progress.data?.[String(p.id)]}
               />
             ) : null}
+
+            {!!p.departments?.length && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {p.departments.map((d) => (
+                  <span key={d.id} className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
+                    <span className="h-2 w-2 rounded-full" style={{ background: d.color }} />{d.name}
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div className="my-4 flex flex-wrap items-center gap-x-3 gap-y-1">
               {[
