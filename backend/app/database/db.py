@@ -13,6 +13,7 @@ from app.models.user_model import UserModel  # noqa: F401
 from app.models.usage_model import UsageLogModel  # noqa: F401
 from app.models.project_model import ProjectModel, ShareLinkModel  # noqa: F401
 from app.models.job_model import JobModel  # noqa: F401
+from app.models.bot_model import BotSessionModel  # noqa: F401
 from app.models.integration_model import Connection, ImportedFile, OAuthAttempt  # noqa: F401
 from app.models.access_model import (DepartmentModel, MembershipDepartmentModel, MembershipModel,  # noqa: F401
                                      ProjectDepartmentModel, RoleModel,  # noqa: F401

@@ -23,6 +23,8 @@ async def lifespan(app: FastAPI):
     from app.services.job_queue import get_queue
     queue = get_queue()
     queue.recover()                 # interrupted jobs -> queued again
+    from app.services import meeting_bot
+    meeting_bot.recover()           # bots cut off by a restart -> failed
     recover_interrupted_meetings()  # in-progress meetings with no job -> failed (press Retry)
     from app.database.db import SessionLocal, engine
     from app.services import search_service
@@ -40,6 +42,7 @@ async def lifespan(app: FastAPI):
         stop.set()
         worker.join(timeout=5)
         imports.join(timeout=5)
+        meeting_bot.stop_all()
         queue.stop()
 
 
@@ -82,6 +85,8 @@ app.include_router(projects_routes.router)
 app.include_router(access_routes.router)
 from app.api.routes.v1 import platform_routes
 app.include_router(platform_routes.router)
+from app.api.routes.v1 import bot_routes
+app.include_router(bot_routes.router)
 
 
 @app.get("/")

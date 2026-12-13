@@ -25,6 +25,7 @@ ACTIONS: list[tuple[str, str, str, bool, bool]] = [
     ("meetings.edit", "Meetings", "Rename, tag and move", True, False),
     ("meetings.delete", "Meetings", "Delete meetings", True, False),
     ("meetings.export", "Meetings", "Export", True, False),
+    ("bot.use", "Meetings", "Send the recording bot to online meetings", False, False),
     ("transcript.edit", "Transcript and summary", "Edit transcript", True, False),
     ("summary.generate", "Transcript and summary", "Generate summary and gaps", True, False),
     ("notes.use", "Transcript and summary", "Private notes", False, False),
@@ -62,7 +63,7 @@ def manager_permissions() -> dict:
     perms = {key: "heads" for key in ("meetings.view", "meetings.edit", "meetings.delete", "meetings.export",
                                      "transcript.edit", "summary.generate", "tasks.edit", "share.manage",
                                      "projects.view")}
-    perms.update({key: True for key in ("meetings.create", "notes.use", "odoo.send", "odoo.sync", "projects.manage",
+    perms.update({key: True for key in ("meetings.create", "bot.use", "notes.use", "odoo.send", "odoo.sync", "projects.manage",
                                         "insights.ask", "insights.search", "insights.digest", "team.view")})
     return perms
 
