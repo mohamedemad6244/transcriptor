@@ -68,7 +68,6 @@ def s3(monkeypatch):
 
 
 def test_s3_lifecycle(s3, client, admin_headers, monkeypatch, tmp_path):
-    assert client.post("/settings/integrations/check-storage", headers=admin_headers).status_code == 200
     assert not s3
     from app.services.job_queue import get_queue
     monkeypatch.setattr(get_queue(), "enqueue", lambda *a: None)
@@ -98,28 +97,6 @@ def test_s3_lifecycle(s3, client, admin_headers, monkeypatch, tmp_path):
     assert client.get(url+"/media", headers={**admin_headers, "Range": "invalid"}).status_code == 416
     assert client.delete(url, headers=admin_headers).status_code == 200
     assert not s3
-
-
-def test_admin_integration_settings(client, admin_headers, monkeypatch):
-    from app.repositories.settings_repository import SettingsRepository
-    monkeypatch.setattr(settings, "INTEGRATION_KEY", Fernet.generate_key().decode())
-    url = "/settings/integrations"
-    other, _ = create_user(client, admin_headers, "setupmember")
-    secret = "private-test-secret"
-    data = dict(client_id="my-client", client_secret=secret)
-    assert client.get(url, headers=other).status_code == 403
-    assert client.put(url+"/zoom", headers=other, json=data).status_code == 403
-    assert client.post(url+"/check-storage", headers=other).status_code == 403
-    assert client.post(url+"/check-storage", headers=admin_headers).status_code == 200
-    response = client.put(url+"/zoom", headers=admin_headers, json=data)
-    assert response.status_code == 200 and secret not in response.text
-    assert response.json()["providers"]["zoom"]["override"]
-    with SessionLocal() as db:
-        assert secret not in SettingsRepository.get(db, "oauth_app:zoom")
-        platforms.load_apps(db)
-        assert platforms.config("zoom") == ("my-client", secret)
-    assert client.put(url+"/zoom", headers=admin_headers).status_code == 200
-    assert client.get(url, headers=admin_headers).json()["providers"]["zoom"]["override"] is False
 
 
 def test_oauth_import_and_sync(client, admin_headers, monkeypatch):

@@ -28,10 +28,6 @@ class Settings(BaseSettings):
     ZOOM_CLIENT_ID: str = ""
     ZOOM_CLIENT_SECRET: str = ""
     IMPORT_MAX_BYTES: int = 2 * 1024**3
-    # Recording bot (joins online meetings as a guest)
-    BOT_HEADLESS: bool = True
-    BOT_MAX_CONCURRENT: int = 2
-    BOT_MAX_MINUTES: int = 180
     DATABASE_URL: str = DEFAULT_DB_URL
     UPLOAD_DIR: str = DEFAULT_UPLOAD_DIR
     OPENAI_API_KEY: str = ""

@@ -13,7 +13,6 @@ import { AppSettings } from '../../types';
 import Select from '../../components/ui/Select';
 import { ManagersAccessForm, OdooSwitch, WorkspaceForm } from './WorkspaceSettings';
 import { useAccess } from '../../services/access';
-import IntegrationSettings from './IntegrationSettings';
 
 interface SettingsPageProps {
   isAdmin: boolean;
@@ -22,10 +21,9 @@ interface SettingsPageProps {
   addToast: AddToast;
 }
 
-type SectionKey = 'workspace' | 'ai' | 'costs' | 'glossary' | 'odoo' | 'langfuse' | 'access' | 'appearance' | 'integrations';
+type SectionKey = 'workspace' | 'ai' | 'costs' | 'glossary' | 'odoo' | 'langfuse' | 'access' | 'appearance';
 
 const SECTIONS: { key: SectionKey; label: string; icon: React.ReactNode; tone: string }[] = [
-  { key: 'integrations', label: 'Integrations', icon: <PlugZap size={16} />, tone: 'bg-blue-50 text-blue-600' },
   { key: 'workspace', label: 'Workspace', icon: <Building2 className="h-4 w-4" />, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
   { key: 'appearance', label: 'Appearance', icon: <Monitor size={16} />, tone: 'bg-[var(--workspace-tint)] text-[var(--workspace-link)]' },
   { key: 'ai', label: 'AI and transcription', icon: <Bot className="h-4 w-4" />, tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300' },
@@ -361,11 +359,6 @@ export default function SettingsPage({ addToast, isAdmin, motion, onMotionChange
           </SectionCard>
 
           {isAdmin && <>
-            {serverAdmin && active === 'integrations' && <SectionCard active={active} id="integrations"
-              title={t('Integrations')} icon={section('integrations').icon} tone={section('integrations').tone}
-              description={t('Configure provider apps for this server. Each user connects their own account under New meeting → Cloud import.')}>
-              <IntegrationSettings />
-            </SectionCard>}
             <SectionCard active={active} id="workspace" title={t('Workspace')} icon={section('workspace').icon} tone={section('workspace').tone}
               description={t('Name, ID and owner of this workspace.')}>
               <WorkspaceForm addToast={addToast} />
