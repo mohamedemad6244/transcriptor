@@ -119,7 +119,14 @@ def run_google_meet(session_id: str, link: str, out, stop: threading.Event) -> N
             page = ctx.new_page()
             page.goto(link, wait_until="domcontentloaded", timeout=60000)
             name = page.locator("input[type=text]").first
-            name.wait_for(timeout=45000)
+            try:
+                name.wait_for(timeout=45000)
+            except Exception:
+                body = page.inner_text("body")
+                if "can't join this video call" in body:
+                    raise RuntimeError("Google Meet refused the bot. Set BOT_HEADLESS=false on the server, "
+                                       "and allow guests in this meeting.") from None
+                raise RuntimeError("The meeting page did not show the join screen. Check the link.") from None
             name.fill(BOT_NAME)
             for label in ("Turn off microphone", "Turn off camera"):
                 button = page.get_by_role("button", name=label)
@@ -224,7 +231,10 @@ def _run(session_id: str, stop_event: threading.Event) -> None:
         final = dict(state="done", meeting_id=_to_meeting(session_id, path), error=None)
     except Exception as error:
         logger.warning("Bot %s failed: %s", session_id, error)
-        final = dict(state="failed", error=str(error)[:300] or "The bot stopped unexpectedly.")
+        # Only our own messages reach the user; browser internals stay in the log.
+        message = str(error) if isinstance(error, RuntimeError) and "\n" not in str(error) else \
+            "The bot could not join the meeting. Try again, or check the server log."
+        final = dict(state="failed", error=message[:300])
     finally:
         path.unlink(missing_ok=True)
         with _lock:                      # free the slot before anyone can see the bot as finished

@@ -1056,4 +1056,7 @@ export const ar: Record<string, string> = {
   'Nobody admitted the bot within 10 minutes.': 'محدش قبل الـ bot خلال 10 دقايق.',
   'The server restarted during the meeting.': 'السيرفر اتعمله restart في نص الاجتماع.',
   'A bot is already in this meeting.': 'فيه bot في الاجتماع ده بالفعل.',
+  'Google Meet refused the bot. Set BOT_HEADLESS=false on the server, and allow guests in this meeting.': 'Google Meet رفض الـ bot. حط BOT_HEADLESS=false على السيرفر، واسمح بدخول الضيوف في الاجتماع ده.',
+  'The meeting page did not show the join screen. Check the link.': 'صفحة الاجتماع مظهرتش شاشة الدخول. اتأكد من اللينك.',
+  'The bot could not join the meeting. Try again, or check the server log.': 'الـ bot مقدرش يدخل الاجتماع. جرّب تاني، أو بص على الـ log بتاع السيرفر.',
 };
