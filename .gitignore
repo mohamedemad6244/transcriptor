@@ -11,3 +11,5 @@ dist/
 *.rar
 .venv-new/
 *.tar.gz
+deploy/minio.env
+*.license

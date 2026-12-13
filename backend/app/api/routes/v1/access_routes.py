@@ -451,6 +451,9 @@ def remove_member(user_id: int, db=Depends(get_db), user=Depends(require_perm("t
     if _is_owner(db, ws, user_id):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail="This person owns the workspace. Move ownership first (Settings → Workspace).")
+    from app.models.integration_model import Connection, OAuthAttempt
+    db.query(Connection).filter_by(user_id=user_id, workspace_id=ws).delete()
+    db.query(OAuthAttempt).filter(OAuthAttempt.owner.like(f"{ws}:{user_id}:%")).delete(synchronize_session=False)
     db.delete(m)
     db.commit()
     return {"removed": True}

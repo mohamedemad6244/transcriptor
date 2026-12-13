@@ -1,7 +1,7 @@
 import mimetypes
 import os
 
-from fastapi import (APIRouter, BackgroundTasks, Depends, File, Form,
+from fastapi import (APIRouter, BackgroundTasks, Depends, File, Form, Header,
                      HTTPException, UploadFile, status)
 from fastapi.responses import FileResponse, PlainTextResponse
 
@@ -79,12 +79,10 @@ def create_meeting(
     access = getattr(_user, "access", None)
     if access is not None and access.workspace_id is not None and not access.has("meetings.create"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission for this.")
-    meeting = controller.create_meeting(db, file, context)
-    meeting = MeetingRepository.update_meeting(db, meeting.id, {
-        "owner_id": _user.id, "diarize": diarize.strip().lower() in ("1", "true", "yes", "on"),
-        "workspace_id": access.workspace_id if access else None,
-        "department_id": _upload_department(access, department_id),
-    })
+    meeting = controller.create_meeting(
+        db, file, context, owner_id=_user.id, workspace_id=access.workspace_id if access else None,
+        diarize=diarize.strip().lower() in ("1", "true", "yes", "on"),
+        department_id=_upload_department(access, department_id))
     if project_id.strip().isdigit():
         from app.models.project_model import ProjectModel
         project = db.get(ProjectModel, int(project_id))
@@ -127,8 +125,12 @@ def delete_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_curren
 
 
 @router.get("/{meeting_id}/media")
-def get_media(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
+def get_media(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user),
+              requested: str | None = Header(None, alias="Range")):
     meeting = get_meeting_or_404(db, meeting_id, _user)
+    if meeting.media_path.startswith("s3://"):
+        from app.services.media_store import playback
+        return playback(meeting, requested)
     if not os.path.exists(meeting.media_path):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media file not found")
     media_type = mimetypes.guess_type(meeting.media_path)[0] or "application/octet-stream"

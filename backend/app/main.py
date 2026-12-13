@@ -16,6 +16,8 @@ async def lifespan(app: FastAPI):
     _db = _Session()
     try:
         runtime_settings.apply(_db)   # values saved on the Settings page override .env
+        from app.services.platforms import load_apps
+        load_apps(_db)
     finally:
         _db.close()
     from app.services.job_queue import get_queue
@@ -26,8 +28,19 @@ async def lifespan(app: FastAPI):
     from app.services import search_service
     search_service.backfill(engine, SessionLocal)
     queue.start()
-    yield
-    queue.stop()
+    from threading import Event, Thread
+    stop = Event()
+    worker = Thread(target=platform_routes.run_sync, args=(stop,), daemon=True, name="platform-sync")
+    worker.start()
+    imports = Thread(target=platform_routes.run_imports, args=(stop,), daemon=True, name="cloud-imports")
+    imports.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        worker.join(timeout=5)
+        imports.join(timeout=5)
+        queue.stop()
 
 
 app = FastAPI(
@@ -67,6 +80,8 @@ app.include_router(dashboard_routes.router)
 app.include_router(settings_routes.router)
 app.include_router(projects_routes.router)
 app.include_router(access_routes.router)
+from app.api.routes.v1 import platform_routes
+app.include_router(platform_routes.router)
 
 
 @app.get("/")

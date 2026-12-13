@@ -1,8 +1,12 @@
 import React, { useRef, useState } from 'react';
 import { FileAudio, Mic, MonitorSpeaker, Square, UploadCloud } from 'lucide-react';
 import { useI18n } from '../../i18n';
+import OnlineMeetingPanel from './OnlineMeetingPanel';
+import CloudMeetings, { CloudProps } from './CloudMeetings';
 
 interface UploadCardProps {
+  openCloud?: boolean;
+  cloud?: CloudProps;
   busy: boolean;
   onUpload: (file: File, context: string) => void;
   onError: (message: string) => void;
@@ -14,9 +18,11 @@ interface UploadCardProps {
 
 type RecordMode = 'mic' | 'tab';
 
-export default function UploadCard({ busy, onUpload, onError, onRecordingChange, children }: UploadCardProps) {
+export default function UploadCard({ busy, onUpload, onError, onRecordingChange, children, cloud, openCloud }: UploadCardProps) {
   const { t } = useI18n();
   const [context, setContext] = useState('');
+  const [online, setOnline] = useState(false);
+  const [imports, setImports] = useState(Boolean(openCloud));
   const [recording, setRecording] = useState<RecordMode | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -121,6 +127,20 @@ export default function UploadCard({ busy, onUpload, onError, onRecordingChange,
 
       {children}
 
+      {!recording && <div className="mb-3 flex gap-2">
+        {[false, true].map(mode => (
+          <button type="button" key={String(mode)} disabled={busy} aria-pressed={!imports && online === mode}
+            className={`flex-1 justify-center ${!imports && online === mode ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {setImports(false); setOnline(mode);}}>
+            {mode ? t('Online meeting') : t('Upload or record')}
+          </button>
+        ))}
+        {cloud && <button type="button" disabled={busy} aria-pressed={imports}
+          className={`flex-1 justify-center ${imports ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setImports(true)}>{t('Cloud import')}</button>}
+      </div>}
+      {imports && cloud ? <CloudMeetings {...cloud} context={context} /> : <>
+      {online ? (!recording && <OnlineMeetingPanel />) : <>
       <label
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -151,6 +171,7 @@ export default function UploadCard({ busy, onUpload, onError, onRecordingChange,
         {t('or record now')}
         <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
       </div>
+      </>}
 
       <div className="grid gap-2 sm:grid-cols-2">
         {recording ? (
@@ -180,6 +201,7 @@ export default function UploadCard({ busy, onUpload, onError, onRecordingChange,
           <FileAudio className="h-4 w-4 animate-pulse" /> {t('Uploading file...')}
         </p>
       )}
+      </>}
     </div>
   );
 }

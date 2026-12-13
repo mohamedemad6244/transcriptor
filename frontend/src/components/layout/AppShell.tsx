@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { CalendarDays } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   BookOpen, CircleHelp, Newspaper, Sparkles, Wallet, ChevronRight, FolderKanban, KanbanSquare, Languages, LayoutDashboard, LogOut, Menu, Moon, Search, Settings, Sun, Users, X,
@@ -45,6 +46,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', group: 'Workspace', label: 'Overview', icon: <LayoutDashboard size={17} />, end: true },
   { to: '/meetings', group: 'Workspace', label: 'Meeting library', icon: <BookOpen size={17} /> },
+  { to: '/calendar', group: 'Workspace', label: 'My calendar', icon: <CalendarDays size={17} /> },
   { to: '/projects', group: 'Workspace', label: 'Projects', icon: <FolderKanban size={17} /> },
   { to: '/tasks', group: 'Workspace', label: 'Task board', icon: <KanbanSquare size={17} /> },
   { to: '/gaps', group: 'Workspace', label: 'Requirement gaps', icon: <CircleHelp size={17} /> },

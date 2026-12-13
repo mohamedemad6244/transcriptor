@@ -1,5 +1,11 @@
 # Deploying MeetScribe next to Langfuse (Ubuntu 24.04 + Caddy)
 
+## Alternative for a dedicated Nginx host
+
+Use [meetscribe.nginx](meetscribe.nginx) on a host where ports 80 and 443 are available. Skip Caddy installation and configuration on that host. Build the frontend with `VITE_API_URL=/api`, serve its dist directory at the configured path and bind one backend process on 127.0.0.1 port 8010. Replace every meet.example.com occurrence and provision the matching certificate and key before enabling the site. Set INTEGRATION_ORIGIN to the public HTTPS origin and register its /platform-callback.html URL with each provider. Install the file in the Nginx http context, run `sudo nginx -t` and reload only on success. Verify /calendar serves the SPA, /api/platforms requires authentication and the callback returns Cache-Control no-store. Keep MinIO private.
+
+## Existing Caddy host
+
 The server already runs Caddy on 80/443 and Langfuse in Docker. MeetScribe does not touch either:
 
 | | MeetScribe |

@@ -172,6 +172,9 @@ class AuthController:
         if user_id == actor.id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="مينفعش تمسح حسابك")
         # keep their meetings: they move to the admin who removes the account
+        from app.models.integration_model import Connection, OAuthAttempt
+        db.query(Connection).filter_by(user_id=user_id).delete()
+        db.query(OAuthAttempt).filter(OAuthAttempt.owner.like(f"%:{user_id}:%")).delete(synchronize_session=False)
         from app.models.meeting_model import MeetingModel
         db.query(MeetingModel).filter(MeetingModel.owner_id == user_id).update({"owner_id": actor.id})
         db.commit()

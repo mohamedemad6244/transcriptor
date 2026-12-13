@@ -5,6 +5,8 @@ import tempfile
 _tmp = tempfile.mkdtemp(prefix="transcriptor_test_")
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
+os.environ["MEDIA_STORAGE"] = "filesystem"
+os.environ["INTEGRATION_KEY"] = ""
 os.environ["CHUNK_SECONDS"] = "15"
 os.environ["ADMIN_USERNAME"] = "admin"
 os.environ["ADMIN_PASSWORD"] = "admin123"

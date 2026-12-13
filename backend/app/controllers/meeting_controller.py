@@ -32,15 +32,11 @@ class MeetingController:
     def is_allowed(filename: str) -> bool:
         return Path(filename or "").suffix.lower() in ALLOWED_EXTENSIONS
 
-    def create_meeting(self, db, upload_file, context: str):
+    def create_meeting(self, db, upload_file, context: str, **ownership):
+        from app.services.media_store import save
         meeting_id = uuid.uuid4().hex[:12]
         extension = Path(upload_file.filename).suffix.lower()
-        folder = Path(settings.UPLOAD_DIR) / meeting_id
-        folder.mkdir(parents=True, exist_ok=True)
-        media_path = folder / f"media{extension}"
-
-        with media_path.open("wb") as out:
-            shutil.copyfileobj(upload_file.file, out)
+        media = save(upload_file.file, ownership.get("workspace_id"), meeting_id, extension)
 
         title = Path(upload_file.filename).stem or "اجتماع"
         return MeetingRepository.create_meeting(
@@ -48,7 +44,8 @@ class MeetingController:
             id=meeting_id,
             title=title,
             filename=upload_file.filename,
-            media_path=str(media_path),
+            **media,
+            **ownership,
             context=context.strip(),
             status="uploaded",
         )
@@ -70,6 +67,10 @@ class MeetingController:
         return MeetingRepository.get_meeting_by_id(db, meeting_id)
 
     def delete_meeting(self, db, meeting_id: str):
+        from app.services.media_store import remove
+        existing = self.get_meeting_by_id(db, meeting_id)
+        if existing:
+            remove(existing)
         meeting = MeetingRepository.delete_meeting(db, meeting_id)
         if meeting:
             self.remove_meeting_folder(meeting_id)

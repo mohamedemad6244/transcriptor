@@ -14,6 +14,9 @@ class MeetingModel(Base):
     title = Column(String, nullable=False)
     filename = Column(String, nullable=False)
     media_path = Column(String, nullable=False)
+    media_bytes = Column(Integer)
+    media_sha256 = Column(String)
+    media_type = Column(String)
     context = Column(Text, default="")
 
     # uploaded -> transcribing -> transcribed -> failed

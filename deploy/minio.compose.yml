@@ -1,0 +1,21 @@
+services:
+  minio:
+    image: ${MINIO_IMAGE:-quay.io/minio/aistor/minio:latest}
+    restart: unless-stopped
+    command: ["minio", "server", "/mnt/data", "--license", "/minio.license", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set the admin user}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set a strong password}
+    volumes:
+      - recordings:/mnt/data
+      - type: bind
+        source: ./minio.license
+        target: /minio.license
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+volumes:
+  recordings:

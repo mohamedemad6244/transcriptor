@@ -26,7 +26,18 @@ class MeetingService:
         if not meeting:
             return
 
-        media = Path(meeting.media_path)
+        from app.services.media_store import materialize
+        try:
+            with materialize(meeting) as media:
+                self._process_media(db, meeting, media)
+        except Exception:
+            db.rollback()
+            MeetingRepository.update_meeting(db, meeting_id, {
+                "status": "failed", "error": "Recording unavailable. Check storage and retry."})
+            raise RuntimeError("Recording unavailable") from None
+
+    def _process_media(self, db, meeting, media):
+        meeting_id = meeting.id
         pieces_dir = media.parent / "pieces"
 
         try:

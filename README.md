@@ -1,5 +1,7 @@
 # Arabic Meeting Transcriptor (v3)
 
+For personal calendar connections, Google Meet, Zoom and Teams recording imports, and private MinIO storage, see the [no-bot setup guide](docs/NO_BOT_SETUP.md).
+
 تفريغ اجتماعات المتطلبات وتخطيط المشاريع بالعربي (لهجة مصرية + مصطلحات إنجليزي) لمدير المشروع.
 
 Upload or record a meeting, get a timed transcript (Arabic + English translation), an LLM summary,

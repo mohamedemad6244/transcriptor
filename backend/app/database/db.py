@@ -13,6 +13,7 @@ from app.models.user_model import UserModel  # noqa: F401
 from app.models.usage_model import UsageLogModel  # noqa: F401
 from app.models.project_model import ProjectModel, ShareLinkModel  # noqa: F401
 from app.models.job_model import JobModel  # noqa: F401
+from app.models.integration_model import Connection, ImportedFile, OAuthAttempt  # noqa: F401
 from app.models.access_model import (DepartmentModel, MembershipDepartmentModel, MembershipModel,  # noqa: F401
                                      ProjectDepartmentModel, RoleModel,  # noqa: F401
                                      WorkspaceModel)
@@ -31,6 +32,11 @@ SessionLocal = sessionmaker(
 # Columns added after v2: (table, column, ddl). create_all never alters existing tables,
 # so older databases get the new columns here.
 MIGRATIONS = [
+    ("platform_connections", "calendar_snapshot", "calendar_snapshot TEXT"),
+    ("platform_connections", "synced_at", "synced_at INTEGER"),
+    ("meetings", "media_bytes", "media_bytes BIGINT"),
+    ("meetings", "media_sha256", "media_sha256 VARCHAR"),
+    ("meetings", "media_type", "media_type VARCHAR"),
     ("meetings", "segments_en", "segments_en JSON"),
     ("meetings", "translate_status", "translate_status VARCHAR DEFAULT '' NOT NULL"),
     ("meetings", "translate_error", "translate_error TEXT"),

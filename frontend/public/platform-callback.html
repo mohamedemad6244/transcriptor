@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>MeetScribe | Account authorization</title>
+</head><body>
+<p role="status">Authorization incomplete. Return to MeetScribe and reconnect.</p>
+<script>
+  const params = new URLSearchParams(location.search);
+  history.replaceState(null, '', location.pathname);
+  const state = params.get('state');
+  if (state && typeof BroadcastChannel !== 'undefined') {
+    const message = document.querySelector('p');
+    message.textContent = 'Waiting for MeetScribe to confirm the connection…';
+    const channel = new BroadcastChannel('meetscribe-oauth-' + state);
+    const timer = setTimeout(() => {
+      channel.close();
+      message.textContent = 'No confirmation received. Check your account in MeetScribe before reconnecting.';
+    }, 45000);
+    channel.onmessage = ({data}) => {
+      if (data?.state !== state || typeof data.connected !== 'boolean') return;
+      clearTimeout(timer);
+      channel.close();
+      message.textContent = data.connected ? 'Connected. You can close this window.' :
+        'Connection failed. Return to MeetScribe and try again.';
+      if (data.connected) window.close();
+    };
+    channel.postMessage({state, code: params.get('code')});
+  }
+</script>
+</body></html>

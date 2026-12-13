@@ -5,8 +5,65 @@ from app.core.deps import get_current_user, get_db, require_instance_admin, requ
 from app.schemas.meeting_schema import GlossarySchema, GlossaryTermSchema
 from app.services import glossary_service
 from app.services.transcript_cleanup import parse_glossary
+from pydantic import BaseModel, SecretStr
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
+
+
+class ProviderApp(BaseModel):
+    client_id: str
+    client_secret: SecretStr
+
+
+@router.get("/integrations")
+def integration_state(db=Depends(get_db), _admin=Depends(require_instance_admin)):
+    from app.services import platforms
+    from app.models.integration_model import Connection
+    from app.repositories.settings_repository import SettingsRepository
+    providers = {}
+    for name in ("google", "microsoft", "zoom"):
+        providers[name] = {
+            "configured": all(platforms.config(name)),
+            "override": bool(SettingsRepository.get(db, "oauth_app:" + name)),
+            "in_use": db.query(Connection.id).filter(
+                Connection.provider.in_([name, name + "-calendar"])).first() is not None,
+        }
+    return {"providers": providers, "callback": platforms.callback(),
+            "encryption": bool(settings.INTEGRATION_KEY), "storage": settings.MEDIA_STORAGE,
+            "bucket": settings.S3_BUCKET if settings.MEDIA_STORAGE == "s3" else None}
+
+
+@router.put("/integrations/{name}")
+def configure_app(name: str, body: ProviderApp | None = None, db=Depends(get_db),
+                  _admin=Depends(require_instance_admin)):
+    from app.services import platforms
+    from app.repositories.settings_repository import SettingsRepository
+    state = integration_state(db, _admin)
+    if name not in state["providers"]:
+        raise HTTPException(404)
+    if state["providers"][name]["in_use"]:
+        raise HTTPException(409, "Disconnect existing accounts before changing the application.")
+    value = ""
+    if body:
+        if not settings.INTEGRATION_KEY:
+            raise HTTPException(409, "Configure INTEGRATION_KEY first.")
+        credentials = [body.client_id.strip(), body.client_secret.get_secret_value().strip()]
+        if not all(0 < len(v) <= 4096 for v in credentials):
+            raise HTTPException(422, "Both OAuth fields are required.")
+        value = platforms.seal(credentials)
+    SettingsRepository.set(db, "oauth_app:" + name, value)
+    platforms.load_apps(db)
+    return integration_state(db, _admin)
+
+
+@router.post("/integrations/check-storage")
+def check_storage(_admin=Depends(require_instance_admin)):
+    from app.services.media_store import probe_storage
+    try:
+        probe_storage()
+    except Exception:
+        raise HTTPException(503, "Storage test failed") from None
+    return {"ok": True, "storage": settings.MEDIA_STORAGE}
 
 
 def _glossary_response(db):

@@ -8,6 +8,7 @@ import Select from '../../components/ui/Select';
 import { useAccess } from '../../services/access';
 
 interface NewMeetingModalProps {
+  openCloud?: boolean;
   onClose: () => void;
   onCreated: (id: string) => void;
   addToast: AddToast;
@@ -15,7 +16,7 @@ interface NewMeetingModalProps {
 }
 
 /** Upload or record a meeting. Stays open while recording so nothing is lost. */
-export default function NewMeetingModal({ onClose, onCreated, addToast, defaultProjectId = null }: NewMeetingModalProps) {
+export default function NewMeetingModal({ onClose, onCreated, addToast, defaultProjectId = null, openCloud }: NewMeetingModalProps) {
   const { t } = useI18n();
   const upload = useUploadMeeting();
   const [recording, setRecording] = useState(false);
@@ -27,6 +28,7 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
   const [departmentId, setDepartmentId] = useState<number | null>(null);
 
   const close = () => {
+    if (upload.isError && !recording && !confirm(t('Close and discard the pending upload?'))) return;
     if (recording && !confirm(t('A recording is running. Stop it and lose the recording?'))) return;
     onClose();
   };
@@ -43,7 +45,18 @@ export default function NewMeetingModal({ onClose, onCreated, addToast, defaultP
 
   return (
     <Modal title={t('New meeting')} onClose={close}>
+      {upload.isError && upload.variables && !recording && (
+        <div role="alert" className="mb-4 rounded-xl border border-amber-400 p-3 text-sm">
+          <p className="mb-2 break-all">{t('Upload failed')} · {upload.variables.file.name}</p>
+          <button className="btn-secondary" onClick={() => {
+            const pending = upload.variables;
+            if (pending) handleUpload(pending.file, pending.context);
+          }}>{t('Retry upload')}</button>
+        </div>
+      )}
       <UploadCard
+        openCloud={openCloud}
+        cloud={{projectId, departmentId: departmentId ?? myDepartments[0]?.id ?? null, diarize, onCreated, onProgress: onClose}}
         busy={upload.isPending}
         onUpload={handleUpload}
         onError={(m) => addToast('error', t('Recording'), m)}

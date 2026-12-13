@@ -8,6 +8,7 @@ import ProjectReviewPage from './pages/Overview/ProjectReviewPage';
 import DigestPage from './pages/Overview/DigestPage';
 import OverviewPage from './pages/Overview/OverviewPage';
 import MeetingsPage from './pages/Meetings/MeetingsPage';
+const CalendarPage = React.lazy(() => import('./pages/Calendar/CalendarPage'));
 import MeetingPage from './pages/Meeting/MeetingPage';
 import ProjectsPage from './pages/Projects/ProjectsPage';
 import SearchPage from './pages/Search/SearchPage';
@@ -79,6 +80,9 @@ function AuthedRoutes({ user, onLogout, addToast }: { user: User; onLogout: () =
         <Route path="/digest" element={<DigestPage />} />
         <Route path="/analytics" element={<OverviewPage user={user} onOpen={openMeeting} addToast={addToast} />} />
         <Route path="/meetings" element={<MeetingsPage onOpen={openMeeting} addToast={addToast} showOwner={me?.role.is_manager || isAdmin} />} />
+        <Route path="/calendar" element={<React.Suspense fallback={<Loader2 className="animate-spin" />}>
+          {me?.workspace && <CalendarPage key={user.id + ':' + me.workspace.id} userId={user.id} workspaceId={me.workspace.id} addToast={addToast} />}
+        </React.Suspense>} />
         <Route path="/meetings/:id" element={<MeetingRoute addToast={addToast} canShare={can('share.manage')} canAssign={can('odoo.send')} />} />
         <Route path="/projects" element={<ProjectsPage onOpen={openMeeting} addToast={addToast} canUseOdoo={can('odoo.send')} />} />
         <Route path="/search" element={<SearchPage />} />
