@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملف الهوية العربية</title>
+<meta name="claude:search" content="ملف هوية لمنتج تفريغ اجتماعات بهوية عربية: الفكرة، والسوق، والجمهور، واقتراحات الاسم، واتجاهات الشعار، ولوحة الألوان بنسب التباين، والخطوط، والصوت، وقواعد الواجهة، والشاشات، والخطوات. يشبه دليل علامة تجارية (brand guidelines) بألوان فيروزي ورملي وليلي.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --teal:light-dark(#0E7C7B,#2BB3AE);--teal-h:light-dark(#0A6463,#4CC9C3);--teal-t:light-dark(#0A6463,#2BB3AE);--tint:light-dark(#E6F4F3,#0F2E2E);
+ --night:#12192B;--bg:light-dark(#FAF7F2,#0C111C);--card:light-dark(#FFFFFF,#151D30);--ink:light-dark(#1A2233,#EEF1F5);--muted:light-dark(#4A5568,#A7B1C2);
+ --line:light-dark(#E8E2D7,#26304A);--saf:light-dark(#D98E04,#F2B84B);--warn:light-dark(#A15C00,#F2B84B);--onteal:light-dark(#fff,#12192B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Alexandria","IBM Plex Sans Arabic",sans-serif;line-height:1.25;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+h3{font-size:18px;margin-bottom:4px}
+p{margin:0 0 10px}
+.band{padding-block:clamp(32px,4.5vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin-inline:auto}
+.lead{color:var(--muted);font-size:17px;max-width:68ch}
+.en,.mono{direction:ltr;unicode-bidi:isolate}
+.mono{font-family:"IBM Plex Mono",monospace;font-size:14px}
+.sec+.sec{border-top:1px solid var(--line)}
+.n{color:var(--teal-t);font-family:"Alexandria";font-weight:800;margin-inline-end:8px}
+
+/* hero */
+.hero{background:var(--night);color:#EEF1F5;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center;position:relative}
+.hero h1{font-size:clamp(34px,5vw,54px);font-weight:800}
+.hero .lead{color:#C3CBD8;margin-top:14px}
+.pat{position:absolute;inset:0;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%232BB3AE' stroke-width='1.5'%3E%3Cpath d='M32 6l7.5 18.5L58 32l-18.5 7.5L32 58l-7.5-18.5L6 32l18.5-7.5z'/%3E%3Crect x='20' y='20' width='24' height='24' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E")}
+.mark{display:grid;place-items:center}
+.mark svg{width:min(320px,70vw);height:auto}
+.q{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.q a{color:#EEF1F5;text-decoration:none;font-size:14px;padding:6px 14px;border-radius:99px;background:#1F2A44}
+.q a:hover{background:#0E7C7B}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1180px;margin-inline:auto;padding:8px 16px;overflow-x:auto;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:8px;flex:none}
+nav a:hover{background:var(--tint);color:var(--teal-t)}
+
+/* common */
+.grid{display:grid;gap:16px;margin-top:20px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card p:last-child{margin:0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--tint);color:var(--teal-t)}
+.tag.w{background:light-dark(#FDF3E1,#33260C);color:var(--warn)}
+.tag.b{background:light-dark(#FDECEC,#3A1215);color:light-dark(#B4232C,#FF8A8F)}
+.tag.g{background:light-dark(#EAF6EF,#0F2B1E);color:light-dark(#1E7B4F,#6FD6A0)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:16px}
+th{text-align:start;font-weight:600;color:var(--muted);font-size:14px;padding:10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.pick{border:2px solid var(--teal);position:relative}
+.pick::after{content:"الترشيح";position:absolute;top:-12px;inset-inline-start:14px;background:var(--teal);color:var(--onteal);font-size:12px;font-weight:700;padding:1px 10px;border-radius:99px}
+
+/* colours */
+.sw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.sw .c{height:92px;display:flex;align-items:flex-end;padding:10px;font-weight:700}
+.sw .c span{font-size:13px}
+.sw .i{padding:10px 12px;font-size:14px}
+.sw .i b{display:block;font-size:15px}
+.duo{display:grid;grid-template-columns:1fr 1fr;height:92px}
+.duo div{display:flex;align-items:flex-end;padding:8px;font:500 12px "IBM Plex Mono";direction:ltr}
+.ratio{font-family:"IBM Plex Mono";direction:ltr;unicode-bidi:isolate}
+.ok{color:light-dark(#1E7B4F,#6FD6A0);font-weight:700}.no{color:light-dark(#B4232C,#FF8A8F);font-weight:700}
+.depts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.depts i{width:44px;height:44px;border-radius:10px}
+
+/* type */
+.spec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.spec small{color:var(--muted);font-family:"IBM Plex Mono";direction:ltr}
+
+/* logo */
+.logo{display:grid;place-items:center;height:170px;border-radius:12px;margin-bottom:12px}
+.logo.d{background:var(--night)}.logo.l{background:light-dark(#fff,#1C2540)}
+
+/* ui sample */
+.ui{display:grid;grid-template-columns:200px minmax(0,1fr);border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card);margin-top:20px}
+.side{background:var(--night);color:#C3CBD8;padding:16px 12px;font-size:14px}
+.side b{color:#fff;font-family:"Alexandria";display:flex;gap:8px;align-items:center;margin-bottom:16px}
+.side div{padding:8px 10px;border-radius:8px}
+.side .on{background:#0E7C7B;color:#fff}
+.main{padding:18px}
+.row{display:flex;gap:10px;padding:8px;border-radius:8px}
+.row.on{background:var(--tint);box-shadow:inset -3px 0 0 var(--teal)}
+.time{font:500 12px "IBM Plex Mono";color:var(--teal-t);background:var(--tint);border-radius:6px;padding:1px 7px;height:max-content;direction:ltr}
+.btn{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:10px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--teal);border-color:var(--teal);color:var(--onteal)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:20px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;border-top:4px solid var(--teal)}
+.st b{display:block;font-family:"Alexandria";margin-bottom:4px}
+.st p{font-size:14px;color:var(--muted);margin:0}
+.dec{background:var(--night);color:#EEF1F5}
+.dec .card{background:#1A2440;border-color:#26304A;color:#EEF1F5}
+.dec .card p{color:#C3CBD8}
+.note{font-size:14px;color:var(--muted);border-inline-start:3px solid var(--saf);padding-inline-start:12px;margin-top:16px}
+ul{margin:6px 0 0;padding-inline-start:20px}
+li{margin-bottom:4px}
+
+@media(max-width:900px){.hero .wrap,.g2{grid-template-columns:minmax(0,1fr)}.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.ui{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+@media(max-width:560px){.g3,.g4,.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="pat"></div>
+ <div class="wrap">
+  <div>
+   <h1>هوية عربية لمنتج تفريغ الاجتماعات</h1>
+   <p class="lead">المرجع اللي نبدأ منه تصميم الواجهة من الصفر: الفكرة، والسوق، والجمهور، والاسم، والشعار، والألوان، والخطوط، والصوت، والشاشات، والخطوات.</p>
+   <p class="lead" style="font-size:15px">الأسماء محتاجة بحث علامة تجارية ودومين قبل الاعتماد. ومفيش أرقام سوق متألفة: اللي مش متأكد منه مكتوب كسؤال.</p>
+   <div class="q"><a href="#name">الاسم</a><a href="#colour">الألوان</a><a href="#logo">الشعار</a><a href="#decide">القرارات</a></div>
+  </div>
+  <div class="mark" aria-label="رسم مبدئي لفكرة الشعار: حرف ميم كوفي جواه موجة صوت">
+   <svg viewBox="0 0 200 200"><rect x="20" y="20" width="160" height="160" rx="36" fill="#0E7C7B"/><path d="M58 132V78h84v54" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><g stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M82 112v-14M100 116v-24M118 112v-14"/></g><circle cx="142" cy="58" r="9" fill="#F2B84B"/></svg>
+  </div>
+ </div>
+</header>
+
+<nav><div class="scroll"><a href="#idea">الفكرة</a><a href="#market">السوق</a><a href="#people">الجمهور</a><a href="#name">الاسم</a><a href="#voice">الصوت</a><a href="#logo">الشعار</a><a href="#colour">الألوان</a><a href="#type">الخطوط</a><a href="#visual">العناصر</a><a href="#ui">الواجهة</a><a href="#screens">الشاشات</a><a href="#steps">الخطوات</a><a href="#decide">القرارات</a></div></nav>
+
+<main>
+<section class="band sec" id="idea"><div class="wrap">
+ <h2><span class="n">١</span>الفكرة في سطر</h2>
+ <p class="lead"><b style="color:var(--ink)">برنامج بيسمع اجتماعات الشركة بالعربي والإنجليزي، ويطلع منها القرارات والمهام بأصحابها، ويبعتها للنظام اللي الشركة شغالة عليه (Odoo).</b></p>
+ <div class="grid g3">
+  <div class="card"><h3>المشكلة</h3><p>الاجتماعات بتتقال بلهجة ومخلوطة بالإنجليزي، والأدوات العالمية ضعيفة فيها. المحضر بيتكتب بالإيد أو مابيتكتبش، والمهام بتضيع بين الواتساب والإيميل.</p></div>
+  <div class="card"><h3>الحل</h3><p>تفريغ يفهم اللهجة والمصطلحات، ومهام واضحة بمسؤول وميعاد، ومتابعة لحد ما تخلص.</p></div>
+  <div class="card"><h3>ليه عربي</h3><p>منتج مصمم من الأول للعربي، مش ترجمة لواجهة أجنبية: يمين لشمال، والكلام المخلوط، والتقويم والتوقيت المحليين، ونبرة كلام قريبة.</p></div>
+ </div>
+</div></section>
+
+<section class="band sec" id="market"><div class="wrap">
+ <h2><span class="n">٢</span>السوق</h2>
+ <div class="grid g4">
+  <div class="card"><span class="tag">أولًا</span><h3 style="margin-top:8px">مصر</h3><p>الأقرب، والفريق فاهم اللهجة. شركات برمجيات ووكالات واستشارات كتير على Odoo.</p></div>
+  <div class="card"><span class="tag">ثانيًا</span><h3 style="margin-top:8px">السعودية</h3><p>أكبر إنفاق على البرمجيات في المنطقة، وتحول رقمي سريع، واهتمام بالاستضافة المحلية.</p></div>
+  <div class="card"><span class="tag">ثالثًا</span><h3 style="margin-top:8px">الإمارات</h3><p>شركات متعددة الجنسيات، والكلام المخلوط عربي وإنجليزي هو الطبيعي.</p></div>
+  <div class="card"><span class="tag">بعدين</span><h3 style="margin-top:8px">الخليج والأردن</h3><p>بعد ما المنتج يثبت نفسه.</p></div>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>النوع</th><th>أمثلة</th><th>نقطة ضعفهم عندنا</th><th>ميزتنا</th></tr></thead>
+  <tbody>
+   <tr><td>أدوات تفريغ عالمية</td><td class="en">Otter, Fireflies, tl;dv, Fathom</td><td>العربي واللهجات ضعاف، والواجهة إنجليزي، ومفيش Odoo</td><td>عربي أولًا، وربط Odoo، والصلاحيات والأقسام</td></tr>
+   <tr><td>مساعدات جوه المنصات</td><td>Copilot في Teams، وGemini في Meet، وZoom AI</td><td>كل واحد على منصة واحدة، ومحتاج اشتراك أغلى، والعربي محدود</td><td>شغال مع أي اجتماع وأي ملف، وبتكلفة أقل</td></tr>
+   <tr><td>تفريغ عربي عام</td><td>خدمات تحويل الصوت لنص</td><td>تفريغ بس، من غير مهام ولا متابعة</td><td>من الاجتماع للمهمة المنفذة</td></tr>
+  </tbody></table></div>
+ <p class="note"><b>لازم نتأكد قبل الإطلاق:</b> كام شركة في مصر والسعودية على Odoo (من شركاء Odoo المحليين)؟ هل العملاء في السعودية محتاجين البيانات جوه المملكة؟ العميل مستعد يدفع كام لكل مستخدم في الشهر (5–10 مقابلات)؟</p>
+</div></section>
+
+<section class="band sec" id="people"><div class="wrap">
+ <h2><span class="n">٣</span>الجمهور المستهدف</h2>
+ <p class="lead"><b style="color:var(--ink)">العميل المثالي:</b> شركة من 20 لـ 300 موظف، شغالة مشاريع لعملاء، وبتعمل اجتماعات كتير، وغالبًا على Odoo: برمجيات، ووكالات تسويق، واستشارات، ومكاتب هندسية، وإدارات تحول رقمي.</p>
+ <div class="grid g4" id="personas"></div>
+ <p class="note">مش جمهورنا دلوقتي: الأفراد، والطلبة، والشركات الكبيرة جدًا اللي محتاجة مناقصات وتكاملات خاصة.</p>
+</div></section>
+
+<section class="band sec" id="name"><div class="wrap">
+ <h2><span class="n">٤</span>الاسم</h2>
+ <p class="lead">MeetScribe واضح لكنه أجنبي وعام. الاقتراح: اسم عربي قصير، يتنطق سهل بالإنجليزي، ويتكتب باللاتيني من غير لخبطة.</p>
+ <div class="grid g3" id="names"></div>
+ <p class="note"><b>قبل الاعتماد:</b> بحث في سجل العلامات التجارية في مصر والسعودية، ودومين .com أو .ai أو .io، وحسابات LinkedIn وX، والتأكد إن الاسم مالوش معنى سلبي في أي لهجة.</p>
+ <h3 style="margin-top:28px">تسمية الأشياء جوه المنتج (ثابتة في كل مكان)</h3>
+ <div class="grid g4" id="terms"></div>
+</div></section>
+
+<section class="band sec" id="voice"><div class="wrap">
+ <h2><span class="n">٥</span>الشخصية والصوت</h2>
+ <p class="lead">زميل منظم وهادي، بيسمع كويس، ومابيتكلمش كتير، ودايمًا عارف مين هيعمل إيه. ثلاث صفات: <b style="color:var(--teal-t)">واضح · محترم · عملي</b>.</p>
+ <div class="grid g2">
+  <div class="card"><h3>قواعد الكتابة</h3><ul>
+   <li><b>اللغة:</b> عربي فصيح مبسط في الواجهة، من غير عامية ثقيلة. العامية المصرية في التسويق المحلي بس.</li>
+   <li><b>الأزرار:</b> فعل وبعده الشيء: «ابعت المهام»، «ارفع تسجيل».</li>
+   <li><b>الأخطاء:</b> إيه اللي حصل وإيه الحل، من غير أكواد ولا اعتذار طويل.</li>
+   <li><b>الأرقام:</b> 0–9 في الواجهة كلها. التاريخ «١٣ ديسمبر ٢٠٢٦» في النص و<span class="mono">13/12/2026</span> في الجداول.</li>
+   <li><b>الكلام المخلوط:</b> المصطلحات التقنية بالإنجليزي (Odoo، API) ومعزولة الاتجاه.</li></ul></div>
+  <div class="card"><h3>بدل ده، اكتب ده</h3>
+   <table><tbody>
+    <tr><td style="color:var(--muted)"><s>تم بنجاح</s></td><td>اتبعتت 3 مهام لـ Odoo</td></tr>
+    <tr><td style="color:var(--muted)"><s>حدث خطأ ما</s></td><td>الملف كبير. الحد الأقصى 2 جيجا</td></tr>
+    <tr><td style="color:var(--muted)"><s>مرحبًا بك في منصتنا الذكية</s></td><td>اجتماعاتك النهارده</td></tr>
+   </tbody></table></div>
+ </div>
+</div></section>
+
+<section class="band sec" id="logo"><div class="wrap">
+ <h2><span class="n">٦</span>الشعار</h2>
+ <p class="lead">نجمع موجة الصوت (الاستماع) مع الخط العربي الهندسي (الهوية). ٣ اتجاهات نصممها ونختار واحد منها. الرسوم هنا أفكار مبدئية للمصمم، مش شعار نهائي.</p>
+ <div class="grid g3">
+  <div class="card"><div class="logo d"><svg width="110" height="110" viewBox="0 0 200 200"><rect x="20" y="20" width="160" height="160" rx="36" fill="#0E7C7B"/><path d="M58 132V78h84v54" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/><g stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M82 112v-14M100 116v-24M118 112v-14"/></g><circle cx="142" cy="58" r="9" fill="#F2B84B"/></svg></div><h3>١. ميم كوفية</h3><p>حرف «م» بالكوفي المربع وجواه أعمدة موجة صوت. ينفع أيقونة لوحده.</p></div>
+  <div class="card"><div class="logo l"><svg width="120" height="120" viewBox="0 0 200 200"><path d="M100 22l22 30 36-6-6 36 30 22-30 22 6 36-36-6-22 30-22-30-36 6 6-36-30-22 30-22-6-36 36 6z" fill="#0E7C7B"/><path d="M72 102l20 20 38-40" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>٢. نقطة الحوار</h3><p>شكل مستوحى من النجمة الثمانية، وجواه علامة صح: مهمة خلصت.</p></div>
+  <div class="card"><div class="logo l"><span style="font:800 54px 'Alexandria';color:var(--ink)">مَحضَر<span style="color:var(--saf)">.</span></span></div><h3>٣. الشعار المكتوب</h3><p>الاسم بخط هندسي مرسوم خصيصًا، والنقطة على الضاد بلون التمييز وتمثل التسجيل.</p></div>
+ </div>
+ <div class="grid g2">
+  <div class="card"><h3>القواعد</h3><ul><li>يتقري في 16×16 (favicon) وفي 512×512.</li><li>نسختين: عربي فوق اللاتيني، وأفقي جنبهم، واللاتيني (Mahdar) متناسق مع العربي.</li><li>يشتغل بلون واحد من غير تدرّج.</li><li><b>ممنوع:</b> المد، وتغيير الألوان، والظل، والتدوير، والهلال والنخلة والجمل وأي رموز مستهلكة.</li></ul></div>
+  <div class="card"><h3>المطلوب من المصمم</h3><ul><li>SVG لكل نسخة.</li><li>أيقونة التطبيق وfavicon.</li><li>صورة المشاركة 1200×630.</li><li>دليل استخدام من صفحة واحدة.</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band sec" id="colour"><div class="wrap">
+ <h2><span class="n">٧</span>الألوان</h2>
+ <p class="lead">ألوان من المكان العربي نفسه: <b style="color:var(--ink)">ليل الصحرا</b> للأرضية الغامقة، و<b style="color:var(--ink)">فيروزي القيشاني</b> بدل الأزرق المعتاد في برامج الشغل، و<b style="color:var(--ink)">الرملي</b> للأرضيات الفاتحة، و<b style="color:var(--ink)">الزعفراني</b> لجذب الانتباه. كل لون ليه قيمة فاتحة (يمين) وغامقة (شمال).</p>
+ <div class="grid g3" id="swatches"></div>
+ <h3 style="margin-top:28px">ألوان الحالة (مع أيقونة وكلمة دايمًا)</h3>
+ <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px"><span class="tag g">تمام · المهمة خلصت</span><span class="tag w">انتباه · مفيش ميعاد</span><span class="tag b">خطر · فشل التفريغ</span><span class="tag">معلومة · بيتفرّغ دلوقتي</span></div>
+ <h3 style="margin-top:28px">ألوان الأقسام (بالترتيب ده دايمًا)</h3>
+ <div class="depts" id="depts"></div>
+ <h3 style="margin-top:28px">التباين (اتقاس، والحد الأدنى 4.5:1)</h3>
+ <div class="scroll"><table class="stack" id="contrast"><thead><tr><th>الزوج</th><th>النسبة</th><th>الحكم</th></tr></thead><tbody></tbody></table></div>
+ <p class="note">زرار أساسي واحد بالفيروزي في كل شاشة، والباقي ثانوي. الوضع الغامق مش قلب الألوان: كل لون ليه قيمة غامقة مختارة. وأي لون جديد يتقاس قبل ما يتضاف.</p>
+</div></section>
+
+<section class="band sec" id="type"><div class="wrap">
+ <h2><span class="n">٨</span>الخطوط</h2>
+ <div class="grid g3">
+  <div class="card"><span class="tag">العناوين</span><p style="font:800 30px/1.4 'Alexandria';margin:12px 0 4px">من الاجتماع للمهمة</p><p class="en" style="font:700 20px 'Alexandria'">From meeting to task</p><p style="color:var(--muted)"><b>Alexandria</b>: هندسي حديث ومن تصميم مصري، وبيدعم اللاتيني بنفس الإحساس.</p></div>
+  <div class="card"><span class="tag">النص والواجهة</span><p style="font:400 17px/1.75 'IBM Plex Sans Arabic';margin:12px 0 4px">أحمد هيخلص الـ API بتاع صفحة الإجازات يوم الخميس.</p><p class="en" style="font:400 15px 'IBM Plex Sans Arabic'">Ahmed will finish the leave API on Thursday.</p><p style="color:var(--muted)"><b>IBM Plex Sans Arabic</b>: واضح في الأحجام الصغيرة والجداول.</p></div>
+  <div class="card"><span class="tag">الأوقات</span><p class="mono" style="font-size:26px;margin:12px 0 4px">03:40 · 1:02:15</p><p style="color:var(--muted)"><b>IBM Plex Mono</b>: عرض ثابت للأوقات في التفريغ.</p><p style="color:var(--muted)">بديل للعناوين لو عايزين لمسة تقليدية: <b>Noto Kufi Arabic</b>. كلها مجانية على Google Fonts.</p></div>
+ </div>
+ <div class="card" style="margin-top:16px" id="scale"></div>
+ <p class="note">ارتفاع السطر في العربي أكبر من اللاتيني (حوالي 1.7 للنص) عشان النقط والتشكيل. ومفيش نص أصغر من 13px.</p>
+</div></section>
+
+<section class="band sec" id="visual"><div class="wrap">
+ <h2><span class="n">٩</span>العناصر البصرية</h2>
+ <div class="grid g3" id="visuals"></div>
+</div></section>
+
+<section class="band sec" id="ui"><div class="wrap">
+ <h2><span class="n">١٠</span>قواعد الواجهة</h2>
+ <p class="lead">RTL من الأول، مش قلب واجهة إنجليزي: خصائص منطقية في CSS، والشريط الجانبي على اليمين، والجداول تتقري من اليمين، وواجهة إنجليزي كاملة بنفس المكونات.</p>
+ <div class="ui" aria-label="نموذج للواجهة بالهوية المقترحة">
+  <div class="side"><b><svg width="24" height="24" viewBox="0 0 200 200"><rect x="20" y="20" width="160" height="160" rx="36" fill="#0E7C7B"/><path d="M58 132V78h84v54" fill="none" stroke="#fff" stroke-width="16" stroke-linejoin="round"/></svg>مَحضَر</b><div>النهارده</div><div class="on">الاجتماعات</div><div>المهام</div><div>المشاريع</div><div>اسأل</div><div>الفريق</div></div>
+  <div class="main">
+   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><div><h3>مراجعة متطلبات الموارد البشرية</h3><span style="color:var(--muted);font-size:14px">42 دقيقة · 3 مهام · قسم العمليات</span></div><div style="display:flex;gap:8px"><span class="btn">مشاركة</span><span class="btn p">ابعت المهام لـ Odoo</span></div></div>
+   <div class="row" style="margin-top:12px"><span class="time">03:12</span><span><b>سارة:</b> محتاجين صفحة الإجازات قبل آخر الشهر.</span></div>
+   <div class="row on"><span class="time">03:40</span><span><b>أحمد:</b> تمام، هخلص الـ API يوم الخميس.</span></div>
+   <div class="row"><span class="time">04:05</span><span><b>منى:</b> والتقارير؟ العميل سأل عليها مرتين.</span></div>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><span class="tag g">أحمد · الخميس</span><span class="tag w">مفيش مسؤول</span></div>
+   <p style="font-size:13px;color:var(--muted);margin:10px 0 0">بيانات توضيحية</p>
+  </div>
+ </div>
+ <div class="grid g2">
+  <div class="card"><h3>المكونات الأساسية</h3><p style="color:var(--muted)">كل واحد بحالاته: عادي، مرور، ضغط، تركيز، معطل، تحميل، خطأ.</p><ul><li>أزرار: أساسي، ثانوي، خفيف، خطر.</li><li>حقول: نص، اختيار، تاريخ، رفع بالسحب.</li><li>شارات: حالة، وقت، قسم، شخص.</li><li>تبويبات، جداول، كروت أرقام، نوافذ، تنبيهات، حالات فاضية.</li><li>سطر التفريغ، وكارت المهمة، ومشغّل الصوت.</li></ul></div>
+  <div class="card"><h3>الهيكل وإمكانية الوصول</h3><ul><li>شريط جانبي (ليل) على اليمين: الشعار، ومساحة العمل، والتنقل، والحساب.</li><li>رأس الصفحة: عنوان، وجملة، وزرار أساسي واحد.</li><li>المحتوى أقصاه 1240px، ومسافة جانبية 16px على الأقل.</li><li>لوحة المفاتيح في كل حاجة، وإطار تركيز 3px، وأهداف ضغط 44px.</li><li>قارئ الشاشة يفهم الحالة والوقت.</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band sec" id="screens"><div class="wrap">
+ <h2><span class="n">١١</span>الشاشات بالترتيب</h2>
+ <div class="grid g4" id="screenlist"></div>
+ <p class="note">لكل شاشة نصمم: فاضية (أول مرة)، وبتحمّل، وفيها بيانات، وخطأ، ومن غير صلاحية.</p>
+</div></section>
+
+<section class="band sec" id="steps"><div class="wrap">
+ <h2><span class="n">١٢</span>الخطوات</h2>
+ <div class="steps" id="steplist"></div>
+</div></section>
+
+<section class="band dec" id="decide"><div class="wrap">
+ <h2><span class="n" style="color:#2BB3AE">١٣</span>محتاجين قرار فيه</h2>
+ <div class="grid g4">
+  <div class="card"><h3>الاسم</h3><p>مَحضَر، ولا دَوِّن، ولا نفضل على MeetScribe؟</p></div>
+  <div class="card"><h3>اللون الأساسي</h3><p>الفيروزي (هوية عربية مختلفة)، ولا الأزرق (شبه أدوات الشغل المعروفة)؟</p></div>
+  <div class="card"><h3>السوق الأول</h3><p>مصر ولا السعودية؟ بيأثر على اللهجة في التسويق، والاستضافة، والسعر.</p></div>
+  <div class="card"><h3>لغة الواجهة</h3><p>عربي افتراضي، والإنجليزي اختيار؟</p></div>
+ </div>
+</div></section>
+</main>
+
+<script>
+{
+ const $=id=>document.getElementById(id);
+ $('personas').innerHTML=[
+  ['مدير المشروع','المستخدم الأساسي','بيكتب محاضر، والمهام بتتنسي، والعميل بيقول «إحنا ماقلناش كده».','مهام جاهزة تروح Odoo، ومرجع لأي كلام اتقال.'],
+  ['صاحب الشركة','اللي بيدفع','مش عارف إيه اللي بيحصل في المشاريع من غير اجتماعات كمان.','لوحة واحدة بالمتأخر والمفتوح، وملخص أسبوعي.'],
+  ['الموظف','Member','مش فاكر هو مسؤول عن إيه.','«مهامي» واضحة بمواعيدها.'],
+  ['مسؤول الـ IT','اللي بيوافق','خايف على بيانات الاجتماعات.','صلاحيات، وأقسام، واستضافة على سيرفر الشركة.']
+ ].map(([n,r,pain,want])=>`<div class="card"><span class="tag">${r}</span><h3 style="margin-top:8px">${n}</h3><p><b>واجعه:</b> ${pain}</p><p><b>عايز:</b> ${want}</p></div>`).join('');
+
+ $('names').innerHTML=[
+  ['مَحضَر','Mahdar','المحضر الرسمي للاجتماع','بيقول وظيفة المنتج بالظبط، ومفهوم في كل الدول العربية.','ممكن يحس رسمي شوية.',1],
+  ['دَوِّن','Dawwin','فعل أمر: اكتب وسجّل','فعل وحركة، وقريب من الناس. الاحتياطي لو «محضر» محجوز.','النطق بالإنجليزي محتاج تعوّد.'],
+  ['صَدى','Sada','صدى الكلام','قصير وجميل وسهل في أي لغة.','منتشر، ومحتمل يكون محجوز.'],
+  ['رَصد','Rasd','المتابعة والتسجيل','فيه معنى المتابعة لحد التنفيذ.','فيه إحساس مراقبة.'],
+  ['نَصّ','Nass','النص والتفريغ','بسيط جدًا.','عام جدًا، وصعب في البحث.']
+ ].map(([a,l,m,why,risk,pick])=>`<div class="card${pick?' pick':''}"><p style="font:800 34px/1.3 'Alexandria';margin:0">${a}</p><p class="en" style="color:var(--muted);margin:0 0 8px">${l} · ${m}</p><p>${why}</p><p style="color:var(--warn)">${risk}</p>${pick?'<p style="margin:0"><b>الجملة التعريفية:</b> من الاجتماع للمهمة</p>':''}</div>`).join('');
+
+ $('terms').innerHTML=[['اجتماع','Meeting'],['تفريغ','Transcript'],['ملخص','Summary'],['قرار','Decision'],['مهمة','Task'],['مسؤول','Owner'],['موعد التسليم','Due date'],['مساحة العمل','Workspace']]
+  .map(([a,e])=>`<div class="card" style="padding:12px 14px"><b>${a}</b> <span class="en" style="color:var(--muted)">${e}</span></div>`).join('');
+
+ const sw=[
+  ['فيروزي','الأساسي','#0E7C7B','#2BB3AE','الزرار الأساسي، والعنصر المختار، والروابط'],
+  ['فيروزي غامق','المرور والضغط','#0A6463','#4CC9C3','hover، ونص الفيروزي على خلفية التمييز'],
+  ['خلفية التمييز','التحديد','#E6F4F3','#0F2E2E','السطر الشغال في التفريغ، والصف المختار'],
+  ['ليل','الليل','#12192B','#12192B','الشريط الجانبي، ورأس الصفحات، والشعار على الغامق'],
+  ['رملي','الأرضية','#FAF7F2','#0C111C','خلفية الصفحة'],
+  ['أبيض','السطح','#FFFFFF','#151D30','الكروت، والنوافذ، والحقول'],
+  ['حبر','النص','#1A2233','#EEF1F5','العناوين والنص'],
+  ['حبر هادي','النص الثانوي','#4A5568','#A7B1C2','الوصف'],
+  ['زعفراني','التمييز','#D98E04','#F2B84B','تنبيه مهم، وعلامة التسجيل. للخلفيات والأيقونات بس، مش للنص']
+ ];
+ const txt=h=>{const n=parseInt(h.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>140?'#1A2233':'#fff'};
+ $('swatches').innerHTML=sw.map(([n,r,l,d,u])=>`<div class="sw"><div class="duo"><div style="background:${l};color:${txt(l)}">${l}</div><div style="background:${d};color:${txt(d)}">${d}</div></div><div class="i"><b>${n} <span style="font-weight:400;color:var(--muted)">· ${r}</span></b>${u}</div></div>`).join('');
+
+ $('depts').innerHTML=[['#0E7C7B','فيروزي'],['#D98E04','زعفراني'],['#B4475A','رماني'],['#3B4FA8','نيلي'],['#6B7F2A','زيتوني'],['#A0522D','طيني']]
+  .map(([c,n])=>`<i style="background:${c}" title="${n} ${c}" aria-label="${n}"></i>`).join('');
+
+ $('contrast').tBodies[0].innerHTML=[
+  ['نص أبيض على زرار فيروزي #0E7C7B','5.01',1,''],
+  ['نص فيروزي #0E7C7B على الرملي','4.69',1,''],
+  ['نص فيروزي #0E7C7B على خلفية التمييز','4.44',0,'استخدم #0A6463 هنا (6.17)'],
+  ['الغامق: نص أبيض على زرار #2BB3AE','2.57',0,'النص يبقى ليل #12192B (6.80)'],
+  ['الغامق: نص فيروزي #2BB3AE على السطح','6.53',1,''],
+  ['نص زعفراني #D98E04 على أبيض','2.68',0,'للخلفيات والأيقونات بس؛ نص التنبيه #A15C00 (4.72)'],
+  ['ألوان الحالة الأربعة (فاتح وغامق)','4.7 – 8.5',1,''],
+  ['النص الثانوي (فاتح / غامق)','7.04 / 7.77',1,'']
+ ].map(([p,r,ok,fix])=>`<tr><td>${p}</td><td class="ratio">${r}</td><td>${ok?'<span class="ok">✓ ناجح</span>':`<span class="no">✗</span> ${fix}`}</td></tr>`).join('');
+
+ $('scale').innerHTML='<h3>الأحجام</h3>'+[['عنوان كبير (صفحة الهبوط)','40 / 48 · 800',"800 40px/1.2 'Alexandria'"],['عنوان الصفحة','26 / 36 · 700',"700 26px/1.4 'Alexandria'"],['عنوان قسم','19 / 28 · 700',"700 19px/1.5 'Alexandria'"],['النص','16 / 28 · 400',"400 16px/1.75 'IBM Plex Sans Arabic'"],['نص صغير','14 / 22 · 400',"400 14px/1.6 'IBM Plex Sans Arabic'"],['أصغر حاجة','13 / 20 · 500',"500 13px/1.55 'IBM Plex Sans Arabic'"]]
+  .map(([n,s,f])=>`<div class="spec"><span style="font:${f}">${n}</span><small>${s}</small></div>`).join('');
+
+ $('visuals').innerHTML=[
+  ['الزخرفة','نمط هندسي خفيف من النجمة الثمانية، بشفافية 4–6%، في رأس الصفحات والشاشات الفاضية بس.'],
+  ['الأيقونات','Lucide بخط 2px وأطراف مدورة. اللي فيها اتجاه تنعكس في RTL (الأسهم، والرجوع)، والباقي لأ (التشغيل، والساعة).'],
+  ['الزوايا والظلال','10px للأزرار والحقول، و14px للكروت، و20px للنوافذ. ظلال خفيفة جدًا، والفصل بالخطوط والمسافات.'],
+  ['الرسوم التوضيحية','شخصيات مسطحة بسيطة، بملابس شغل عادية ومتنوعة (مش صور نمطية)، وفيها موجة الصوت من الشعار.'],
+  ['الحركة','هادية وقصيرة (150–250ms)، وتتلغي مع prefers-reduced-motion. موجة الصوت وقت التسجيل هي الحركة المستمرة الوحيدة.'],
+  ['الأرقام والاتجاه','أرقام 0–9، والأوقات بخط ثابت العرض، والكلام الإنجليزي معزول الاتجاه عشان الجملة ماتتلخبطش.']
+ ].map(([h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p></div>`).join('');
+
+ $('screenlist').innerHTML=[
+  ['تسجيل الدخول','مساحة العمل + اسم المستخدم + كلمة السر، وصورة من الهوية'],
+  ['النهارده','مهامي المتأخرة والنهارده، وآخر الاجتماعات، والأسئلة المفتوحة'],
+  ['اجتماع جديد','رفع ملف، أو تسجيل من المايك، أو تسجيل اجتماع أونلاين من المتصفح'],
+  ['صفحة الاجتماع','المهام والقرارات أولًا، والتفريغ في عمود جنبهم، والمشغّل تحت'],
+  ['الاجتماعات','بحث وفلترة بالمشروع والقسم والشخص والتاريخ'],
+  ['المهام','لوحة بالناقص واضح، وتحديد مجموعة وإرسال لـ Odoo'],
+  ['المشاريع','كل مشروع باجتماعاته ومهامه، و«اسأل المشروع»'],
+  ['اسأل','سؤال وإجابة بتشاور على اللحظة في الاجتماع'],
+  ['الملخص الأسبوعي','إيه اللي حصل، وإيه المتأخر، ومين عليه إيه'],
+  ['الفريق','الناس، والأدوار والصلاحيات، والأقسام'],
+  ['الإعدادات','المظهر واللغة، ومساحة العمل، وOdoo، والذكاء الاصطناعي، والقاموس'],
+  ['صفحة المشاركة','اجتماع معيّن لعميل من غير حساب']
+ ].map(([h,p],i)=>`<div class="card"><span class="tag${i<6?'':' w'}">${i<6?'الأساس':'بعدين'} · ${i+1}</span><h3 style="margin-top:8px">${h}</h3><p style="color:var(--muted)">${p}</p></div>`).join('');
+
+ $('steplist').innerHTML=[
+  ['التأكيد','5–10 مقابلات مع عملاء، وبحث الاسم والدومين','أنت'],
+  ['الهوية','3 اتجاهات للشعار، والألوان والخطوط النهائية','أنت + عملاء'],
+  ['نظام التصميم','tokens ومكونات، عربي وإنجليزي، فاتح وغامق','المطوّر'],
+  ['الشاشات','من 1 لـ 6 الأول، بعدين الباقي','3–5 مستخدمين'],
+  ['البناء','الـ frontend من الصفر على نفس الـ backend','الاختبارات'],
+  ['التسويق','صفحة هبوط، وصور مشاركة، وفيديو 60 ثانية','أنت']
+ ].map(([h,p,who])=>`<div class="st"><b>${h}</b><p>${p}</p><p style="margin-top:6px"><span class="tag">${who}</span></p></div>`).join('');
+}
+</script>
+</body>
+</html>

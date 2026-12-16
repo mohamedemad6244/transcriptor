@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeetScribe</title>
+<meta name="claude:search" content="صفحة تعريفية بمنتج MeetScribe لتفريغ الاجتماعات بالعربي والإنجليزي وتحويلها لملخصات ومهام. فيها نموذج لشاشة البرنامج، وخطوات العمل، والمميزات، والربط مع Odoo، والصلاحيات. شكلها صفحة هبوط لمنتج SaaS بخلفية كحلي وأزرق.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --night:#0f172b;--brand:#155dfc;--brand-ink:light-dark(#1447e6,#8ec5ff);--sky:#8ec5ff;
+ --bg:light-dark(#ffffff,#0b0f19);--alt:light-dark(#f1f5f9,#111a2e);--card:light-dark(#ffffff,#0f172b);
+ --ink:light-dark(#0f172b,#f1f5f9);--muted:light-dark(#45556c,#a9b6c8);--line:light-dark(#e2e8f0,#22304a);
+ --tint:light-dark(#eff6ff,#122344);--ok:light-dark(#007a55,#5ee9b5);--okbg:light-dark(#ecfdf5,#0c2e24);
+ --warn:light-dark(#a65f00,#ffd27a);--warnbg:light-dark(#fffbeb,#33270a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans Arabic","Inter",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(36px,5vw,80px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin-inline:auto}
+h1,h2,h3{line-height:1.2;margin:0;font-weight:800}
+h1{font-size:clamp(32px,4.6vw,50px)}
+h2{font-size:clamp(26px,3.2vw,38px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0}
+.en{font-family:"Inter",system-ui,sans-serif;direction:ltr;unicode-bidi:isolate}
+.lead{font-size:18px;color:var(--muted);max-width:60ch}
+
+/* hero */
+.hero{background:var(--night);color:#f1f5f9}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero .lead{color:#c6d2e3;margin-top:16px}
+.brandrow{display:flex;align-items:center;gap:10px;font:700 18px "Inter",sans-serif;margin-bottom:28px}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--brand);display:grid;place-items:center}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:10px;font-weight:700;text-decoration:none}
+.btn.p{background:var(--brand);color:#fff}
+.btn.s{border:1px solid #33456a;color:#dce6f5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{font-size:14px;padding:4px 12px;border-radius:99px;background:#18264a;color:#c6d2e3}
+
+/* app mock */
+.app{background:#fff;color:#0f172b;border-radius:16px;box-shadow:0 30px 80px #0008;overflow:hidden;font-size:14px;line-height:1.5}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#f1f5f9;border-bottom:1px solid #e2e8f0}
+.bar i{width:10px;height:10px;border-radius:50%;background:#cbd5e1}
+.bar b{margin-inline-start:8px;font-weight:600;color:#45556c;font-size:13px}
+.apb{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.col{padding:14px 16px}
+.col+.col{border-inline-start:1px solid #e2e8f0;background:#fbfcfe}
+.lbl{font-size:13px;font-weight:700;color:#62748e;margin-bottom:8px}
+.line{display:flex;gap:10px;padding:7px 8px;border-radius:8px}
+.line.on{background:#eff6ff;box-shadow:inset -3px 0 0 #155dfc}
+.t{font:600 12px "Inter",monospace;color:#1447e6;background:#eff6ff;border-radius:6px;padding:1px 7px;height:max-content;direction:ltr}
+.who{font-weight:700;margin-inline-end:4px}
+.sum li{margin-bottom:6px}
+.task{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #e2e8f0}
+.chip{font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.chip.ok{background:#ecfdf5;color:#007a55}.chip.w{background:#fffbeb;color:#a65f00}
+.wave{display:flex;align-items:center;gap:3px;height:28px;margin:6px 0 12px}
+.wave i{flex:1;background:#8ec5ff;border-radius:2px}
+.note{font-size:13px;color:#8a9bb4;margin-top:10px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:28px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.n{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font:700 15px "Inter";margin-bottom:12px}
+.step p{color:var(--muted)}
+
+/* features */
+.alt{background:var(--alt)}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.f p{color:var(--muted)}
+.ico{width:40px;height:40px;border-radius:10px;background:var(--tint);color:var(--brand-ink);display:grid;place-items:center;margin-bottom:12px}
+
+/* split rows */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.list{list-style:none;padding:0;margin:18px 0 0}
+.list li{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px}
+.list li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-top:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.role{display:grid;grid-template-columns:7em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.role:first-of-type{border-top:0}
+.role b{color:var(--brand-ink)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.node{background:var(--tint);color:var(--brand-ink);border-radius:10px;padding:10px 14px;font-weight:700}
+.arrow{color:var(--muted);font-weight:700}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat div{background:var(--alt);border-radius:12px;padding:14px}
+.stat b{display:block;font:800 26px "Inter";color:var(--brand-ink)}
+.stat span{font-size:14px;color:var(--muted)}
+
+/* closing */
+.end{background:var(--night);color:#f1f5f9;text-align:center}
+.end .lead{color:#c6d2e3;margin:14px auto 0}
+.end .cta{justify-content:center}
+footer{background:var(--night);color:#8a9bb4;text-align:center;padding:0 16px 28px;font-size:14px}
+
+@media(max-width:900px){
+ .hero .wrap,.split{grid-template-columns:minmax(0,1fr)}
+ .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .feat{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .steps,.feat,.apb{grid-template-columns:minmax(0,1fr)}
+ .col+.col{border-inline-start:0;border-top:1px solid #e2e8f0}
+ .stat{grid-template-columns:minmax(0,1fr)}
+ .role{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+</style>
+</head>
+<body>
+
+<section class="band hero">
+ <div class="wrap">
+  <div>
+   <div class="brandrow"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span><span class="en">MeetScribe</span></div>
+   <h1>كل اجتماع يتحوّل لمهام واضحة، مش كلام بيتنسي</h1>
+   <p class="lead">MeetScribe بيفرّغ اجتماعاتك بالعربي والإنجليزي، ويطلع منها الملخص والقرارات والمهام بأصحابها ومواعيدها، ويبعتها لـ Odoo بضغطة.</p>
+   <div class="cta"><a class="btn p" href="#how">شوف إزاي بيشتغل</a><a class="btn s" href="#features">المميزات</a></div>
+   <div class="chips"><span>عربي وإنجليزي</span><span>Google Meet وTeams وZoom</span><span>ربط مع Odoo</span><span>صلاحيات وأقسام</span></div>
+  </div>
+
+  <div class="app" aria-label="نموذج لشاشة اجتماع في MeetScribe">
+   <div class="bar"><i></i><i></i><i></i><b>مراجعة متطلبات نظام الموارد البشرية · 42 دقيقة</b></div>
+   <div class="apb">
+    <div class="col">
+     <div class="lbl">التفريغ</div>
+     <div class="wave" id="wave"></div>
+     <div class="line"><span class="t">03:12</span><p><span class="who">سارة:</span>محتاجين صفحة الإجازات تبقى جاهزة قبل آخر الشهر.</p></div>
+     <div class="line on"><span class="t">03:40</span><p><span class="who">أحمد:</span>تمام، هخلص الـ API بتاعها يوم الخميس.</p></div>
+     <div class="line"><span class="t">04:05</span><p><span class="who">منى:</span>والتقارير؟ العميل سأل عليها مرتين.</p></div>
+     <div class="line"><span class="t">04:31</span><p><span class="who">سارة:</span>نأجلها للـ sprint الجاي، بس محتاجين قرار من العميل.</p></div>
+    </div>
+    <div class="col">
+     <div class="lbl">الملخص</div>
+     <ul class="sum" style="padding-inline-start:18px;margin:0">
+      <li>صفحة الإجازات أولوية قبل آخر الشهر.</li>
+      <li>التقارير اتأجلت للـ sprint الجاي.</li>
+     </ul>
+     <div class="lbl" style="margin-top:12px">المهام</div>
+     <div class="task"><span>API صفحة الإجازات</span><span class="chip ok">أحمد · الخميس</span></div>
+     <div class="task"><span>تأكيد موعد التقارير مع العميل</span><span class="chip w">مفيش مسؤول</span></div>
+     <div class="task"><span>تصميم شاشة الموافقات</span><span class="chip ok">منى · 28 ديسمبر</span></div>
+     <p class="note">بيانات توضيحية</p>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="how">
+ <div class="wrap">
+  <h2>من الاجتماع للمهمة في أربع خطوات</h2>
+  <p class="lead">من غير ما حد يكتب محضر، ومن غير ما مهمة تضيع بين الشات والإيميل.</p>
+  <div class="steps">
+   <div class="step"><div class="n">1</div><h3>سجّل أو ارفع</h3><p>سجّل من المايك، أو سجّل اجتماع Meet أو Teams أو Zoom من المتصفح، أو ارفع ملف صوت أو فيديو.</p></div>
+   <div class="step"><div class="n">2</div><h3>تفريغ دقيق</h3><p>عربي وإنجليزي في نفس الجملة، مع قاموس لمصطلحات شركتك، وتحديد مين اتكلم إمتى.</p></div>
+   <div class="step"><div class="n">3</div><h3>ملخص ومهام</h3><p>القرارات والمهام بأصحابها ومواعيدها، والأسئلة اللي لسه مفتوحة، والفجوات في المتطلبات.</p></div>
+   <div class="step"><div class="n">4</div><h3>تنفيذ ومتابعة</h3><p>ابعت المهام لـ Odoo، وتابعها من لوحة المهام لحد ما تخلص.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="features">
+ <div class="wrap">
+  <h2>كل اللي فريقك محتاجه بعد الاجتماع</h2>
+  <div class="feat" id="feat"></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap split">
+  <div>
+   <h2>مربوط بـ Odoo</h2>
+   <p class="lead">المهام اللي اتقالت في الاجتماع توصل لـ Odoo بصاحبها وميعادها، وحالتها بترجع تاني لـ MeetScribe.</p>
+   <ul class="list">
+    <li>إرسال مهمة أو مجموعة مهام لمشروع في Odoo مرة واحدة.</li>
+    <li>مزامنة الحالة: اللي خلص في Odoo بيبان إنه خلص هنا.</li>
+    <li>مراسلة الشخص المسؤول من جوه البرنامج.</li>
+    <li>ينفع يتقفل لكل مساحة عمل لو مش محتاجينه.</li>
+   </ul>
+  </div>
+  <div class="panel">
+   <div class="flow"><span class="node">الاجتماع</span><span class="arrow">←</span><span class="node">المهام</span><span class="arrow">←</span><span class="node en">Odoo</span></div>
+   <div class="stat">
+    <div><b>1</b><span>ضغطة لإرسال المهام</span></div>
+    <div><b>0</b><span>محضر يتكتب بالإيد</span></div>
+    <div><b>2</b><span>لغة في نفس التفريغ</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap split">
+  <div class="panel">
+   <div class="role"><b>Admin</b><span>كل حاجة في مساحة العمل: الناس والأدوار والأقسام والإعدادات.</span></div>
+   <div class="role"><b>Manager</b><span>يدير المشاريع ويبعت المهام لـ Odoo للأقسام اللي هو مسؤول عنها.</span></div>
+   <div class="role"><b>Member</b><span>يقرا الاجتماعات، ويرفع اجتماعاته، ويشتغل على مهامه.</span></div>
+   <div class="role"><b>دور مخصص</b><span>اختار من 25 صلاحية، وحدد كل صلاحية توصل لحد فين: اللي عمله بس، قسمه، ولا الشركة كلها.</span></div>
+  </div>
+  <div>
+   <h2>للشركة كلها، مش لشخص واحد</h2>
+   <p class="lead">مساحات عمل منفصلة، وأقسام زي الموارد البشرية والمبيعات والتسويق، وكل واحد يشوف اللي يخصه بس. الصلاحيات متطبقة على السيرفر، مش مجرد زراير مستخبية.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band end">
+ <div class="wrap">
+  <h2>جرّب MeetScribe على اجتماعك الجاي</h2>
+  <p class="lead">ارفع تسجيل اجتماع واحد، وشوف الملخص والمهام بنفسك.</p>
+  <div class="cta"><a class="btn p" href="#how">ابدأ</a></div>
+ </div>
+</section>
+<footer><span class="en">MeetScribe</span> · تفريغ الاجتماعات وتحويلها لمهام</footer>
+
+<script>
+{
+ const feats=[
+  ["تفريغ عربي وإنجليزي","بيفهم الكلام المخلوط بين اللغتين، والمصطلحات التقنية بتتصلح من قاموس شركتك.","M4 6h16M4 12h10M4 18h7"],
+  ["مين قال إيه","تحديد المتحدثين في التفريغ، وكل سطر عليه وقته، تدوس عليه تسمعه.","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0"],
+  ["ملخص وقرارات","الملخص والقرارات والأسئلة المفتوحة جاهزين أول ما التفريغ يخلص.","M5 4h14v16H5zM9 9h6M9 13h6"],
+  ["لوحة المهام","كل المهام من كل الاجتماعات في مكان واحد، والناقص منها واضح: مفيش مسؤول أو مفيش ميعاد.","M4 6l2 2 4-4M4 14l2 2 4-4M14 6h6M14 14h6"],
+  ["اسأل مشروعك","اسأل عن أي حاجة اتقالت في اجتماعات المشروع، والإجابة بتشاور على اللحظة اللي اتقالت فيها.","M21 12a8 8 0 1 1-3-6.2L21 4v5h-5"],
+  ["الفجوات في المتطلبات","يطلّع اللي ناقص أو متناقض في المتطلبات قبل ما يبقى مشكلة في التنفيذ.","M12 3l9 16H3zM12 10v4M12 17h.01"],
+  ["بحث في كل الاجتماعات","دوّر على أي كلمة في كل التفريغات والملخصات مرة واحدة.","M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM21 21l-5-5"],
+  ["ملخص أسبوعي","إيه اللي حصل الأسبوع ده، وإيه اللي متأخر، في صفحة واحدة.","M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"],
+  ["مشاركة آمنة","لينك لاجتماع معيّن لعميل أو زميل، تقدر تلغيه في أي وقت.","M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"]
+ ];
+ const ico=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+ document.getElementById('feat').innerHTML=feats.map(([h,p,d])=>`<div class="f"><div class="ico">${ico(d)}</div><h3>${h}</h3><p>${p}</p></div>`).join('');
+ const w=document.getElementById('wave');
+ w.innerHTML=Array.from({length:42},(_,i)=>`<i style="height:${25+Math.round(70*Math.abs(Math.sin(i*1.7)*Math.cos(i*.45)))}%"></i>`).join('');
+}
+</script>
+</body>
+</html>
