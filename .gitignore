@@ -13,3 +13,5 @@ dist/
 *.tar.gz
 deploy/minio.env
 *.license
+Dawwin/
+dawwin-kit/
