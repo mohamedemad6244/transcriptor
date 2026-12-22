@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 
 from app.models.meeting_model import MeetingModel
 from app.models.usage_model import UsageLogModel
+from app.services.task_service import finder
 from app.services.usage_service import cost_of
 
 IN_PROGRESS = ("uploaded", "transcribing")
@@ -13,8 +14,10 @@ def _action_items(meeting) -> list[dict]:
     return (meeting.summary or {}).get("action_items") or []
 
 
-def _assigned_tasks(meeting) -> set[str]:
-    return {a.get("task") for a in (meeting.assignments or [])}
+def _open_count(meeting) -> int:
+    from app.services.task_service import finder
+    find = finder(meeting.assignments)
+    return sum(1 for a in _action_items(meeting) if isinstance(a, dict) and not find(a))
 
 
 def excerpt(meeting, limit: int = 160) -> str:
@@ -27,7 +30,6 @@ def excerpt(meeting, limit: int = 160) -> str:
 def list_item(meeting) -> dict:
     """A meeting row for the list/cards, with the extra fields the cards show."""
     actions = _action_items(meeting)
-    assigned = _assigned_tasks(meeting)
     return {
         "id": meeting.id,
         "title": meeting.title,
@@ -41,7 +43,7 @@ def list_item(meeting) -> dict:
         "created_at": meeting.created_at,
         "summary_excerpt": excerpt(meeting),
         "action_items": len(actions),
-        "open_action_items": sum(1 for a in actions if a.get("task") not in assigned),
+        "open_action_items": _open_count(meeting),
         "has_summary": bool((meeting.summary or {}).get("summary")),
         "decisions": len((meeting.summary or {}).get("decisions") or []),
         "requirements": len((meeting.analysis or {}).get("requirements") or []),
@@ -101,9 +103,9 @@ def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
     for m in meetings:
         questions.extend({"meeting_id": m.id, "meeting_title": m.title, "text": question}
                          for question in (m.summary or {}).get("open_questions") or [] if isinstance(question, str) and question.strip())
-        assigned = {a.get("task"): a for a in (m.assignments or [])}
+        find = finder(m.assignments)
         for action in _action_items(m):
-            record = assigned.get(action.get("task"))
+            record = find(action)
             deadline = _parse_day((record or {}).get("deadline")) or _parse_day(action.get("due"))
             if deadline and record:
                 if deadline < today:
@@ -112,6 +114,7 @@ def overview(db, today: date | None = None, weeks: int = 12, user=None) -> dict:
                     due_soon += 1
             if not record:
                 open_tasks.append({
+                    "task_id": action.get("id", ""),
                     "meeting_id": m.id,
                     "meeting_title": m.title,
                     "task": action.get("task", ""),

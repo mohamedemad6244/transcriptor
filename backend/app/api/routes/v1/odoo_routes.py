@@ -5,7 +5,8 @@ from app.controllers.meeting_controller import MeetingController
 from app.controllers.odoo_controller import OdooController
 from app.core.deps import (get_current_user, get_db, require_instance_admin, require_odoo_on, require_perm,
                            require_roles)
-from app.schemas.odoo_schema import (AssignRequestSchema,
+from app.schemas.odoo_schema import (AssignRequestSchema, OdooProjectListSchema, OdooUserListSchema,
+                                     SendResultSchema, TaskDraftListSchema,
                                      DashboardTasksResponseSchema,
                                      OdooSettingsResponseSchema,
                                      OdooSettingsUpdateSchema,
@@ -40,7 +41,7 @@ def test_connection(db=Depends(get_db), _user=Depends(require_perm("workspace.od
         raise odoo_error(error)
 
 
-@router.get("/odoo/projects", dependencies=[Depends(require_odoo_on)])
+@router.get("/odoo/projects", response_model=OdooProjectListSchema, dependencies=[Depends(require_odoo_on)])
 def list_projects(db=Depends(get_db), _user=Depends(require_perm("odoo.send"))):
     try:
         return {"count": 0, "data": odoo.list_projects(db)}
@@ -48,7 +49,7 @@ def list_projects(db=Depends(get_db), _user=Depends(require_perm("odoo.send"))):
         raise odoo_error(error)
 
 
-@router.get("/odoo/users", dependencies=[Depends(require_odoo_on)])
+@router.get("/odoo/users", response_model=OdooUserListSchema, dependencies=[Depends(require_odoo_on)])
 def list_users(db=Depends(get_db), _user=Depends(require_perm("odoo.send"))):
     try:
         return {"count": 0, "data": odoo.list_users(db)}
@@ -56,27 +57,47 @@ def list_users(db=Depends(get_db), _user=Depends(require_perm("odoo.send"))):
         raise odoo_error(error)
 
 
-@router.post("/odoo/assign/{meeting_id}", response_model=MeetingResponseSchema, dependencies=[Depends(require_odoo_on)])
+class AssignResponseSchema(MeetingResponseSchema):
+    """The meeting after sending, plus what happened to each task that was sent."""
+    send_results: list[SendResultSchema] = []
+
+
+def _meeting_to_send(db, meeting_id: str, user):
+    from app.services.visibility import can_see
+    meeting = meetings.get_meeting_by_id(db, meeting_id) if meeting_id.isalnum() else None
+    if not meeting or not can_see(user, meeting):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    return meeting
+
+
+@router.post("/odoo/assign/{meeting_id}", response_model=AssignResponseSchema, dependencies=[Depends(require_odoo_on)])
 def assign_tasks(meeting_id: str, body: AssignRequestSchema, db=Depends(get_db),
                  actor=Depends(require_perm("odoo.send"))):
-    meeting = meetings.get_meeting_by_id(db, meeting_id) if meeting_id.isalnum() else None
-    if not meeting:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
+    """Create an Odoo task for each item. `send_results` has one row per item, in the order
+    sent, with `ok` and, when it failed, `error`. Tasks that worked are kept even when others
+    fail, so send only the failed ones again. Answers 502 only when every task failed."""
+    meeting = _meeting_to_send(db, meeting_id, actor)
     if not body.items:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="مفيش مهام متعلم عليها")
     try:
-        return odoo.assign(db, meeting, body, actor)
-    except Exception as error:
+        updated, results = odoo.assign(db, meeting, body, actor)
+    except Exception as error:   # no connection to Odoo at all
         raise odoo_error(error)
+    if not any(r["ok"] for r in results):
+        raise odoo_error(RuntimeError(results[0]["error"]))
+    answer = AssignResponseSchema.model_validate(updated, from_attributes=True)
+    answer.send_results = [SendResultSchema(**r) for r in results]
+    return answer
 
 
 @router.delete("/odoo/assign/{meeting_id}", response_model=MeetingResponseSchema, dependencies=[Depends(require_odoo_on)])
-def unassign_task(meeting_id: str, task: str, db=Depends(get_db),
+def unassign_task(meeting_id: str, task: str = "", task_id: str = "", db=Depends(get_db),
                   _user=Depends(require_perm("odoo.send"))):
-    meeting = meetings.get_meeting_by_id(db, meeting_id) if meeting_id.isalnum() else None
-    if not meeting:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
-    return odoo.unassign(db, meeting, task)
+    """Forget that a task was sent. Give `task_id` (preferred) or, as before, the task's text."""
+    meeting = _meeting_to_send(db, meeting_id, _user)
+    if not task and not task_id:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Give task_id or task")
+    return odoo.unassign(db, meeting, task, task_id)
 
 
 @router.get("/dashboard/tasks", response_model=DashboardTasksResponseSchema)
@@ -154,12 +175,13 @@ def sync_tasks(db=Depends(get_db), _user=Depends(require_perm("odoo.sync"))):
 
 class TaskDraftRequest(BaseModel):
     meeting_id: str
-    tasks: list[str]
+    task_ids: list[str] = []          # action item ids (preferred)
+    tasks: list[str] = []             # or, as before, their texts
     app_url: str = ""
     use_ai: bool = True
 
 
-@router.post("/odoo/task-drafts", dependencies=[Depends(require_odoo_on)])
+@router.post("/odoo/task-drafts", response_model=TaskDraftListSchema, dependencies=[Depends(require_odoo_on)])
 def task_drafts(body: TaskDraftRequest, db=Depends(get_db), user=Depends(require_perm("odoo.send"))):
     """Markdown descriptions (brief, requirements, acceptance criteria, source, quote) to review before sending."""
     from app.services import task_draft_service
@@ -167,7 +189,8 @@ def task_drafts(body: TaskDraftRequest, db=Depends(get_db), user=Depends(require
     meeting = meetings.get_meeting_by_id(db, body.meeting_id) if body.meeting_id.isalnum() else None
     if not meeting or not can_see(user, meeting):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found")
-    return {"drafts": task_draft_service.drafts(meeting, body.tasks[:30], body.app_url, body.use_ai)}
+    return {"drafts": task_draft_service.drafts(meeting, body.tasks[:30], body.app_url, body.use_ai,
+                                                task_ids=body.task_ids[:30])}
 
 
 @router.get("/odoo/project-progress", dependencies=[Depends(require_odoo_on)])

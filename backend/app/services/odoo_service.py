@@ -187,11 +187,13 @@ class OdooService:
         return {"id": mail_id, "state": row.get("state") or "sent", "error": row.get("failure_reason") or ""}
 
     def update_task(self, task_id: int, user_id: int | None = None, clear_user: bool = False,
-                    deadline: str | None = None) -> None:
-        """Change the assignee and/or deadline of an existing task ("" deadline clears it)."""
+                    deadline: str | None = None, name: str | None = None) -> None:
+        """Change the assignee, deadline ("" clears it) and/or title of an existing task."""
         uid = self._uid()
         models = self._models()
         values: dict = {}
+        if name:
+            values["name"] = name
         if deadline is not None:
             values["date_deadline"] = deadline or False
         if values:

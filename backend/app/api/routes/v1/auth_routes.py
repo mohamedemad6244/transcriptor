@@ -119,6 +119,7 @@ def user_history(user_id: int, db=Depends(get_db), _admin=Depends(require_perm("
     from fastapi import HTTPException, status
     from app.models.meeting_model import MeetingModel
     from app.services.dashboard_service import list_item
+    from app.services.task_service import finder
     user = UserRepository.get_by_id(db, user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -126,11 +127,11 @@ def user_history(user_id: int, db=Depends(get_db), _admin=Depends(require_perm("
                 .order_by(MeetingModel.created_at.desc()).all())
     tasks = []
     for meeting in meetings:
-        assigned = {a.get("task"): a for a in (meeting.assignments or [])}
+        find = finder(meeting.assignments)
         for action in (meeting.summary or {}).get("action_items") or []:
-            record = assigned.get(action.get("task"))
+            record = find(action)
             tasks.append({
-                "meeting_id": meeting.id, "meeting_title": meeting.title, "task": action.get("task", ""),
+                "task_id": action.get("id", ""), "meeting_id": meeting.id, "meeting_title": meeting.title, "task": action.get("task", ""),
                 "owner": action.get("owner"), "due": action.get("due"), "time": action.get("time"),
                 "assigned": bool(record), "odoo_task_url": (record or {}).get("odoo_task_url"),
                 "assignee_name": (record or {}).get("assignee_name"), "deadline": (record or {}).get("deadline"),

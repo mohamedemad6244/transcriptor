@@ -101,10 +101,15 @@ def build_markdown(meeting, action: dict, ai: dict | None, app_url: str = "") ->
     return "\n".join(md).strip() + "\n"
 
 
-def drafts(meeting, tasks: list[str], app_url: str = "", use_ai: bool = True, llm=None) -> list[dict]:
-    """[{task, markdown, ai}] for the given action-item texts of one meeting."""
-    actions = {a.get("task"): a for a in (meeting.summary or {}).get("action_items") or []}
-    chosen = [actions.get(task) or {"task": task} for task in tasks]
+def drafts(meeting, tasks: list[str], app_url: str = "", use_ai: bool = True, llm=None,
+           task_ids: list[str] | None = None) -> list[dict]:
+    """[{task_id, task, markdown, ai}] for action items of one meeting, picked by id (task_ids)
+    or, as before, by their text (tasks)."""
+    items = [a for a in (meeting.summary or {}).get("action_items") or [] if isinstance(a, dict)]
+    by_id = {a.get("id"): a for a in items if a.get("id")}
+    actions = {a.get("task"): a for a in items}
+    chosen = [by_id[i] for i in (task_ids or []) if i in by_id]
+    chosen += [actions.get(task) or {"task": task} for task in tasks]
 
     ai_by_index: dict[int, dict] = {}
     if use_ai and chosen:
@@ -115,7 +120,7 @@ def drafts(meeting, tasks: list[str], app_url: str = "", use_ai: bool = True, ll
             logger.warning("task details by AI failed for %s: %s", meeting.id, error)
 
     return [
-        {"task": action["task"], "markdown": build_markdown(meeting, action, ai_by_index.get(i), app_url),
+        {"task_id": action.get("id", ""), "task": action["task"], "markdown": build_markdown(meeting, action, ai_by_index.get(i), app_url),
          "ai": i in ai_by_index}
         for i, action in enumerate(chosen)
     ]

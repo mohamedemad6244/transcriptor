@@ -27,6 +27,8 @@ async def lifespan(app: FastAPI):
     from app.database.db import SessionLocal, engine
     from app.services import search_service
     search_service.backfill(engine, SessionLocal)
+    from app.services import task_service
+    task_service.backfill(SessionLocal)   # tasks from before ids existed get one
     queue.start()
     from threading import Event, Thread
     stop = Event()

@@ -1,14 +1,16 @@
 import mimetypes
 import os
 
+from datetime import date, datetime, time, timedelta
+
 from fastapi import (APIRouter, BackgroundTasks, Depends, File, Form, Header,
-                     HTTPException, UploadFile, status)
+                     HTTPException, Query, UploadFile, status)
 from fastapi.responses import FileResponse, PlainTextResponse
 
 from app.controllers.meeting_controller import MeetingController
 from app.core.deps import get_current_user, get_db
 from app.repositories.meeting_repository import MeetingRepository
-from app.schemas.meeting_schema import (AskRequestSchema, AskResponseSchema,
+from app.schemas.meeting_schema import (ActionItemCreateSchema, AskRequestSchema, AskResponseSchema,
                                         MeetingDeleteResponseSchema,
                                         MeetingListResponseSchema,
                                         MeetingResponseSchema,
@@ -94,16 +96,47 @@ def create_meeting(
 
 
 @router.get("", response_model=MeetingListResponseSchema)
-def get_meetings(db=Depends(get_db), _user=Depends(get_current_user)):
+def get_meetings(
+    limit: int | None = Query(None, ge=1, le=200, description="Page size. Leave out to get every meeting."),
+    offset: int = Query(0, ge=0, description="Rows to skip."),
+    q: str = Query("", description="Words that must be in the title."),
+    project_id: int | None = Query(None, description="Only this project. 0 = meetings with no project."),
+    status_is: str | None = Query(None, alias="status", description="uploaded, transcribing, transcribed or failed."),
+    date_from: date | None = Query(None, description="Created on or after this day (YYYY-MM-DD)."),
+    date_to: date | None = Query(None, description="Created on or before this day (YYYY-MM-DD)."),
+    db=Depends(get_db), _user=Depends(get_current_user),
+):
+    """Meetings this person may see, newest first. `total` is the number that match the filters;
+    `data` holds the page asked for with limit and offset."""
+    from app.models.meeting_model import MeetingModel
     from app.services.dashboard_service import list_item
-    from app.services.visibility import visible
+    from app.services.visibility import visible, workspace_of
+    query = db.query(MeetingModel)
+    workspace = workspace_of(_user)
+    if workspace is not None:
+        # rows from before workspaces have no workspace; the visibility check below decides on them
+        query = query.filter((MeetingModel.workspace_id == workspace) | MeetingModel.workspace_id.is_(None))
+    if project_id == 0:
+        query = query.filter(MeetingModel.project_id.is_(None))
+    elif project_id is not None:
+        query = query.filter(MeetingModel.project_id == project_id)
+    if status_is:
+        query = query.filter(MeetingModel.status == status_is)
+    if date_from:
+        query = query.filter(MeetingModel.created_at >= datetime.combine(date_from, time.min))
+    if date_to:
+        query = query.filter(MeetingModel.created_at < datetime.combine(date_to + timedelta(days=1), time.min))
+    for word in q.split()[:6]:
+        query = query.filter(MeetingModel.title.contains(word, autoescape=True))
+    found = visible(_user, query.order_by(MeetingModel.created_at.desc()).all())
+    page = found[offset:offset + limit] if limit else found[offset:]
     meetings = []
-    for meeting in visible(_user, controller.get_meetings(db)):
+    for meeting in page:
         chat = meeting.chat or []
         question = next((msg["text"] for msg in reversed(chat) if msg.get("role") == "user" and msg.get("text")), "")
         meetings.append({**list_item(meeting), "chat_count": len(chat),
                          "chat_preview": " ".join(question.split())[:160]})
-    return {"count": len(meetings), "data": meetings}
+    return {"count": len(meetings), "total": len(found), "limit": limit, "offset": offset, "data": meetings}
 
 
 @router.get("/{meeting_id}", response_model=MeetingResponseSchema)
@@ -124,9 +157,15 @@ def delete_meeting(meeting_id: str, db=Depends(get_db), _user=Depends(get_curren
     return {"message": "Meeting deleted", "deleted": deleted}
 
 
-@router.get("/{meeting_id}/media")
+@router.get("/{meeting_id}/media", response_class=FileResponse, responses={
+    200: {"description": "The recording itself (audio or video). Range requests are supported.",
+          "content": {"audio/*": {}, "video/*": {}}},
+    206: {"description": "The part of the recording asked for with a Range header."},
+})
 def get_media(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user),
               requested: str | None = Header(None, alias="Range")):
+    """The recording, for an audio or video player. A player cannot send the Authorization
+    header, so this endpoint also takes the sign-in token in the link: `/media?token=...`."""
     meeting = get_meeting_or_404(db, meeting_id, _user)
     if meeting.media_path.startswith("s3://"):
         from app.services.media_store import playback
@@ -203,17 +242,44 @@ def update_notes(meeting_id: str, body: NotesUpdateSchema, db=Depends(get_db), _
     return controller.update_notes(db, meeting_id, body.notes)
 
 
-@router.patch("/{meeting_id}/action-items/{index}", response_model=MeetingResponseSchema)
-def update_action_item(meeting_id: str, index: int, body: ActionItemUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
-    """Set an action item's owner (an Odoo user or any name) and due date."""
+def _action_item_position(meeting, ref: str) -> int:
+    from app.services.task_service import locate
+    position = locate(meeting, ref)
+    if position is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Action item not found")
+    return position
+
+
+@router.post("/{meeting_id}/action-items", response_model=MeetingResponseSchema)
+def add_action_item(meeting_id: str, body: ActionItemCreateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Add a task the summary missed. It gets its own id and `manual: true`."""
     meeting = get_meeting_or_404(db, meeting_id, _user, "tasks.edit")
+    if not body.task.strip():
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The task cannot be empty")
+    return controller.add_action_item(db, meeting, body)
+
+
+@router.patch("/{meeting_id}/action-items/{ref}", response_model=MeetingResponseSchema)
+def update_action_item(meeting_id: str, ref: str, body: ActionItemUpdateSchema, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Change an action item's wording, owner (an Odoo user or any name) or due date.
+    `ref` is the item's id (or, as before, its position in the list). A task already sent to
+    Odoo is changed there too."""
+    meeting = get_meeting_or_404(db, meeting_id, _user, "tasks.edit")
+    if body.task is not None and not body.task.strip():
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The task cannot be empty")
+    position = _action_item_position(meeting, ref)
     try:
-        updated = controller.update_action_item(db, meeting, index, body, user=_user)
+        return controller.update_action_item(db, meeting, position, body, user=_user)
     except Exception as error:  # Odoo rejected the change
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Odoo: {error}")
-    if updated is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Action item not found")
-    return updated
+
+
+@router.delete("/{meeting_id}/action-items/{ref}", response_model=MeetingResponseSchema)
+def delete_action_item(meeting_id: str, ref: str, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Remove an action item (by id or position). A task already sent to Odoo stays in Odoo;
+    only its link to this meeting is removed."""
+    meeting = get_meeting_or_404(db, meeting_id, _user, "tasks.edit")
+    return controller.delete_action_item(db, meeting, _action_item_position(meeting, ref))
 
 
 @router.post("/{meeting_id}/summary", response_model=MeetingResponseSchema)
@@ -243,10 +309,10 @@ def ask_question(meeting_id: str, body: AskRequestSchema, db=Depends(get_db), _u
     if not body.question.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="السؤال فاضي")
     try:
-        answer, chat = controller.ask(db, meeting, body.question.strip())
+        answer, sources, chat = controller.ask(db, meeting, body.question.strip())
     except Exception as error:
         raise ai_error(error)
-    return {"answer": answer, "chat": chat}
+    return {"answer": answer, "sources": sources, "chat": chat}
 
 
 @router.delete("/{meeting_id}/chat", response_model=MeetingResponseSchema)
@@ -289,7 +355,10 @@ def translate_meeting(meeting_id: str, background_tasks: BackgroundTasks,
 # EXPORT
 # =========================
 
-@router.get("/{meeting_id}/export", response_class=PlainTextResponse)
+@router.get("/{meeting_id}/export", response_class=PlainTextResponse, responses={
+    200: {"description": "A file to download: Markdown (format=md), plain text (txt) or Word (docx).",
+          "content": {"text/plain": {}, "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}}},
+})
 def export_meeting(meeting_id: str, format: str = "md", db=Depends(get_db), _user=Depends(get_current_user)):
     meeting = get_meeting_or_404(db, meeting_id, _user, "meetings.export")
     if format == "docx":

@@ -37,6 +37,7 @@ class OdooUserSchema(BaseModel):
 
 
 class AssignItemSchema(BaseModel):
+    task_id: str = ""                  # id of the action item (preferred); empty = match by text
     task: str
     description: str = ""
     odoo_user_id: Optional[int] = None
@@ -49,7 +50,39 @@ class AssignRequestSchema(BaseModel):
     items: list[AssignItemSchema]
 
 
+class SendResultSchema(BaseModel):
+    """What happened to one task of an "assign" request."""
+    task_id: str = ""
+    task: str
+    ok: bool
+    error: str = ""
+    odoo_task_id: Optional[int] = None
+    odoo_task_url: Optional[str] = None
+
+
+class OdooProjectListSchema(BaseModel):
+    count: int = 0
+    data: list[OdooProjectSchema]
+
+
+class OdooUserListSchema(BaseModel):
+    count: int = 0
+    data: list[OdooUserSchema]
+
+
+class TaskDraftSchema(BaseModel):
+    task_id: str = ""
+    task: str
+    markdown: str                      # description to review, then send as `description`
+    ai: bool = False                   # false = the plain template (the model was off or failed)
+
+
+class TaskDraftListSchema(BaseModel):
+    drafts: list[TaskDraftSchema]
+
+
 class DashboardTaskSchema(BaseModel):
+    task_id: str = ""
     meeting_id: str
     meeting_title: str
     project_id: Optional[int] = None

@@ -104,28 +104,57 @@ class OdooController:
     # ---------- assignment ----------
 
     def assign(self, db, meeting, body, actor):
+        """Create one Odoo task per item. Each task is saved here as soon as Odoo accepts it, so a
+        failure half way never loses the ones already created (sending again would duplicate
+        them). Returns (meeting, results): one result per item, in the order sent."""
+        from app.services.task_service import action_items
         service = self._service(db, actor)
-        assignments = list(meeting.assignments or [])
+        known = action_items(meeting)
+        by_id = {a.get("id"): a for a in known if a.get("id")}
+        by_text = {}
+        for a in known:
+            by_text.setdefault(a.get("task"), a)
+        results = []
         for item in body.items:
-            result = service.create_task(
-                body.project_id, item.task, item.description or "",
-                item.odoo_user_id, item.due or None,
-            )
-            assignments = [a for a in assignments if a.get("task") != item.task]
-            assignments.append({
+            action = by_id.get(item.task_id) if item.task_id else by_text.get(item.task)
+            task_id = (action or {}).get("id") or item.task_id or ""
+            outcome = {"task_id": task_id, "task": item.task, "ok": False, "error": "",
+                       "odoo_task_id": None, "odoo_task_url": None}
+            results.append(outcome)
+            if item.task_id and action is None:
+                outcome["error"] = "This task is no longer in the meeting."
+                continue
+            try:
+                created = service.create_task(
+                    body.project_id, item.task, item.description or "",
+                    item.odoo_user_id, item.due or None,
+                )
+            except Exception as error:
+                outcome["error"] = str(error)
+                continue
+            current = MeetingRepository.get_meeting_by_id(db, meeting.id)
+            kept = [a for a in (current.assignments or [])
+                    if not ((task_id and a.get("task_id") == task_id) or (not a.get("task_id") and a.get("task") == item.task))]
+            kept.append({
+                "task_id": task_id,
                 "task": item.task,
-                "odoo_task_id": result["id"],
-                "odoo_task_url": result["url"],
+                "odoo_task_id": created["id"],
+                "odoo_task_url": created["url"],
                 "assignee_name": item.assignee_name,
                 "assigned_by": actor.display_name or actor.username,
                 "assigned_at": datetime.utcnow().isoformat(timespec="seconds"),
                 "deadline": item.due or None,  # YYYY-MM-DD, used for "overdue" on the dashboard
             })
-        MeetingRepository.update_meeting(db, meeting.id, {"assignments": assignments})
-        return MeetingRepository.get_meeting_by_id(db, meeting.id)
+            MeetingRepository.update_meeting(db, meeting.id, {"assignments": kept})
+            outcome.update(ok=True, odoo_task_id=created["id"], odoo_task_url=created["url"])
+        return MeetingRepository.get_meeting_by_id(db, meeting.id), results
 
-    def unassign(self, db, meeting, task_text: str):
-        assignments = [a for a in (meeting.assignments or []) if a.get("task") != task_text]
+    def unassign(self, db, meeting, task_text: str = "", task_id: str = ""):
+        """Forget that a task was sent (the Odoo task itself is not touched)."""
+        if task_id:
+            assignments = [a for a in (meeting.assignments or []) if a.get("task_id") != task_id]
+        else:
+            assignments = [a for a in (meeting.assignments or []) if a.get("task") != task_text]
         MeetingRepository.update_meeting(db, meeting.id, {"assignments": assignments})
         return MeetingRepository.get_meeting_by_id(db, meeting.id)
 
@@ -162,15 +191,17 @@ class OdooController:
 
     @staticmethod
     def dashboard_tasks(db, user=None):
+        from app.services.task_service import finder
         from app.services.visibility import visible
         meetings = visible(user, MeetingRepository.get_all_meetings(db))
         items = []
         for meeting in meetings:
             action_items = (meeting.summary or {}).get("action_items") or []
-            assignments = {a.get("task"): a for a in (meeting.assignments or [])}
+            find = finder(meeting.assignments)
             for action in action_items:
-                record = assignments.get(action.get("task"))
+                record = find(action)
                 items.append({
+                    "task_id": action.get("id", ""),
                     "meeting_id": meeting.id,
                     "meeting_title": meeting.title,
                     "project_id": getattr(meeting, "project_id", None),

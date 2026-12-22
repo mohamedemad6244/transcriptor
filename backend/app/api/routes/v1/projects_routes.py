@@ -7,6 +7,7 @@ from app.core.deps import get_current_user, get_db, require_perm, require_roles
 from app.database.db import engine
 from app.models.meeting_model import MeetingModel
 from app.models.project_model import ProjectModel
+from app.schemas.meeting_schema import AskAllRequestSchema, AskAllResponseSchema
 from app.services import search_service, share_service
 from app.services.dashboard_service import list_item
 
@@ -176,6 +177,21 @@ def search(q: str, project_id: int | None = None, db=Depends(get_db), _user=Depe
     hits = search_service.search(db, engine, q, project_id, limit=200)
     allowed = {h["meeting_id"] for h in hits if can_see(_user, db.get(MeetingModel, h["meeting_id"]))}
     return {"query": q, "results": [h for h in hits if h["meeting_id"] in allowed][:50]}
+
+
+@router.post("/ask", response_model=AskAllResponseSchema)
+def ask_all_meetings(body: AskAllRequestSchema, db=Depends(get_db), _user=Depends(get_current_user)):
+    """Ask a question across every meeting this person may see (or one project's meetings).
+    The lines that match the question are found first, then the model answers from those lines
+    only. `sources` are the lines it cites, each with its meeting and moment in the recording."""
+    from app.services import ask_service
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="السؤال فاضي")
+    try:
+        return ask_service.ask_all(db, engine, question[:1000], _user, body.project_id)
+    except Exception as error:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error))
 
 
 # ---------- sharing ----------

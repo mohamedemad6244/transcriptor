@@ -97,34 +97,73 @@ class MeetingController:
     def update_notes(self, db, meeting_id: str, notes: str):
         return MeetingRepository.update_meeting(db, meeting_id, {"notes": notes})
 
+    @staticmethod
+    def _clean_item(body, item: dict) -> None:
+        """Copy owner / Odoo user / due / wording from a request onto an action item."""
+        if getattr(body, "task", None) is not None:
+            item["task"] = body.task.strip()[:500]
+        if body.owner is not None:
+            item["owner"] = body.owner.strip()[:120]
+        if body.odoo_user_id is not None:
+            item["odoo_user_id"] = body.odoo_user_id
+        if getattr(body, "clear_odoo_user", False) or (body.owner is not None and body.odoo_user_id is None):
+            item.pop("odoo_user_id", None)
+        if body.due is not None:
+            item["due"] = body.due.strip()[:40]
+
+    def add_action_item(self, db, meeting, body):
+        from app.services.task_service import new_id
+        summary = dict(meeting.summary or {})
+        items = [dict(a) for a in summary.get("action_items") or [] if isinstance(a, dict)]
+        item = {"id": new_id(), "task": "", "owner": None, "due": None, "time": (body.time or "").strip()[:12] or None,
+                "manual": True}
+        self._clean_item(body, item)
+        items.append(item)
+        summary["action_items"] = items
+        return MeetingRepository.update_meeting(db, meeting.id, {"summary": summary})
+
+    def delete_action_item(self, db, meeting, index: int):
+        """Remove the task here. A task already sent to Odoo stays in Odoo; only the link goes."""
+        from app.services.task_service import finder
+        summary = dict(meeting.summary or {})
+        items = [dict(a) for a in summary.get("action_items") or []]
+        if not 0 <= index < len(items):
+            return None
+        record = finder(meeting.assignments)(items[index])
+        del items[index]
+        summary["action_items"] = items
+        data = {"summary": summary}
+        if record is not None:
+            data["assignments"] = [a for a in meeting.assignments if a is not record]
+        return MeetingRepository.update_meeting(db, meeting.id, data)
+
     def update_action_item(self, db, meeting, index: int, body, user=None):
+        from app.services.task_service import finder
         summary = dict(meeting.summary or {})
         items = [dict(a) for a in summary.get("action_items") or []]
         if not 0 <= index < len(items):
             return None
         item = items[index]
-        if body.owner is not None:
-            item["owner"] = body.owner.strip()[:120]
-        if body.odoo_user_id is not None:
-            item["odoo_user_id"] = body.odoo_user_id
-        if body.clear_odoo_user or (body.owner is not None and body.odoo_user_id is None):
-            item.pop("odoo_user_id", None)
-        if body.due is not None:
-            item["due"] = body.due.strip()[:40]
+        record = finder(getattr(meeting, "assignments", None))(item)   # before the wording changes
+        self._clean_item(body, item)
         summary["action_items"] = items
         data = {"summary": summary}
 
-        record = next((a for a in (getattr(meeting, "assignments", None) or []) if a.get("task") == item.get("task")), None)
         if record and record.get("odoo_task_id"):
             iso_due = item.get("due") if body.due is not None and _is_iso_day(item.get("due")) else None
             from app.controllers.odoo_controller import OdooController
-            OdooController._service(db, user).update_task(
-                record["odoo_task_id"],
-                user_id=body.odoo_user_id,
-                clear_user=body.owner is not None and body.odoo_user_id is None and not body.owner.strip(),
-                deadline=iso_due if body.due is not None and (iso_due or body.due == "") else None,
-            )
+            changes = {
+                "user_id": body.odoo_user_id,
+                "clear_user": body.owner is not None and body.odoo_user_id is None and not body.owner.strip(),
+                "deadline": iso_due if body.due is not None and (iso_due or body.due == "") else None,
+            }
+            if body.task is not None and item["task"] != record.get("task"):
+                changes["name"] = item["task"]
+            OdooController._service(db, user).update_task(record["odoo_task_id"], **changes)
             updated = dict(record)
+            updated["task"] = item.get("task", updated.get("task"))
+            if item.get("id"):
+                updated["task_id"] = item["id"]
             if body.owner is not None:
                 updated["assignee_name"] = item.get("owner", "")
             if body.due is not None and (iso_due or body.due == ""):
@@ -133,21 +172,25 @@ class MeetingController:
         return MeetingRepository.update_meeting(db, meeting.id, data)
 
     def summarize(self, db, meeting):
-        summary = self.llm_service.summarize(meeting)
-        return MeetingRepository.update_meeting(db, meeting.id, {"summary": summary})
+        from app.services.task_service import with_ids
+        # Writing the summary again keeps the id of a task that was already sent to Odoo.
+        summary, assignments, _ = with_ids(self.llm_service.summarize(meeting), meeting.assignments)
+        return MeetingRepository.update_meeting(db, meeting.id, {"summary": summary, "assignments": assignments})
 
     def analyze(self, db, meeting):
         analysis = self.llm_service.analyze_requirements(meeting)
         return MeetingRepository.update_meeting(db, meeting.id, {"analysis": analysis})
 
     def ask(self, db, meeting, question: str):
+        from app.services.ask_service import sources_in
         answer = self.llm_service.ask(meeting, question)
+        sources = sources_in(answer, meeting)
         chat = list(meeting.chat or []) + [
             {"role": "user", "text": question},
-            {"role": "assistant", "text": answer},
+            {"role": "assistant", "text": answer, "sources": sources},
         ]
         updated = MeetingRepository.update_meeting(db, meeting.id, {"chat": chat})
-        return answer, updated.chat
+        return answer, sources, updated.chat
 
     def clear_chat(self, db, meeting_id: str):
         return MeetingRepository.update_meeting(db, meeting_id, {"chat": []})
