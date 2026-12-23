@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+@import './dawwin-tokens.css';
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme inline {
+  /* When every old screen has moved to the new design, add this line to switch off Tailwind's own colours:
+     --color-*: initial; */
+  --color-white: #ffffff;
+  --color-night: var(--night);
+  --color-amber: var(--amber-mark);
+  --color-nav-text: #a8c4c0;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-raised: var(--card-raised);
+  --color-nav: var(--nav);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-link: var(--link);
+  --color-selected: var(--selected);
+  --color-focus: var(--focus);
+  --color-mist: var(--mist);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning: var(--warning-text);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger: var(--danger-text);
+  --color-success-bg: var(--success-bg);
+  --color-success: var(--success-text);
+  --font-display: 'Alexandria', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --shadow-overlay: 0 12px 32px rgb(12 46 51 / 0.18);
+}
+
+@utility page-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1200px;
+  margin-inline: auto;
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 24px;
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+/* Marks inside icons and warnings: amber that stays readable on each theme. */
+:root {
+  --amber-mark: #d98e04;
+  --on-action-mark: #f2b84b;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --amber-mark: #f2b84b;
+  --on-action-mark: currentColor;
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 26px;
+  }
+  a {
+    color: var(--link);
+  }
+  b {
+    font-weight: 600;
+  }
+  /* A short title keeps the side of the page, whatever its own language. */
+  html[dir='ltr'] b[dir='auto'] {
+    text-align: left;
+  }
+  html[dir='rtl'] b[dir='auto'] {
+    text-align: right;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
