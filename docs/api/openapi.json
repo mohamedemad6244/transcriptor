@@ -69,7 +69,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OkDoc"
+                }
               }
             }
           },
@@ -457,7 +459,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/UserHistoryDoc"
+                }
               }
             }
           },
@@ -2088,7 +2092,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSentDoc"
+                }
               }
             }
           },
@@ -2133,7 +2139,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSentDoc"
+                }
               }
             }
           },
@@ -2168,7 +2176,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SenderDoc"
+                }
               }
             }
           },
@@ -2213,7 +2223,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDoc"
+                }
               }
             }
           },
@@ -2248,7 +2260,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TaskSyncDoc"
+                }
               }
             }
           },
@@ -2330,7 +2344,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/ProjectProgressDoc"
+                  },
+                  "title": "Response 200 Project Progress Odoo Project Progress Get"
+                }
               }
             }
           },
@@ -2364,7 +2384,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DigestDoc"
+                }
               }
             }
           },
@@ -2399,7 +2421,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewDoc"
+                }
               }
             }
           },
@@ -2433,7 +2457,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GlossaryDoc"
+                }
               }
             }
           },
@@ -2475,7 +2501,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GlossaryDoc"
+                }
               }
             }
           },
@@ -2520,7 +2548,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GlossaryDoc"
+                }
               }
             }
           },
@@ -2555,7 +2585,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CostSettingsDoc"
+                }
               }
             }
           },
@@ -2589,7 +2621,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/AppSettingDoc"
+                  },
+                  "title": "Response 200 Get App Settings Settings App Get"
+                }
               }
             }
           },
@@ -2634,7 +2672,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/AppSettingDoc"
+                  },
+                  "title": "Response 200 Put App Settings Settings App Put"
+                }
               }
             }
           },
@@ -2668,7 +2712,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectDoc"
+                  },
+                  "title": "Response 200 List Projects Projects Get"
+                }
               }
             }
           },
@@ -2710,7 +2760,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDoc"
+                }
               }
             }
           },
@@ -2765,7 +2817,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDoc"
+                }
               }
             }
           },
@@ -2809,7 +2863,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDoc"
+                }
               }
             }
           },
@@ -2865,7 +2921,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDoc"
+                }
               }
             }
           },
@@ -2926,7 +2984,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SearchDoc"
+                }
               }
             }
           },
@@ -3028,7 +3088,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDoc"
+                }
               }
             }
           },
@@ -3071,7 +3133,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareDoc"
+                  },
+                  "title": "Response 200 List Shares Meetings  Meeting Id  Shares Get"
+                }
               }
             }
           },
@@ -3116,7 +3184,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RevokedDoc"
+                }
               }
             }
           },
@@ -3162,7 +3232,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PublicShareDoc"
+                }
               }
             }
           },
@@ -3192,7 +3264,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AccessMeDoc"
+                }
               }
             }
           },
@@ -3226,7 +3300,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionCatalogueDoc"
+                }
               }
             }
           },
@@ -3271,7 +3347,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceCreatedDoc"
+                }
               }
             }
           },
@@ -3316,7 +3394,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceTokenDoc"
+                }
               }
             }
           },
@@ -3360,7 +3440,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDoc"
+                }
               }
             }
           },
@@ -3405,7 +3487,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDoc"
+                }
               }
             }
           },
@@ -3439,7 +3523,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoleDoc"
+                  },
+                  "title": "Response 200 List Roles Roles Get"
+                }
               }
             }
           },
@@ -3481,7 +3571,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDoc"
+                }
               }
             }
           },
@@ -3536,7 +3628,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDoc"
+                }
               }
             }
           },
@@ -3595,7 +3689,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDoc"
+                }
               }
             }
           },
@@ -3629,7 +3725,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DepartmentDoc"
+                  },
+                  "title": "Response 200 List Departments Departments Get"
+                }
               }
             }
           },
@@ -3671,7 +3773,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentDoc"
+                }
               }
             }
           },
@@ -3726,7 +3830,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentDoc"
+                }
               }
             }
           },
@@ -3769,7 +3875,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDoc"
+                }
               }
             }
           },
@@ -3803,7 +3911,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberDoc"
+                  },
+                  "title": "Response 200 List Members Members Get"
+                }
               }
             }
           },
@@ -3846,7 +3960,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDoc"
+                }
               }
             }
           },
@@ -3901,7 +4017,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDoc"
+                }
               }
             }
           },
@@ -3945,7 +4063,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedDoc"
+                }
               }
             }
           },
@@ -3979,7 +4099,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformsDoc"
+                }
               }
             }
           },
@@ -4024,7 +4146,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectDoc"
+                }
               }
             }
           },
@@ -4079,7 +4203,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectedDoc"
+                }
               }
             }
           },
@@ -4124,7 +4250,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectedDoc"
+                }
               }
             }
           },
@@ -4199,7 +4327,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaDoc"
+                }
               }
             }
           },
@@ -4244,7 +4374,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformItemDoc"
+                  },
+                  "title": "Response 200 Items Platforms  Provider  Items Get"
+                }
               }
             }
           },
@@ -4299,7 +4435,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedDoc"
+                }
               }
             }
           },
@@ -4361,7 +4499,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AutomaticDoc"
+                }
               }
             }
           },
@@ -4416,7 +4556,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QueuedDoc"
+                }
               }
             }
           },
@@ -4450,7 +4592,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportJobDoc"
+                  },
+                  "title": "Response 200 History Platforms Imports History Get"
+                }
               }
             }
           },
@@ -4495,7 +4643,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RetryDoc"
+                }
               }
             }
           },
@@ -4536,6 +4686,137 @@
   },
   "components": {
     "schemas": {
+      "AccessMeDoc": {
+        "properties": {
+          "workspace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceDoc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceDoc"
+            },
+            "type": "array",
+            "title": "Workspaces"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MyRoleDoc"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepartmentRefDoc"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "My main department."
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/MyDepartmentDoc"
+            },
+            "type": "array",
+            "title": "Departments"
+          },
+          "is_head": {
+            "type": "boolean",
+            "title": "Is Head"
+          },
+          "sees_all": {
+            "type": "boolean",
+            "title": "Sees All"
+          },
+          "odoo_enabled": {
+            "type": "boolean",
+            "title": "Odoo Enabled"
+          },
+          "server_admin": {
+            "type": "boolean",
+            "title": "Server Admin",
+            "description": "Admin of the main workspace: may change server-wide settings."
+          },
+          "permissions": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "own",
+                    "department",
+                    "heads",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Permissions",
+            "description": "Only the actions I may do. See GET /permissions for all of them."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "workspace",
+          "workspaces",
+          "role",
+          "department",
+          "departments",
+          "is_head",
+          "sees_all",
+          "odoo_enabled",
+          "server_admin",
+          "permissions"
+        ],
+        "title": "AccessMeDoc"
+      },
+      "ActionDoc": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "reach": {
+            "type": "boolean",
+            "title": "Reach",
+            "description": "True when the action takes a reach (own, department, heads, all)."
+          },
+          "odoo": {
+            "type": "boolean",
+            "title": "Odoo",
+            "description": "True when the action needs Odoo to be on in the workspace."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "group",
+          "label",
+          "reach",
+          "odoo"
+        ],
+        "title": "ActionDoc"
+      },
       "ActionItemCreateSchema": {
         "properties": {
           "task": {
@@ -4718,6 +4999,85 @@
         "title": "ActionItemUpdateSchema",
         "description": "Edit one action item of the summary. Send only the fields to change."
       },
+      "AgendaDoc": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgendaItemDoc"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "True when the app could not be reached and these are the last saved items."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "synced_at",
+          "stale"
+        ],
+        "title": "AgendaDoc"
+      },
+      "AgendaItemDoc": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "links": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Links"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "date",
+          "end",
+          "links"
+        ],
+        "title": "AgendaItemDoc"
+      },
       "AnalysisSchema": {
         "properties": {
           "requirements": {
@@ -4764,6 +5124,53 @@
         "additionalProperties": true,
         "type": "object",
         "title": "AnalysisSchema"
+      },
+      "AppSettingDoc": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Null for a secret: secrets are never sent."
+          },
+          "is_set": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Set",
+            "description": "For a secret: whether it has a value. Null for other fields."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "settings",
+              ".env"
+            ],
+            "title": "Source"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "is_set",
+          "source",
+          "kind"
+        ],
+        "title": "AppSettingDoc"
       },
       "AskAllRequestSchema": {
         "properties": {
@@ -5144,6 +5551,78 @@
         "title": "AssignResponseSchema",
         "description": "The meeting after sending, plus what happened to each task that was sent."
       },
+      "AssignedToThemDoc": {
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "title": "Meeting Id"
+          },
+          "meeting_title": {
+            "type": "string",
+            "title": "Meeting Title"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "odoo_task_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odoo Task Url"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "assigned_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned By"
+          },
+          "assigned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meeting_id",
+          "meeting_title",
+          "task",
+          "odoo_task_url",
+          "deadline",
+          "assigned_by",
+          "assigned_at"
+        ],
+        "title": "AssignedToThemDoc"
+      },
       "AssignmentSchema": {
         "properties": {
           "task_id": {
@@ -5231,6 +5710,20 @@
         ],
         "title": "AssignmentSchema"
       },
+      "AutomaticDoc": {
+        "properties": {
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "automatic"
+        ],
+        "title": "AutomaticDoc"
+      },
       "Body_create_meeting_meetings_post": {
         "properties": {
           "file": {
@@ -5292,6 +5785,25 @@
         ],
         "title": "ChatMessageSchema"
       },
+      "ChatSentDoc": {
+        "properties": {
+          "channel_id": {
+            "type": "integer",
+            "title": "Channel Id"
+          },
+          "to": {
+            "type": "string",
+            "title": "To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "channel_id",
+          "to"
+        ],
+        "title": "ChatSentDoc"
+      },
       "ConflictSchema": {
         "properties": {
           "a": {
@@ -5331,6 +5843,141 @@
         "additionalProperties": true,
         "type": "object",
         "title": "ConflictSchema"
+      },
+      "ConnectDoc": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Send the person here. They come back to /platform-callback.html with code and state."
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url",
+          "state"
+        ],
+        "title": "ConnectDoc"
+      },
+      "ConnectedDoc": {
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "connected"
+        ],
+        "title": "ConnectedDoc"
+      },
+      "CostDoc": {
+        "properties": {
+          "audio_minutes": {
+            "type": "number",
+            "title": "Audio Minutes"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "transcribe_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcribe Cost",
+            "description": "Null when the price is not set on the server."
+          },
+          "llm_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Cost",
+            "description": "Null when the price is not set on the server."
+          },
+          "total_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cost",
+            "description": "Null when the price is not set on the server."
+          },
+          "prices_configured": {
+            "$ref": "#/components/schemas/PricesSetDoc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "audio_minutes",
+          "input_tokens",
+          "output_tokens",
+          "transcribe_cost",
+          "llm_cost",
+          "total_cost",
+          "prices_configured"
+        ],
+        "title": "CostDoc"
+      },
+      "CostSettingsDoc": {
+        "properties": {
+          "transcribe_price_per_minute": {
+            "type": "number",
+            "title": "Transcribe Price Per Minute"
+          },
+          "llm_price_input_per_1m": {
+            "type": "number",
+            "title": "Llm Price Input Per 1M"
+          },
+          "llm_price_output_per_1m": {
+            "type": "number",
+            "title": "Llm Price Output Per 1M"
+          },
+          "transcribe_model": {
+            "type": "string",
+            "title": "Transcribe Model"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transcribe_price_per_minute",
+          "llm_price_input_per_1m",
+          "llm_price_output_per_1m",
+          "transcribe_model",
+          "llm_model"
+        ],
+        "title": "CostSettingsDoc"
       },
       "DashboardTaskSchema": {
         "properties": {
@@ -5551,6 +6198,20 @@
         ],
         "title": "DashboardTasksResponseSchema"
       },
+      "DeletedDoc": {
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "DeletedDoc"
+      },
       "DepartmentBody": {
         "properties": {
           "name": {
@@ -5570,6 +6231,80 @@
           "name"
         ],
         "title": "DepartmentBody"
+      },
+      "DepartmentDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          },
+          "heads": {
+            "items": {
+              "$ref": "#/components/schemas/PersonRefDoc"
+            },
+            "type": "array",
+            "title": "Heads"
+          },
+          "meetings": {
+            "type": "integer",
+            "title": "Meetings"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRefDoc"
+            },
+            "type": "array",
+            "title": "Projects"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "color",
+          "people",
+          "heads",
+          "meetings",
+          "projects"
+        ],
+        "title": "DepartmentDoc"
+      },
+      "DepartmentRefDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "title": "DepartmentRefDoc"
       },
       "Destination": {
         "properties": {
@@ -5608,6 +6343,111 @@
         },
         "type": "object",
         "title": "Destination"
+      },
+      "DigestDoc": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "title": "Start",
+            "description": "First day of the week, YYYY-MM-DD."
+          },
+          "end": {
+            "type": "string",
+            "title": "End",
+            "description": "Last day of the week, YYYY-MM-DD."
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeDoc"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "outcomes"
+        ],
+        "title": "DigestDoc"
+      },
+      "EmailDoc": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "description": "Empty when Odoo has no address for this person."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "EmailDoc"
+      },
+      "EmailSentDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "Odoo's state of the mail: sent, outgoing, exception..."
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          },
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "from": {
+            "type": "string",
+            "title": "From"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "error",
+          "to",
+          "from"
+        ],
+        "title": "EmailSentDoc"
+      },
+      "GlossaryDoc": {
+        "properties": {
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Terms"
+          },
+          "env_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Env Terms",
+            "description": "Terms from the server's .env file. They cannot be changed here."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "terms",
+          "env_terms"
+        ],
+        "title": "GlossaryDoc"
       },
       "GlossarySchema": {
         "properties": {
@@ -5668,6 +6508,347 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HistoryStatsDoc": {
+        "properties": {
+          "meetings": {
+            "type": "integer",
+            "title": "Meetings"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "action_items": {
+            "type": "integer",
+            "title": "Action Items"
+          },
+          "sent_to_odoo": {
+            "type": "integer",
+            "title": "Sent To Odoo"
+          },
+          "assigned_to_them": {
+            "type": "integer",
+            "title": "Assigned To Them"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meetings",
+          "minutes",
+          "action_items",
+          "sent_to_odoo",
+          "assigned_to_them"
+        ],
+        "title": "HistoryStatsDoc"
+      },
+      "HistoryTaskDoc": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "meeting_id": {
+            "type": "string",
+            "title": "Meeting Id"
+          },
+          "meeting_title": {
+            "type": "string",
+            "title": "Meeting Title"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "assigned": {
+            "type": "boolean",
+            "title": "Assigned"
+          },
+          "odoo_task_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odoo Task Url"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_id",
+          "meeting_id",
+          "meeting_title",
+          "task",
+          "owner",
+          "due",
+          "time",
+          "assigned",
+          "odoo_task_url",
+          "assignee_name",
+          "deadline"
+        ],
+        "title": "HistoryTaskDoc"
+      },
+      "ImportJobDoc": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "downloading",
+              "transcribing",
+              "analyzing",
+              "retrying",
+              "failed",
+              "imported"
+            ],
+            "title": "State"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "created": {
+            "type": "number",
+            "title": "Created",
+            "description": "Seconds since 1970."
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          },
+          "meeting_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "transcription": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcription",
+            "description": "The status of the meeting, once there is one."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "state",
+          "error",
+          "attempts",
+          "created",
+          "automatic",
+          "meeting_id",
+          "title",
+          "transcription"
+        ],
+        "title": "ImportJobDoc"
+      },
+      "ImportedDoc": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The id of the new meeting."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ImportedDoc"
+      },
+      "InsightsDoc": {
+        "properties": {
+          "avg_minutes": {
+            "type": "number",
+            "title": "Avg Minutes"
+          },
+          "no_summary": {
+            "type": "integer",
+            "title": "No Summary"
+          },
+          "no_analysis": {
+            "type": "integer",
+            "title": "No Analysis"
+          },
+          "no_project": {
+            "type": "integer",
+            "title": "No Project"
+          },
+          "action_items": {
+            "type": "integer",
+            "title": "Action Items"
+          },
+          "tasks_no_owner": {
+            "type": "integer",
+            "title": "Tasks No Owner"
+          },
+          "tasks_no_due": {
+            "type": "integer",
+            "title": "Tasks No Due"
+          },
+          "sent_to_odoo": {
+            "type": "integer",
+            "title": "Sent To Odoo"
+          },
+          "done_in_odoo": {
+            "type": "integer",
+            "title": "Done In Odoo"
+          },
+          "unclear": {
+            "type": "integer",
+            "title": "Unclear"
+          },
+          "conflicts": {
+            "type": "integer",
+            "title": "Conflicts"
+          },
+          "risks": {
+            "type": "integer",
+            "title": "Risks"
+          },
+          "top_owners": {
+            "items": {
+              "$ref": "#/components/schemas/TopOwnerDoc"
+            },
+            "type": "array",
+            "title": "Top Owners"
+          },
+          "top_project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopProjectDoc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "avg_minutes",
+          "no_summary",
+          "no_analysis",
+          "no_project",
+          "action_items",
+          "tasks_no_owner",
+          "tasks_no_due",
+          "sent_to_odoo",
+          "done_in_odoo",
+          "unclear",
+          "conflicts",
+          "risks",
+          "top_owners",
+          "top_project"
+        ],
+        "title": "InsightsDoc"
       },
       "LoginRequestSchema": {
         "properties": {
@@ -6252,6 +7433,114 @@
         ],
         "title": "MemberDepartment"
       },
+      "MemberDoc": {
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "odoo_user_name": {
+            "type": "string",
+            "title": "Odoo User Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberRoleDoc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "department": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepartmentRefDoc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/MyDepartmentDoc"
+            },
+            "type": "array",
+            "title": "Departments"
+          },
+          "is_head": {
+            "type": "boolean",
+            "title": "Is Head"
+          },
+          "sees_all": {
+            "type": "boolean",
+            "title": "Sees All"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "username",
+          "display_name",
+          "is_active",
+          "odoo_user_name",
+          "role",
+          "department",
+          "departments",
+          "is_head",
+          "sees_all"
+        ],
+        "title": "MemberDoc"
+      },
+      "MemberRoleDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "is_system": {
+            "type": "boolean",
+            "title": "Is System"
+          },
+          "is_manager": {
+            "type": "boolean",
+            "title": "Is Manager"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "color",
+          "is_system",
+          "is_manager"
+        ],
+        "title": "MemberRoleDoc"
+      },
       "MemberUpdate": {
         "properties": {
           "role_id": {
@@ -6344,6 +7633,71 @@
         "additionalProperties": true,
         "type": "object",
         "title": "MissingAreaSchema"
+      },
+      "MyDepartmentDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "is_head": {
+            "type": "boolean",
+            "title": "Is Head"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "color",
+          "is_head"
+        ],
+        "title": "MyDepartmentDoc"
+      },
+      "MyRoleDoc": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin"
+          },
+          "is_manager": {
+            "type": "boolean",
+            "title": "Is Manager"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_admin",
+          "is_manager"
+        ],
+        "title": "MyRoleDoc"
       },
       "NotesUpdateSchema": {
         "properties": {
@@ -6602,6 +7956,241 @@
         ],
         "title": "OdooUserSchema"
       },
+      "OkDoc": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "OkDoc"
+      },
+      "OpenQuestionDoc": {
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "title": "Meeting Id"
+          },
+          "meeting_title": {
+            "type": "string",
+            "title": "Meeting Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meeting_id",
+          "meeting_title",
+          "text"
+        ],
+        "title": "OpenQuestionDoc"
+      },
+      "OpenTaskDoc": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "meeting_id": {
+            "type": "string",
+            "title": "Meeting Id"
+          },
+          "meeting_title": {
+            "type": "string",
+            "title": "Meeting Title"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_id",
+          "meeting_id",
+          "meeting_title",
+          "task",
+          "owner",
+          "due",
+          "time"
+        ],
+        "title": "OpenTaskDoc"
+      },
+      "OutcomeDoc": {
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "title": "Meeting Id"
+          },
+          "meeting_title": {
+            "type": "string",
+            "title": "Meeting Title"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "decision",
+              "task",
+              "question"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meeting_id",
+          "meeting_title",
+          "project_id",
+          "kind",
+          "text"
+        ],
+        "title": "OutcomeDoc"
+      },
+      "OverviewDoc": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/TotalsDoc"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/WeekDoc"
+            },
+            "type": "array",
+            "title": "Weekly"
+          },
+          "cost_this_month": {
+            "$ref": "#/components/schemas/CostDoc"
+          },
+          "recent_meetings": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingListItemSchema"
+            },
+            "type": "array",
+            "title": "Recent Meetings"
+          },
+          "open_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/OpenTaskDoc"
+            },
+            "type": "array",
+            "title": "Open Tasks"
+          },
+          "open_questions": {
+            "items": {
+              "$ref": "#/components/schemas/OpenQuestionDoc"
+            },
+            "type": "array",
+            "title": "Open Questions"
+          },
+          "insights": {
+            "$ref": "#/components/schemas/InsightsDoc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "totals",
+          "weekly",
+          "cost_this_month",
+          "recent_meetings",
+          "open_tasks",
+          "open_questions",
+          "insights"
+        ],
+        "title": "OverviewDoc"
+      },
       "OwnerBody": {
         "properties": {
           "user_id": {
@@ -6614,6 +8203,30 @@
           "user_id"
         ],
         "title": "OwnerBody"
+      },
+      "OwnerDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "username"
+        ],
+        "title": "OwnerDoc"
       },
       "PasswordChangeSchema": {
         "properties": {
@@ -6633,6 +8246,159 @@
           "new_password"
         ],
         "title": "PasswordChangeSchema"
+      },
+      "PermissionCatalogueDoc": {
+        "properties": {
+          "reaches": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "own",
+                "department",
+                "heads",
+                "all"
+              ]
+            },
+            "type": "array",
+            "title": "Reaches"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionDoc"
+            },
+            "type": "array",
+            "title": "Actions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reaches",
+          "actions"
+        ],
+        "title": "PermissionCatalogueDoc"
+      },
+      "PersonRefDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PersonRefDoc"
+      },
+      "PlatformItemDoc": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "imported": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "links": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Links"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "date"
+        ],
+        "title": "PlatformItemDoc",
+        "description": "A recording. For a calendar app the items are events: `end` and `links` in place of `imported`."
+      },
+      "PlatformsDoc": {
+        "properties": {
+          "storage": {
+            "type": "string",
+            "title": "Storage"
+          },
+          "providers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProviderDoc"
+            },
+            "type": "object",
+            "title": "Providers",
+            "description": "Keys: google, microsoft, zoom, google-calendar, microsoft-calendar."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "storage",
+          "providers"
+        ],
+        "title": "PlatformsDoc"
+      },
+      "PricesSetDoc": {
+        "properties": {
+          "transcribe": {
+            "type": "boolean",
+            "title": "Transcribe"
+          },
+          "llm": {
+            "type": "boolean",
+            "title": "Llm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transcribe",
+          "llm"
+        ],
+        "title": "PricesSetDoc"
       },
       "ProjectBody": {
         "properties": {
@@ -6687,6 +8453,130 @@
         ],
         "title": "ProjectBody"
       },
+      "ProjectDoc": {
+        "properties": {
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentRefDoc"
+            },
+            "type": "array",
+            "title": "Departments",
+            "description": "The teams on this project. Empty: everyone sees it."
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "client": {
+            "type": "string",
+            "title": "Client"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "odoo_project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odoo Project Id"
+          },
+          "odoo_project_name": {
+            "type": "string",
+            "title": "Odoo Project Name"
+          },
+          "meetings": {
+            "type": "integer",
+            "title": "Meetings"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "open_action_items": {
+            "type": "integer",
+            "title": "Open Action Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "departments",
+          "id",
+          "name",
+          "client",
+          "color",
+          "odoo_project_id",
+          "odoo_project_name",
+          "meetings",
+          "minutes",
+          "open_action_items"
+        ],
+        "title": "ProjectDoc"
+      },
+      "ProjectProgressDoc": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "meeting_tasks": {
+            "type": "integer",
+            "title": "Meeting Tasks",
+            "description": "Tasks sent to Odoo from this project's meetings."
+          },
+          "meeting_tasks_done": {
+            "type": "integer",
+            "title": "Meeting Tasks Done"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total",
+          "done",
+          "meeting_tasks",
+          "meeting_tasks_done"
+        ],
+        "title": "ProjectProgressDoc"
+      },
+      "ProjectRefDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "title": "ProjectRefDoc"
+      },
       "ProjectTeamsBody": {
         "properties": {
           "departments": {
@@ -6702,6 +8592,289 @@
           "departments"
         ],
         "title": "ProjectTeamsBody"
+      },
+      "ProviderDoc": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured",
+            "description": "The server has this app's client id and secret."
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "last_check": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "configured",
+          "connected",
+          "automatic",
+          "error",
+          "last_check"
+        ],
+        "title": "ProviderDoc"
+      },
+      "PublicLineDoc": {
+        "properties": {
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "text",
+          "speaker"
+        ],
+        "title": "PublicLineDoc"
+      },
+      "PublicShareDoc": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicSummaryDoc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transcript": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PublicLineDoc"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcript",
+            "description": "Null unless the link includes the transcript."
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "date",
+          "duration",
+          "summary",
+          "transcript",
+          "expires_at"
+        ],
+        "title": "PublicShareDoc"
+      },
+      "PublicSummaryDoc": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "decisions": {
+            "items": {},
+            "type": "array",
+            "title": "Decisions"
+          },
+          "action_items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicTaskDoc"
+            },
+            "type": "array",
+            "title": "Action Items"
+          },
+          "risks": {
+            "items": {},
+            "type": "array",
+            "title": "Risks"
+          },
+          "open_questions": {
+            "items": {},
+            "type": "array",
+            "title": "Open Questions"
+          },
+          "next_steps": {
+            "items": {},
+            "type": "array",
+            "title": "Next Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "summary",
+          "decisions",
+          "action_items",
+          "risks",
+          "open_questions",
+          "next_steps"
+        ],
+        "title": "PublicSummaryDoc"
+      },
+      "PublicTaskDoc": {
+        "properties": {
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task",
+          "owner",
+          "due"
+        ],
+        "title": "PublicTaskDoc"
+      },
+      "QueuedDoc": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "downloading",
+              "transcribing",
+              "analyzing",
+              "retrying",
+              "failed",
+              "imported"
+            ],
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "state"
+        ],
+        "title": "QueuedDoc"
+      },
+      "RemovedDoc": {
+        "properties": {
+          "removed": {
+            "type": "boolean",
+            "title": "Removed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "removed"
+        ],
+        "title": "RemovedDoc"
       },
       "RequirementSchema": {
         "properties": {
@@ -6793,6 +8966,43 @@
         ],
         "title": "ResetRequestSchema"
       },
+      "RetryDoc": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "downloading",
+              "transcribing",
+              "analyzing",
+              "retrying",
+              "failed",
+              "imported"
+            ],
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "RetryDoc"
+      },
+      "RevokedDoc": {
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "title": "Revoked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revoked"
+        ],
+        "title": "RevokedDoc"
+      },
       "RoleBody": {
         "properties": {
           "name": {
@@ -6828,6 +9038,154 @@
           "name"
         ],
         "title": "RoleBody"
+      },
+      "RoleDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "is_system": {
+            "type": "boolean",
+            "title": "Is System",
+            "description": "The built-in Admin role. It cannot be changed or deleted."
+          },
+          "is_manager": {
+            "type": "boolean",
+            "title": "Is Manager"
+          },
+          "permissions": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "own",
+                    "department",
+                    "heads",
+                    "all"
+                  ]
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Permissions"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "color",
+          "is_system",
+          "is_manager",
+          "permissions",
+          "people"
+        ],
+        "title": "RoleDoc"
+      },
+      "SearchDoc": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHitDoc"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query",
+          "results"
+        ],
+        "title": "SearchDoc"
+      },
+      "SearchHitDoc": {
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "title": "Meeting Id"
+          },
+          "meeting_title": {
+            "type": "string",
+            "title": "Meeting Title"
+          },
+          "meeting_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Date"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index",
+            "description": "Which line of the transcript."
+          },
+          "start": {
+            "type": "number",
+            "title": "Start",
+            "description": "Seconds from the start of the recording."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meeting_id",
+          "meeting_title",
+          "meeting_date",
+          "project_id",
+          "index",
+          "start",
+          "text"
+        ],
+        "title": "SearchHitDoc"
       },
       "SegmentSchema": {
         "properties": {
@@ -6993,6 +9351,25 @@
         "title": "SendResultSchema",
         "description": "What happened to one task of an \"assign\" request."
       },
+      "SenderDoc": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "name"
+        ],
+        "title": "SenderDoc"
+      },
       "ShareBody": {
         "properties": {
           "days": {
@@ -7015,6 +9392,62 @@
         },
         "type": "object",
         "title": "ShareBody"
+      },
+      "ShareDoc": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At",
+            "description": "Null: the link does not expire."
+          },
+          "include_transcript": {
+            "type": "boolean",
+            "title": "Include Transcript"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token",
+          "created_by",
+          "created_at",
+          "expires_at",
+          "include_transcript"
+        ],
+        "title": "ShareDoc"
       },
       "SourceSchema": {
         "properties": {
@@ -7225,6 +9658,137 @@
         ],
         "title": "TaskDraftSchema"
       },
+      "TaskSyncDoc": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          },
+          "synced_at": {
+            "type": "string",
+            "title": "Synced At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total",
+          "done",
+          "removed",
+          "synced_at"
+        ],
+        "title": "TaskSyncDoc"
+      },
+      "TopOwnerDoc": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "tasks"
+        ],
+        "title": "TopOwnerDoc"
+      },
+      "TopProjectDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "minutes"
+        ],
+        "title": "TopProjectDoc"
+      },
+      "TotalsDoc": {
+        "properties": {
+          "meetings": {
+            "type": "integer",
+            "title": "Meetings"
+          },
+          "projects_this_week": {
+            "type": "integer",
+            "title": "Projects This Week"
+          },
+          "transcribed": {
+            "type": "integer",
+            "title": "Transcribed"
+          },
+          "in_progress": {
+            "type": "integer",
+            "title": "In Progress"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "hours": {
+            "type": "number",
+            "title": "Hours"
+          },
+          "open_tasks": {
+            "type": "integer",
+            "title": "Open Tasks"
+          },
+          "open_questions": {
+            "type": "integer",
+            "title": "Open Questions"
+          },
+          "overdue_tasks": {
+            "type": "integer",
+            "title": "Overdue Tasks"
+          },
+          "due_this_week": {
+            "type": "integer",
+            "title": "Due This Week"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meetings",
+          "projects_this_week",
+          "transcribed",
+          "in_progress",
+          "failed",
+          "hours",
+          "open_tasks",
+          "open_questions",
+          "overdue_tasks",
+          "due_this_week"
+        ],
+        "title": "TotalsDoc"
+      },
       "UnclearSchema": {
         "properties": {
           "item": {
@@ -7421,6 +9985,43 @@
           "temporary_password"
         ],
         "title": "UserCreatedSchema"
+      },
+      "UserHistoryDoc": {
+        "properties": {
+          "stats": {
+            "$ref": "#/components/schemas/HistoryStatsDoc"
+          },
+          "meetings": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingListItemSchema"
+            },
+            "type": "array",
+            "title": "Meetings"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryTaskDoc"
+            },
+            "type": "array",
+            "title": "Tasks"
+          },
+          "assigned_to_them": {
+            "items": {
+              "$ref": "#/components/schemas/AssignedToThemDoc"
+            },
+            "type": "array",
+            "title": "Assigned To Them"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stats",
+          "meetings",
+          "tasks",
+          "assigned_to_them"
+        ],
+        "title": "UserHistoryDoc"
       },
       "UserListResponseSchema": {
         "properties": {
@@ -7702,6 +10303,30 @@
         ],
         "title": "ValidationError"
       },
+      "WeekDoc": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "title": "Week"
+          },
+          "meetings": {
+            "type": "integer",
+            "title": "Meetings"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week",
+          "meetings",
+          "minutes"
+        ],
+        "title": "WeekDoc"
+      },
       "WorkspaceCreate": {
         "properties": {
           "name": {
@@ -7726,6 +10351,150 @@
           "name"
         ],
         "title": "WorkspaceCreate"
+      },
+      "WorkspaceCreatedDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "The workspace ID people type when they sign in."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerDoc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "odoo_enabled": {
+            "type": "boolean",
+            "title": "Odoo Enabled"
+          },
+          "managers_see_all": {
+            "type": "boolean",
+            "title": "Managers See All"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "description": "The name of my role in this workspace."
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "workspace_id": {
+            "type": "integer",
+            "title": "Workspace Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "color",
+          "owner",
+          "odoo_enabled",
+          "managers_see_all",
+          "role",
+          "token",
+          "workspace_id"
+        ],
+        "title": "WorkspaceCreatedDoc"
+      },
+      "WorkspaceDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "The workspace ID people type when they sign in."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnerDoc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "odoo_enabled": {
+            "type": "boolean",
+            "title": "Odoo Enabled"
+          },
+          "managers_see_all": {
+            "type": "boolean",
+            "title": "Managers See All"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "description": "The name of my role in this workspace."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "color",
+          "owner",
+          "odoo_enabled",
+          "managers_see_all",
+          "role"
+        ],
+        "title": "WorkspaceDoc"
+      },
+      "WorkspaceTokenDoc": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "A new sign-in token for this workspace. Use it from now on."
+          },
+          "workspace_id": {
+            "type": "integer",
+            "title": "Workspace Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token",
+          "workspace_id"
+        ],
+        "title": "WorkspaceTokenDoc"
       },
       "WorkspaceUpdate": {
         "properties": {

@@ -15,7 +15,7 @@ many companies from one installation.
 | Access | Roles with per-action permissions and a reach (own, department, departments I head, all). Checked in the API. |
 | Storage | Recordings on disk or in S3, in a folder per workspace. |
 | API | 96 endpoints, an OpenAPI file and a Postman collection in `docs/api`. |
-| New UI | A finished app for every existing screen, with the landing page and sign up, is in `frontend-new/`. The old app in `frontend/` still runs. See Phase 3. |
+| New UI | A finished app for every existing screen, with the landing page and sign up, is in `frontend/`, in place of the old app. See Phase 3. |
 
 ### Missing for a SaaS
 
@@ -102,8 +102,8 @@ these, so a screen without its own picture still looks like Dawwin.
 **Design status** is what I found in `Dawwin/` and `dawwin-kit/` on 2026-12-23.
 
 **Update, later the same day:** the designer delivered a finished React app, not pictures:
-`Dawwin/dawwin-frontend-app-v2.zip`. It is now in the repo as `frontend-new/`, beside the old
-`frontend/`, which is unchanged. It has every screen of rounds 1 to 3 and uses all 95 endpoints.
+`Dawwin/dawwin-frontend-app-v3.zip`. It is now in the repo as `frontend/`, in place of the old
+one. It has every screen of rounds 1 to 3 and uses all 95 endpoints.
 So Phase 3 becomes "check this app against the real backend, then switch to it", not "build
 each screen". Round 4 (the SaaS screens) is still not designed or built. See section 3a.
 
@@ -138,42 +138,51 @@ each screen". Round 4 (the SaaS screens) is still not designed or built. See sec
 Two old addresses have no place in the new map and need a decision: `/gaps` (project review)
 and `/analytics` (same page as the overview today).
 
-**3a. State of the new app (`frontend-new/`, version 2)**
+**3a. State of the new app (`frontend/`, version 3)**
 
-Checked on 2026-12-23 against a test backend: 22 pages as an admin in Arabic at 1440 wide and
-English at 390 wide, with no errors; its 10 tests and the old frontend's 32 tests pass.
+The old app is removed; the new app now lives in `frontend/`.
 
-Fixed in version 2:
+Checked on 2026-12-23 against a test backend, signed in as an admin, a department manager
+(the built-in Manager role, head of one department) and a normal member. Each opened 20 pages
+and a meeting of their own, and pressed share, export, edit details, add a task and save notes
+where the button showed. No script errors, and the server refused nothing for missing
+permission (no 403). What did fail is expected on the test server: the Odoo lists answered 502
+because no Odoo is connected, and a meeting the person may not see answered 404. The manager
+saw Team with People only; the member saw no Team and no Share button. The app has 12 tests
+and the backend 183; all pass.
 
-| Problem found in version 1 | Now |
+Done:
+
+| Was open | Now |
 |---|---|
-| Connecting Google, Microsoft or Zoom did not finish | Fixed: `public/platform-callback.html` is the address the backend already uses. Tried with a made-up code only, not a real account. |
-| A normal member saw admin menus and buttons | Fixed: Team and the admin tabs of Settings are hidden for a member. |
-| Newer packages than the repo | Fixed: it runs on the repo's exact versions (React 19.3.1, react-router-dom 7.18.7, Vite 6.4.6, Tailwind 4.3.5, Vitest 3.2.7). Nothing in the repo was upgraded. |
-| No tests | Fixed: 10 tests (every endpoint against `docs/api/openapi.json`, every text in both languages, who sees what). |
-| Different saved names | Ready, not switched on: `src/app/saved.js` can copy the old names once. The old names are still empty there. |
-| No calendar page | Added: `/calendar`. |
-| No print page | Added: `/meetings/:id/print`. |
+| Real permission names | `src/app/can.js` uses the names from `GET /permissions`. `server_admin` from `GET /access/me` decides the Odoo connection, the system settings and removing glossary terms. Odoo buttons and requests follow `odoo.send`, `odoo.sync` and `odoo.message`. The buttons on a meeting (share, export, edit, delete, tasks, summary, transcript, notes) follow the action and its reach. |
+| Blocking a person | "Stop account" sends `block`, "Pause" sends `hold` with a date, and both end with `activate`. Tried in the browser; the backend stored each one. |
+| 55 answers read by guesses | Every answer was read in the FastAPI code. `src/api/shapes.js` reads the real fields only. The backend documents all 55 in `app/schemas/response_docs.py`, and `app/test/test_response_docs.py` fails when an answer changes. `docs/api/openapi.json` has them. |
+| Saved names | A person signed in to the old app stays signed in and keeps the language and theme (`tr_token`, `ms-lang`, `tr-theme`). Tried in the browser. |
+| Return address of connected apps | The backend sends `code` and `state` to `/platform-callback.html`, and the app remembers the provider. Tried with a made-up code only. |
+| The new look (version 3) | Added without changing any endpoint, address or package. |
 
 Still open:
 
-1. **Real permission names.** `src/app/can.js` hides admin parts using guessed names. They must
-   be replaced with the names from `GET /permissions`. Until then a non-admin role with real
-   permissions (a manager, for example) may not see parts it is allowed to use.
-2. **Blocking a person.** The app can only put a person on hold; the backend also has `block`.
-3. **`/gaps`** (project review) has no page in the new app.
-4. **The SaaS pages**: confirm email, invitations, plan and usage, billing, operator area. They
+1. **`/gaps`** (project review) has no page in the new app.
+2. **The SaaS pages**: confirm email, invitations, plan and usage, billing, operator area. They
    wait for their endpoints (Phases 1, 4, 5, 6).
-5. **Answers of 55 endpoints are still read by careful guesses** in `src/api/shapes.js`. This is
-   prompt 2 of the app's `START-HERE.md`.
-6. **Not tried yet:** a real upload, real audio playback, a real Odoo, a real connected app,
-   dark mode, and the actions that create or change things.
+3. **Not tried yet:** a real upload, real audio playback, a real Odoo, a real connected app, and
+   most actions that create or change things. Tried: saving a role, and stopping, pausing and
+   starting an account.
+4. **A meeting does not say which department it is in or what the person may do with it.** With
+   the reach "department" or "heads" the app shows the button and the server decides. Adding this to
+   the meeting answer would make it exact.
+5. **An admin of a second workspace** (not the main one) was checked by test only, not in the browser.
+6. **The names of the permissions are in English only.** They come from `GET /permissions`.
 7. **Still JavaScript.** Converting to TypeScript is a later decision.
+8. **The month's cost on Today counts every workspace.** `GET /dashboard/overview` reads the
+   usage log without the workspace. This belongs to Phase 0.
 
 **How each screen is built**
 
 1. Read its picture and its source file; check the field names in `docs/api/openapi.json`.
-2. Document any undescribed answer the screen uses (56 of 96 are still undescribed).
+2. Document any undescribed answer the screen uses (all JSON answers are described now; keep it so).
 3. Build it from the shared parts, with all its states: loading, empty, error, no permission.
 4. Compare with the picture in Arabic and English, light and dark, at 390, 768 and 1440.
 5. Remove the old screen only when the new one does everything it did.

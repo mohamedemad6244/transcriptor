@@ -1,0 +1,361 @@
+/* Glow, feathers and movement inside the app.
+   Change the two neon colours here and everything follows.
+   Movement works only with data-lively on <html> (the person's setting) and stops when the device asks for less motion. */
+:root {
+  --neon: #12a594;
+  --neon-2: #e09a12;
+  --neon-soft: rgb(18 165 148 / 0.1);
+  --wing-1: #0b4f4e;
+  --wing-2: #3f8f88;
+  --wing-3: #d98e04;
+}
+[data-theme='dark'] {
+  --neon: #2ff3d6;
+  --neon-2: #ffc24d;
+  --neon-soft: rgb(47 243 214 / 0.08);
+  --wing-1: #2ff3d6;
+  --wing-2: #c9f5ec;
+  --wing-3: #ffc24d;
+}
+@property --turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* ---------- Light around the boxes, following the pointer */
+.glow {
+  --mx: -999px;
+  --my: -999px;
+  position: relative;
+}
+[data-lively] .glow::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(280px circle at var(--mx) var(--my), var(--neon), var(--neon-2) 45%, transparent 72%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+[data-lively] .glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(340px circle at var(--mx) var(--my), var(--neon-soft), transparent 70%);
+}
+[data-theme='dark'][data-lively] .glow {
+  transition: box-shadow 200ms;
+}
+[data-theme='dark'][data-lively] .glow:hover {
+  box-shadow: 0 0 36px -6px rgb(47 243 214 / 0.28);
+}
+
+/* ---------- The wing on the corner of a box */
+.wing {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 22px;
+  pointer-events: none;
+}
+.wing svg {
+  position: absolute;
+  inset-block-start: -7px;
+  left: 0;
+  width: 42px;
+  height: 13px;
+  overflow: visible;
+  fill: var(--wing-1);
+  transform-origin: 0 50%;
+  transform: rotate(calc(-2deg - var(--i) * 9deg)) scale(calc(1 - var(--i) * 0.1));
+  transition: transform 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  transition-delay: calc(var(--i) * 22ms);
+}
+[dir='ltr'] .wing {
+  translate: -26px 0;
+}
+[dir='rtl'] .wing {
+  translate: 26px 0;
+  scale: -1 1;
+}
+.wing svg:nth-child(2),
+.wing svg:nth-child(4) {
+  fill: var(--wing-2);
+}
+.wing svg:nth-child(5) {
+  fill: var(--wing-3);
+}
+[data-lively] :is(.glow:hover, .glow:focus-visible, .glow:focus-within) > .wing svg {
+  transform: rotate(calc(4deg - var(--i) * 21deg)) scale(calc(1.18 - var(--i) * 0.09));
+}
+[data-theme='dark'] .wing svg {
+  filter: drop-shadow(0 0 5px rgb(47 243 214 / 0.45));
+}
+@media print {
+  .wing {
+    display: none;
+  }
+}
+
+/* ---------- Dark stage for the feather animations, the same in both themes */
+.hero {
+  --f1: #1fc7b0;
+  --f2: #8fe9dc;
+  --f3: #d8f5ef;
+  --accent: #ffc24d;
+  --stage: #08262b;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(60% 90% at 78% 40%, rgb(31 199 176 / 0.3), transparent 70%),
+    radial-gradient(50% 80% at 20% 110%, rgb(255 194 77 / 0.16), transparent 70%), var(--stage);
+}
+[dir='rtl'] .hero {
+  background:
+    radial-gradient(60% 90% at 22% 40%, rgb(31 199 176 / 0.3), transparent 70%),
+    radial-gradient(50% 80% at 80% 110%, rgb(255 194 77 / 0.16), transparent 70%), var(--stage);
+}
+.hero:has(h1) {
+  display: flex;
+  align-items: center;
+  min-height: 340px;
+  padding: 36px 40px;
+}
+@media (width < 700px) {
+  .hero:has(h1) {
+    align-items: end;
+    padding: 226px 20px 24px;
+  }
+}
+.hero-bar {
+  height: 6px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.14);
+}
+.hero-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #1fc7b0, #ffc24d);
+  box-shadow: 0 0 14px rgb(47 243 214 / 0.7);
+  transition: width 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[dir='rtl'] .hero-bar i {
+  background: linear-gradient(270deg, #1fc7b0, #ffc24d);
+}
+.hero-button {
+  border-color: #f2b84b !important;
+  background: #f2b84b !important;
+  color: #0c2e33 !important;
+  --on-action-mark: currentColor;
+}
+.hero-button:hover {
+  background: #ffcb6b !important;
+}
+[data-lively] .hero-button {
+  box-shadow: 0 0 28px -4px rgb(255 194 77 / 0.6);
+}
+/* A neon line that runs around the box */
+.neon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--turn),
+    rgb(47 243 214 / 0.15),
+    #2ff3d6 12%,
+    #ffc24d 20%,
+    rgb(47 243 214 / 0.15) 34% 60%,
+    #2ff3d6 74%,
+    rgb(47 243 214 / 0.15) 86%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* ---------- Small parts */
+[data-lively] .stat {
+  transition: translate 200ms;
+}
+[data-lively] a.stat:hover {
+  translate: 0 -3px;
+}
+[data-theme='dark'][data-lively] .stat-number {
+  text-shadow: 0 0 22px color-mix(in srgb, currentColor 55%, transparent);
+}
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+[data-lively] .shine::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.4), transparent);
+  pointer-events: none;
+}
+.nav-light {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgb(47 243 214 / 0.2), rgb(255 255 255 / 0.08));
+  transform: translateY(calc(var(--at) * (100% + 4px)));
+}
+.nav-light::before {
+  content: '';
+  position: absolute;
+  inset-block: 9px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 9px;
+  background: #ffc24d;
+  box-shadow: 0 0 12px 1px #ffc24d;
+}
+.waiting {
+  display: inline-flex;
+  gap: 6px;
+}
+.waiting svg {
+  width: 30px;
+  height: 10px;
+  overflow: visible;
+  fill: var(--wing-1);
+  rotate: -35deg;
+}
+.waiting svg:nth-child(2) {
+  fill: var(--wing-3);
+}
+.loading-box {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ---------- Feathers between two pages */
+.passage {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+}
+
+/* ---------- Movement */
+@media (prefers-reduced-motion: no-preference) {
+  [data-lively] .neon::after {
+    animation: turn 7s linear infinite;
+  }
+  [data-lively] .nav-light {
+    transition: transform 320ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  [data-lively] .nav-item:hover svg {
+    animation: nod 420ms;
+  }
+  [data-lively] .shine:hover::after {
+    animation: shine 700ms;
+  }
+  [data-lively] .waiting svg {
+    animation: drift 1.2s calc(var(--i) * 160ms) ease-in-out infinite alternate;
+  }
+  [data-lively] .loading-box::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, var(--neon-soft), transparent 70%);
+    animation: pass 1.3s linear infinite;
+  }
+  [data-lively] .flowing {
+    background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+    background-size: 200px 100%;
+    background-repeat: no-repeat;
+    animation: flow 1.8s linear infinite;
+  }
+  /* A new page opens from the middle, behind the feathers. */
+  [data-lively] .appear {
+    animation: appear 560ms cubic-bezier(0.5, 0, 0.3, 1) backwards;
+  }
+  /* The parts of a page arrive one after the other. "backwards" only, so menus can still open over the next box. */
+  [data-lively] .rise > * {
+    animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  [data-lively] .rise > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  [data-lively] .rise > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  [data-lively] .rise > :nth-child(n + 4) {
+    animation-delay: 180ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wing svg,
+  .stat,
+  .hero-bar i {
+    transition: none !important;
+  }
+}
+@keyframes turn {
+  to {
+    --turn: 360deg;
+  }
+}
+@keyframes nod {
+  40% {
+    transform: rotate(-12deg) scale(1.14);
+  }
+}
+@keyframes shine {
+  to {
+    left: 120%;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateY(-7px) rotate(-14deg);
+  }
+}
+@keyframes pass {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes flow {
+  from {
+    background-position: -200px 0;
+  }
+  to {
+    background-position: 700px 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes appear {
+  from {
+    clip-path: circle(0 at 50% 44vh);
+  }
+  to {
+    clip-path: circle(120vmax at 50% 44vh);
+  }
+}

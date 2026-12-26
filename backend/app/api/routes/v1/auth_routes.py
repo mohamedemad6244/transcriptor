@@ -9,6 +9,7 @@ from app.schemas.auth_schema import (LoginRequestSchema, LoginResponseSchema, Od
                                      PasswordChangeSchema, ResetRequestSchema, UserCreateSchema, UserStatusSchema,
                                      UserCreatedSchema, UserListResponseSchema, UserResponseSchema,
                                      UserUpdateSchema)
+from app.schemas.response_docs import OkDoc, UserHistoryDoc, docs
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -20,7 +21,7 @@ def login(body: LoginRequestSchema, db=Depends(get_db)):
     return controller.login(db, body.username, body.password, body.workspace)
 
 
-@router.post("/password-reset-requests")
+@router.post("/password-reset-requests", responses=docs(OkDoc))
 def request_password_reset(body: ResetRequestSchema, db=Depends(get_db)):
     """Login page "forgot password": no sign-in needed. Admins see the request on the Users page."""
     controller.request_reset(db, body.username, body.workspace)
@@ -112,7 +113,7 @@ def set_user_status(user_id: int, body: UserStatusSchema, db=Depends(get_db), ac
     return controller.set_status(db, user_id, body, actor)
 
 
-@router.get("/users/{user_id}/history")
+@router.get("/users/{user_id}/history", responses=docs(UserHistoryDoc))
 def user_history(user_id: int, db=Depends(get_db), _admin=Depends(require_perm("team.manage"))):
     _in_my_workspace(db, user_id, _admin)
     """A user's meetings and the action items from them, for the user page."""

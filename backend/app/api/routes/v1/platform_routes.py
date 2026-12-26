@@ -26,6 +26,7 @@ from app.models.user_model import UserModel
 from app.services import media_store, platforms as api
 from app.services.workspace_service import load_access
 from app.services.visibility import can, can_see
+from app.schemas.response_docs import AgendaDoc, AutomaticDoc, ConnectDoc, ConnectedDoc, ImportJobDoc, ImportedDoc, PlatformItemDoc, PlatformsDoc, QueuedDoc, RetryDoc, docs
 
 
 def private(response: Response):
@@ -84,7 +85,7 @@ def connection(db, user, provider):
     return row
 
 
-@router.get("")
+@router.get("", responses=docs(PlatformsDoc))
 def status(db=Depends(get_db), user=Depends(get_current_user)):
     result = {}
     for provider in api.PROVIDERS:
@@ -95,12 +96,12 @@ def status(db=Depends(get_db), user=Depends(get_current_user)):
     return {"storage": settings.MEDIA_STORAGE, "providers": result}
 
 
-@router.post("/{provider}/connect")
+@router.post("/{provider}/connect", responses=docs(ConnectDoc))
 def connect(provider: str, db=Depends(get_db), user=Depends(get_current_user)):
     return api.begin(db, user, provider)
 
 
-@router.post("/{provider}/confirm")
+@router.post("/{provider}/confirm", responses=docs(ConnectedDoc))
 def confirm(provider: str, grant: Grant, db=Depends(get_db), user=Depends(get_current_user)):
     with guard(user, provider):
         if owned(db, user, provider).first():
@@ -109,7 +110,7 @@ def confirm(provider: str, grant: Grant, db=Depends(get_db), user=Depends(get_cu
     return {"connected": True}
 
 
-@router.delete("/{provider}")
+@router.delete("/{provider}", responses=docs(ConnectedDoc))
 def disconnect(provider: str, db=Depends(get_db), user=Depends(get_current_user)):
     with guard(user, provider):
         ids = owned(db, user, provider).with_entities(Connection.id)
@@ -124,7 +125,7 @@ def fingerprint(conn, file_id):
     return api.digest(f"{conn.workspace_id}:{conn.user_id}:{conn.provider}:{file_id}")
 
 
-@router.get("/{provider}/agenda")
+@router.get("/{provider}/agenda", responses=docs(AgendaDoc))
 def agenda(provider: str, start: datetime, end: datetime, refresh: bool = False,
            db=Depends(get_db), user=Depends(get_current_user)):
     if provider not in ("google-calendar", "microsoft-calendar"):
@@ -157,7 +158,7 @@ def agenda(provider: str, start: datetime, end: datetime, refresh: bool = False,
         return dict(items=rows, synced_at=now, stale=False)
 
 
-@router.get("/{provider}/items")
+@router.get("/{provider}/items", responses=docs(list[PlatformItemDoc]))
 def items(provider: str, db=Depends(get_db), user=Depends(get_current_user)):
     with guard(user, provider):
         conn = connection(db, user, provider)
@@ -230,7 +231,7 @@ def ingest(db, user, conn, access, item, dest, context=""):
     return mid
 
 
-@router.post("/{provider}/import")
+@router.post("/{provider}/import", responses=docs(ImportedDoc))
 def import_file(provider: str, body: Selection, db=Depends(get_db), user=Depends(get_current_user)):
     with guard(user, provider):
         conn = connection(db, user, provider)
@@ -242,7 +243,7 @@ def import_file(provider: str, body: Selection, db=Depends(get_db), user=Depends
         raise HTTPException(404, "Recording unavailable")
 
 
-@router.put("/{provider}/automatic")
+@router.put("/{provider}/automatic", responses=docs(AutomaticDoc))
 def automatic(provider: str, body: Destination | None = None, db=Depends(get_db), user=Depends(get_current_user)):
     with guard(user, provider):
         conn = connection(db, user, provider)
@@ -339,7 +340,7 @@ def queue_file(db, conn, selection, automatic=False):
     return job
 
 
-@router.post("/{provider}/queue", status_code=202)
+@router.post("/{provider}/queue", responses=docs(QueuedDoc, 202), status_code=202)
 def enqueue_import(provider: str, body: Selection, db=Depends(get_db), user=Depends(get_current_user)):
     if provider.endswith("-calendar") or not 0 < len(body.file_id) <= 512 or len(body.context) > 4000:
         raise HTTPException(422, "Invalid recording selection")
@@ -356,7 +357,7 @@ def personal_jobs(db, user):
     ).filter(Connection.workspace_id == user.access.workspace_id, Connection.user_id == user.id)
 
 
-@router.get("/imports/history")
+@router.get("/imports/history", responses=docs(list[ImportJobDoc]))
 def history(db=Depends(get_db), user=Depends(get_current_user)):
     rows = personal_jobs(db, user).order_by(ImportRequest.created.desc()).limit(100).all()
     result = []
@@ -371,7 +372,7 @@ def history(db=Depends(get_db), user=Depends(get_current_user)):
     return result
 
 
-@router.post("/imports/{job_id}/retry")
+@router.post("/imports/{job_id}/retry", responses=docs(RetryDoc))
 def retry_import(job_id: str, db=Depends(get_db), user=Depends(get_current_user)):
     row = personal_jobs(db, user).filter(ImportRequest.id == job_id).first()
     if not row:

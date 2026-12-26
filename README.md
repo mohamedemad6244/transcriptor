@@ -35,9 +35,12 @@ backend/app/
   services/               audio, transcription, llm, export, odoo, observability, meeting
   repositories/           DB access (SQLAlchemy)
   models/ schemas/ core/ database/ utils/ test/
-frontend/src/
-  components/{layout,ui,meeting,tasks}  hooks/useApi.ts
-  pages/{Meetings,Meeting,Tasks,Settings,Users,Login}  services/api.ts  types/
+frontend/                the Dawwin app (React, JavaScript). Its own guide: frontend/START-HERE.md
+  src/api/                  every request (index.js) and how each answer is read (shapes.js)
+  src/app/                  shell, session, who sees what (can.js), saved names (saved.js)
+  src/pages/ src/landing/   the screens and the landing page
+  src/copy/app.js           every text, Arabic and English
+  tests/                    npm test
 ```
 
 ## Setup (Windows PowerShell, run each line on its own)
@@ -91,7 +94,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with `admin` / `admin123`, then change the password and
+`npm run demo` starts the same app with made-up data and no backend.
+
+Open http://localhost:3100, choose Sign in, and sign in with `admin` / `admin123`, then change the password and
 create your team's users.
 
 Tests (no API key needed; OpenAI, Odoo and Langfuse are mocked or switched off):
@@ -144,7 +149,7 @@ If you serve the built `frontend/dist` from another web server, send unknown pat
 `index.html` (nginx: `try_files $uri /index.html;`).
 
 UI language: the language button in the sidebar switches English/Arabic (and the page direction).
-Arabic text lives in `frontend/src/i18n/ar.ts`; the English text itself is the key.
+Every text lives in `frontend/src/copy/app.js` as `key: [Arabic, English]`.
 
 ## Background work and access
 

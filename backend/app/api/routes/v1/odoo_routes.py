@@ -12,6 +12,7 @@ from app.schemas.odoo_schema import (AssignRequestSchema, OdooProjectListSchema,
                                      OdooSettingsUpdateSchema,
                                      OdooTestResponseSchema)
 from app.schemas.meeting_schema import MeetingResponseSchema
+from app.schemas.response_docs import ChatSentDoc, EmailDoc, EmailSentDoc, ProjectProgressMapDoc, SenderDoc, TaskSyncDoc, docs
 
 router = APIRouter(tags=["Odoo"])
 
@@ -112,7 +113,7 @@ class OdooEmailRequest(BaseModel):
     message: str
 
 
-@router.post("/odoo/send-email", dependencies=[Depends(require_odoo_on)])
+@router.post("/odoo/send-email", responses=docs(EmailSentDoc), dependencies=[Depends(require_odoo_on)])
 def send_email(body: OdooEmailRequest, db=Depends(get_db), _admin=Depends(require_perm("odoo.message"))):
     """Send a message (e.g. sign-in details) by email through Odoo's mail server."""
     try:
@@ -137,7 +138,7 @@ class OdooChatRequest(BaseModel):
     message: str
 
 
-@router.post("/odoo/send-chat", dependencies=[Depends(require_odoo_on)])
+@router.post("/odoo/send-chat", responses=docs(ChatSentDoc), dependencies=[Depends(require_odoo_on)])
 def send_chat(body: OdooChatRequest, db=Depends(get_db), _admin=Depends(require_perm("odoo.message"))):
     """Send a message to an Odoo user as a direct Discuss chat message."""
     try:
@@ -146,7 +147,7 @@ def send_chat(body: OdooChatRequest, db=Depends(get_db), _admin=Depends(require_
         raise odoo_error(error)
 
 
-@router.get("/odoo/sender", dependencies=[Depends(require_odoo_on)])
+@router.get("/odoo/sender", responses=docs(SenderDoc), dependencies=[Depends(require_odoo_on)])
 def odoo_sender(db=Depends(get_db), _admin=Depends(require_perm("odoo.message"))):
     """Which address invitation emails are sent from."""
     try:
@@ -156,7 +157,7 @@ def odoo_sender(db=Depends(get_db), _admin=Depends(require_perm("odoo.message"))
         raise odoo_error(error)
 
 
-@router.get("/odoo/users/{user_id}/email", dependencies=[Depends(require_odoo_on)])
+@router.get("/odoo/users/{user_id}/email", responses=docs(EmailDoc), dependencies=[Depends(require_odoo_on)])
 def odoo_user_email(user_id: int, db=Depends(get_db), _admin=Depends(require_perm("odoo.message"))):
     try:
         return {"email": odoo._service(db).user_email(user_id)}
@@ -164,7 +165,7 @@ def odoo_user_email(user_id: int, db=Depends(get_db), _admin=Depends(require_per
         raise odoo_error(error)
 
 
-@router.post("/odoo/tasks/sync", dependencies=[Depends(require_odoo_on)])
+@router.post("/odoo/tasks/sync", responses=docs(TaskSyncDoc), dependencies=[Depends(require_odoo_on)])
 def sync_tasks(db=Depends(get_db), _user=Depends(require_perm("odoo.sync"))):
     """Re-read every sent task from Odoo: deleted ones go back to open, the rest get their stage."""
     try:
@@ -193,7 +194,7 @@ def task_drafts(body: TaskDraftRequest, db=Depends(get_db), user=Depends(require
                                                 task_ids=body.task_ids[:30])}
 
 
-@router.get("/odoo/project-progress", dependencies=[Depends(require_odoo_on)])
+@router.get("/odoo/project-progress", responses=docs(ProjectProgressMapDoc), dependencies=[Depends(require_odoo_on)])
 def project_progress(db=Depends(get_db), _user=Depends(require_perm("odoo.sync"))):
     """For each MeetScribe project linked to Odoo: the Odoo project's done/total, and how many of
     the tasks sent from its meetings are done."""

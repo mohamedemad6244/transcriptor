@@ -10,6 +10,7 @@ from app.models.project_model import ProjectModel
 from app.schemas.meeting_schema import AskAllRequestSchema, AskAllResponseSchema
 from app.services import search_service, share_service
 from app.services.dashboard_service import list_item
+from app.schemas.response_docs import DeletedDoc, ProjectDoc, PublicShareDoc, RevokedDoc, SearchDoc, ShareDoc, docs
 
 router = APIRouter(tags=["Projects, search, sharing"])
 
@@ -105,7 +106,7 @@ def _clean(body: ProjectBody) -> dict:  # noqa: D401 - the stored fields, withou
 
 # ---------- projects ----------
 
-@router.get("/projects")
+@router.get("/projects", responses=docs(list[ProjectDoc]))
 def list_projects(db=Depends(get_db), _user=Depends(get_current_user)):
     from app.services.visibility import visible
     from app.services.visibility import workspace_of
@@ -118,7 +119,7 @@ def list_projects(db=Depends(get_db), _user=Depends(get_current_user)):
     return [_project_dict(p, meetings, db) for p in projects if can_see_project(_user, project_teams(db, p.id))]
 
 
-@router.post("/projects")
+@router.post("/projects", responses=docs(ProjectDoc))
 def create_project(body: ProjectBody, db=Depends(get_db), _user=Depends(require_perm("projects.manage"))):
     from app.services.visibility import workspace_of
     access = getattr(_user, "access", None)
@@ -133,7 +134,7 @@ def create_project(body: ProjectBody, db=Depends(get_db), _user=Depends(require_
     return _project_dict(project, [], db)
 
 
-@router.put("/projects/{project_id}")
+@router.put("/projects/{project_id}", responses=docs(ProjectDoc))
 def update_project(project_id: int, body: ProjectBody, db=Depends(get_db),
                    _user=Depends(require_perm("projects.manage"))):
     project = _project_in_workspace(db, project_id, _user)
@@ -145,7 +146,7 @@ def update_project(project_id: int, body: ProjectBody, db=Depends(get_db),
     return _project_dict(project, db.query(MeetingModel).filter(MeetingModel.project_id == project_id).all(), db)
 
 
-@router.put("/projects/{project_id}/departments")
+@router.put("/projects/{project_id}/departments", responses=docs(ProjectDoc))
 def set_project_departments(project_id: int, body: ProjectTeamsBody, db=Depends(get_db), _user=Depends(get_current_user)):
     """Set the teams on a project (from the project or from a department card)."""
     access = getattr(_user, "access", None)
@@ -157,7 +158,7 @@ def set_project_departments(project_id: int, body: ProjectTeamsBody, db=Depends(
     return _project_dict(project, db.query(MeetingModel).filter(MeetingModel.project_id == project_id).all(), db)
 
 
-@router.delete("/projects/{project_id}")
+@router.delete("/projects/{project_id}", responses=docs(DeletedDoc))
 def delete_project(project_id: int, db=Depends(get_db), _user=Depends(require_perm("projects.manage"))):
     """Deletes the project only; its meetings stay, without a project."""
     project = _project_in_workspace(db, project_id, _user)
@@ -171,7 +172,7 @@ def delete_project(project_id: int, db=Depends(get_db), _user=Depends(require_pe
 
 # ---------- search ----------
 
-@router.get("/search")
+@router.get("/search", responses=docs(SearchDoc))
 def search(q: str, project_id: int | None = None, db=Depends(get_db), _user=Depends(get_current_user)):
     from app.services.visibility import can_see
     hits = search_service.search(db, engine, q, project_id, limit=200)
@@ -214,7 +215,7 @@ def _link_dict(link) -> dict:
             "include_transcript": bool(link.include_transcript)}
 
 
-@router.post("/meetings/{meeting_id}/shares")
+@router.post("/meetings/{meeting_id}/shares", responses=docs(ShareDoc))
 def create_share(meeting_id: str, body: ShareBody, db=Depends(get_db),
                  user=Depends(get_current_user)):
     _meeting_for_sharing(db, meeting_id, user)
@@ -224,13 +225,13 @@ def create_share(meeting_id: str, body: ShareBody, db=Depends(get_db),
     return _link_dict(link)
 
 
-@router.get("/meetings/{meeting_id}/shares")
+@router.get("/meetings/{meeting_id}/shares", responses=docs(list[ShareDoc]))
 def list_shares(meeting_id: str, db=Depends(get_db), _user=Depends(get_current_user)):
     _meeting_for_sharing(db, meeting_id, _user)
     return [_link_dict(link) for link in share_service.list_for(db, meeting_id)]
 
 
-@router.delete("/shares/{share_token}")
+@router.delete("/shares/{share_token}", responses=docs(RevokedDoc))
 def revoke_share(share_token: str, db=Depends(get_db), _user=Depends(get_current_user)):
     from app.models.project_model import ShareLinkModel
     link = db.query(ShareLinkModel).filter_by(token=share_token).first()
@@ -242,7 +243,7 @@ def revoke_share(share_token: str, db=Depends(get_db), _user=Depends(get_current
     return {"revoked": True}
 
 
-@router.get("/public/shares/{share_token}")
+@router.get("/public/shares/{share_token}", responses=docs(PublicShareDoc))
 def public_share(share_token: str, db=Depends(get_db)):
     """No login. Every failure answers the same way, so tokens cannot be probed."""
     link = share_service.resolve(db, share_token)

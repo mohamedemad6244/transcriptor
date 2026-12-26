@@ -12,6 +12,7 @@ from app.models.meeting_model import MeetingModel
 from app.models.user_model import UserModel
 from app.services import workspace_service
 from app.services.access_service import ACTIONS, REACHES, clean_permissions, legacy_role
+from app.schemas.response_docs import AccessMeDoc, DeletedDoc, DepartmentDoc, MemberDoc, PermissionCatalogueDoc, RemovedDoc, RoleDoc, WorkspaceCreatedDoc, WorkspaceDoc, WorkspaceTokenDoc, docs
 
 router = APIRouter(tags=["Workspaces and access"])
 
@@ -45,7 +46,7 @@ def _workspace_dict(ws: WorkspaceModel, role_name: str = "", db=None) -> dict:
 
 # ---------- me ----------
 
-@router.get("/access/me")
+@router.get("/access/me", responses=docs(AccessMeDoc))
 def access_me(db=Depends(get_db), user=Depends(get_current_user)):
     """My workspaces, the current one, my role, department and what I may do here."""
     access = user.access
@@ -75,7 +76,7 @@ def access_me(db=Depends(get_db), user=Depends(get_current_user)):
     }
 
 
-@router.get("/permissions")
+@router.get("/permissions", responses=docs(PermissionCatalogueDoc))
 def permission_catalogue(_user=Depends(get_current_user)):
     return {"reaches": list(REACHES),
             "actions": [{"key": k, "group": g, "label": l, "reach": r, "odoo": o} for k, g, l, r, o in ACTIONS]}
@@ -100,7 +101,7 @@ def _token_for(user, workspace_id: int) -> dict:
     return {"token": create_token(user.id, user.username, user.role, workspace_id), "workspace_id": workspace_id}
 
 
-@router.post("/workspaces")
+@router.post("/workspaces", responses=docs(WorkspaceCreatedDoc))
 def create_workspace(body: WorkspaceCreate, db=Depends(get_db), user=Depends(require_perm("workspace.settings"))):
     """Any Admin of a workspace can create another one; they become its Admin. Odoo starts off."""
     name = body.name.strip()
@@ -110,7 +111,7 @@ def create_workspace(body: WorkspaceCreate, db=Depends(get_db), user=Depends(req
     return {**_workspace_dict(ws, "Admin"), **_token_for(user, ws.id)}
 
 
-@router.post("/workspaces/{workspace_id}/switch")
+@router.post("/workspaces/{workspace_id}/switch", responses=docs(WorkspaceTokenDoc))
 def switch_workspace(workspace_id: int, db=Depends(get_db), user=Depends(get_current_user)):
     membership = db.query(MembershipModel).filter_by(user_id=user.id, workspace_id=workspace_id).first()
     if membership is None:
@@ -118,7 +119,7 @@ def switch_workspace(workspace_id: int, db=Depends(get_db), user=Depends(get_cur
     return _token_for(user, workspace_id)
 
 
-@router.put("/workspaces/current")
+@router.put("/workspaces/current", responses=docs(WorkspaceDoc))
 def update_workspace(body: WorkspaceUpdate, db=Depends(get_db), user=Depends(require_perm("workspace.settings"))):
     ws = db.get(WorkspaceModel, _ws(user))
     if body.odoo_enabled is not None and not user.access.has("workspace.odoo"):
@@ -139,7 +140,7 @@ class OwnerBody(BaseModel):
     user_id: int
 
 
-@router.put("/workspaces/current/owner")
+@router.put("/workspaces/current/owner", responses=docs(WorkspaceDoc))
 def move_ownership(body: OwnerBody, db=Depends(get_db), user=Depends(require_perm("workspace.settings"))):
     """Any Admin can hand the workspace to another person in it; that person becomes an Admin."""
     if not user.access.is_admin:
@@ -198,13 +199,13 @@ def _sync_legacy_role(db, user_id: int, membership_id: int, role: RoleModel) -> 
             user.role = legacy_role(role)
 
 
-@router.get("/roles")
+@router.get("/roles", responses=docs(list[RoleDoc]))
 def list_roles(db=Depends(get_db), user=Depends(require_perm("team.view"))):
     ws = _ws(user)
     return [_role_dict(db, r) for r in db.query(RoleModel).filter_by(workspace_id=ws).order_by(RoleModel.id)]
 
 
-@router.post("/roles")
+@router.post("/roles", responses=docs(RoleDoc))
 def create_role(body: RoleBody, db=Depends(get_db), user=Depends(require_perm("roles.manage"))):
     role = RoleModel(workspace_id=_ws(user), name=body.name.strip(), description=body.description.strip(),
                      color=body.color, is_manager=body.is_manager, permissions=clean_permissions(body.permissions),
@@ -214,7 +215,7 @@ def create_role(body: RoleBody, db=Depends(get_db), user=Depends(require_perm("r
     return _role_dict(db, role)
 
 
-@router.put("/roles/{role_id}")
+@router.put("/roles/{role_id}", responses=docs(RoleDoc))
 def update_role(role_id: int, body: RoleBody, db=Depends(get_db), user=Depends(require_perm("roles.manage"))):
     role = _role_in_ws(db, role_id, _ws(user))
     role.name = body.name.strip() or role.name
@@ -229,7 +230,7 @@ def update_role(role_id: int, body: RoleBody, db=Depends(get_db), user=Depends(r
     return _role_dict(db, role)
 
 
-@router.delete("/roles/{role_id}")
+@router.delete("/roles/{role_id}", responses=docs(DeletedDoc))
 def delete_role(role_id: int, move_to: int | None = None, db=Depends(get_db),
                 user=Depends(require_perm("roles.manage"))):
     ws = _ws(user)
@@ -281,14 +282,14 @@ def _department_in_ws(db, department_id: int, ws: int) -> DepartmentModel:
     return d
 
 
-@router.get("/departments")
+@router.get("/departments", responses=docs(list[DepartmentDoc]))
 def list_departments(db=Depends(get_db), user=Depends(get_current_user)):
     ws = _ws(user)
     return [_department_dict(db, d) for d in
             db.query(DepartmentModel).filter_by(workspace_id=ws).order_by(DepartmentModel.name)]
 
 
-@router.post("/departments")
+@router.post("/departments", responses=docs(DepartmentDoc))
 def create_department(body: DepartmentBody, db=Depends(get_db), user=Depends(require_perm("roles.manage"))):
     d = DepartmentModel(workspace_id=_ws(user), name=body.name.strip(), color=body.color)
     db.add(d)
@@ -296,7 +297,7 @@ def create_department(body: DepartmentBody, db=Depends(get_db), user=Depends(req
     return _department_dict(db, d)
 
 
-@router.put("/departments/{department_id}")
+@router.put("/departments/{department_id}", responses=docs(DepartmentDoc))
 def update_department(department_id: int, body: DepartmentBody, db=Depends(get_db),
                       user=Depends(require_perm("roles.manage"))):
     d = _department_in_ws(db, department_id, _ws(user))
@@ -306,7 +307,7 @@ def update_department(department_id: int, body: DepartmentBody, db=Depends(get_d
     return _department_dict(db, d)
 
 
-@router.delete("/departments/{department_id}")
+@router.delete("/departments/{department_id}", responses=docs(DeletedDoc))
 def delete_department(department_id: int, db=Depends(get_db), user=Depends(require_perm("roles.manage"))):
     ws = _ws(user)
     d = _department_in_ws(db, department_id, ws)
@@ -359,14 +360,14 @@ def _member_dict(db, m: MembershipModel) -> dict:
             "is_head": any(h for _, h in workspace_service.teams(db, m)), "sees_all": bool(m.sees_all)}
 
 
-@router.get("/members")
+@router.get("/members", responses=docs(list[MemberDoc]))
 def list_members(db=Depends(get_db), user=Depends(require_perm("team.view"))):
     ws = _ws(user)
     return [_member_dict(db, m) for m in
             db.query(MembershipModel).filter_by(workspace_id=ws).order_by(MembershipModel.id)]
 
 
-@router.post("/members")
+@router.post("/members", responses=docs(MemberDoc))
 def add_member(body: MemberAdd, db=Depends(get_db), user=Depends(require_perm("team.manage"))):
     """Add an existing account (from another workspace) to this one."""
     ws = _ws(user)
@@ -402,7 +403,7 @@ def _other_admins(db, ws: int, without_user: int) -> int:
                                             MembershipModel.user_id != without_user).count()
 
 
-@router.put("/members/{user_id}")
+@router.put("/members/{user_id}", responses=docs(MemberDoc))
 def update_member(user_id: int, body: MemberUpdate, db=Depends(get_db), user=Depends(require_perm("team.manage"))):
     ws = _ws(user)
     m = db.query(MembershipModel).filter_by(user_id=user_id, workspace_id=ws).first()
@@ -438,7 +439,7 @@ def update_member(user_id: int, body: MemberUpdate, db=Depends(get_db), user=Dep
     return _member_dict(db, m)
 
 
-@router.delete("/members/{user_id}")
+@router.delete("/members/{user_id}", responses=docs(RemovedDoc))
 def remove_member(user_id: int, db=Depends(get_db), user=Depends(require_perm("team.manage"))):
     """Remove a person from this workspace (their account and other workspaces stay)."""
     ws = _ws(user)
