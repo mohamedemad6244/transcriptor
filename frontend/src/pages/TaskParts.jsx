@@ -1,5 +1,5 @@
 import { asDate, usePrefs } from '../app/prefs.jsx';
-import { Avatar, cx, Tag } from '../ui/index.jsx';
+import { Avatar, cx, Icon, Tag } from '../ui/index.jsx';
 
 const startOfDay = () => new Date().setHours(0, 0, 0, 0);
 export const isLate = (due) => {
@@ -11,26 +11,30 @@ export const isToday = (due) => {
   return !!d && +d === startOfDay();
 };
 
-// Owner or date in a task row. When it is missing it asks to be filled.
-export function Fill({ value, missing, label, person, late, onClick, disabled }) {
+// Owner or date of a task, as a small button. When it is missing it asks to be filled.
+export function Fill({ value, missing, label, person, late, onClick, disabled, title }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      title={title || undefined}
       aria-label={`${label}: ${value || missing}`}
       className={cx(
-        'flex h-11 w-full min-w-0 items-center gap-2 rounded-md border px-2 text-sm disabled:cursor-default',
-        !disabled && 'cursor-pointer',
+        'relative inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 text-sm transition-colors duration-100 after:absolute after:-inset-y-1.5 after:inset-x-0 disabled:cursor-default',
+        !disabled && 'cursor-pointer hover:border-action',
         value
           ? late
-            ? 'border-line bg-danger-bg font-semibold text-danger'
-            : 'border-line'
-          : 'border-amber bg-warning-bg font-semibold text-warning',
+            ? 'border-transparent bg-danger-bg font-semibold text-danger'
+            : 'border-line bg-card/70'
+          : 'border-dashed border-amber text-warning hover:bg-warning-bg',
+        person && value && 'ps-1',
       )}
     >
-      {person && value && <Avatar name={value} />}
-      <span className="truncate">{value || missing}</span>
+      {person && value ? <Avatar name={value} size={24} /> : <Icon name={person ? 'team' : 'today'} size={16} accent="currentColor" />}
+      <span className="truncate">
+        <bdi>{value || missing}</bdi>
+      </span>
     </button>
   );
 }

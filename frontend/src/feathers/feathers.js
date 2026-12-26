@@ -105,8 +105,8 @@ export function mountFeathers(el, scene, get) {
       nar = W < (scene === 'flow' ? 560 : 900);
     if (scene === 'desk') {
       if (W < 640) {
-        const s = Math.min((W * 0.7) / 457, 0.5);
-        return { s, x: (W - 457 * s) / 2, y: 22 };
+        const s = Math.min((W * 0.6) / 457, 0.34);
+        return { s, x: (W - 457 * s) / 2, y: 18 };
       }
       const s = Math.min((H * 0.84) / 400, (W * 0.42) / 457);
       return { s, x: rtl ? 44 : W - 44 - 457 * s, y: (H - 400 * s) / 2 };

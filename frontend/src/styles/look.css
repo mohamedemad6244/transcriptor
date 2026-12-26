@@ -1,0 +1,162 @@
+/* The look of version 4: gradient background, glass cards, chart colours. */
+:root {
+  /* Task states. Checked for colour blindness; always shown with a name and a number. */
+  --s-late: #c2483b;
+  --s-nobody: #d98e04;
+  --s-nodate: #4f74c4;
+  --s-ready: #0f8c7c;
+  --s-done: #9aaeac;
+  --sky-1: #bfe6dd;
+  --sky-2: #fbe2b3;
+  --sky-3: #cfe0f3;
+  --sky-from: #f6f2ea;
+  --sky-to: #e4efec;
+  --glass: rgb(255 255 255 / 0.8);
+  --glass-shadow: 0 1px 2px rgb(12 46 51 / 0.05), 0 10px 28px -14px rgb(12 46 51 / 0.2);
+}
+[data-theme='dark'] {
+  --s-late: #e2556f;
+  --s-nobody: #c98a16;
+  --s-nodate: #5f8ae0;
+  --s-ready: #1fa592;
+  --s-done: #5f8285;
+  --sky-1: #0f5650;
+  --sky-2: #4a3a14;
+  --sky-3: #173f63;
+  --sky-from: #071d21;
+  --sky-to: #0a2a2e;
+  --glass: rgb(15 50 56 / 0.82);
+  --glass-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.6);
+}
+
+/* ---------- Background of every page */
+.aurora {
+  isolation: isolate;
+  background: linear-gradient(160deg, var(--sky-from), var(--sky-to)) fixed;
+}
+.aurora::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: -12%;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 46% at 82% 8%, var(--sky-1), transparent 72%), radial-gradient(34% 42% at 10% 16%, var(--sky-2), transparent 72%),
+    radial-gradient(46% 52% at 34% 102%, var(--sky-3), transparent 72%), radial-gradient(30% 36% at 92% 92%, var(--sky-1), transparent 72%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-lively] .aurora::before {
+    animation: sky 38s ease-in-out infinite alternate;
+  }
+}
+@keyframes sky {
+  to {
+    transform: translate(4%, -3%) scale(1.08);
+  }
+}
+@media print {
+  .aurora,
+  .glass {
+    background: #fff;
+    box-shadow: none;
+  }
+  .aurora::before {
+    display: none;
+  }
+}
+.glass {
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+.tile {
+  color: #fff;
+  background: linear-gradient(140deg, #1a8f82, #0b4f4e);
+  box-shadow: 0 6px 14px -6px rgb(11 79 78 / 0.6);
+}
+.tile-amber {
+  color: #0c2e33;
+  background: linear-gradient(140deg, #ffd27a, #e8a11c);
+  box-shadow: 0 6px 14px -6px rgb(217 142 4 / 0.6);
+}
+.tile-danger {
+  background: linear-gradient(140deg, #d96a5a, #a83529);
+  box-shadow: 0 6px 14px -6px rgb(178 58 46 / 0.6);
+}
+.tile-blue {
+  background: linear-gradient(140deg, #6d92df, #33549f);
+  box-shadow: 0 6px 14px -6px rgb(51 84 159 / 0.6);
+}
+/* A band in the colour of a project, a role or a department. Give it --tint. */
+.tint {
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgb(255 255 255 / 0.28), transparent 55%),
+    linear-gradient(120deg, var(--tint, #0b4f4e), color-mix(in srgb, var(--tint, #0b4f4e) 62%, #07282c));
+}
+.soft {
+  background: color-mix(in srgb, var(--tint, var(--action)) 11%, transparent);
+}
+.choices {
+  transform-origin: top;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-lively] .choices {
+    animation: choices 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-lively] .draw {
+    animation: draw 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  [data-lively] .grow-in {
+    animation: grow-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  [data-lively] .rise-up {
+    transform-origin: bottom;
+    animation: rise-up 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  [data-lively] .say {
+    animation: say 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  [data-lively] .orbit {
+    animation: orbit 60s linear infinite;
+  }
+  [data-lively] .orbit > * {
+    animation: orbit 60s linear infinite reverse;
+  }
+  [data-lively] .nest:hover .orbit,
+  [data-lively] .nest:hover .orbit > *,
+  [data-lively] .nest:focus-within .orbit,
+  [data-lively] .nest:focus-within .orbit > * {
+    animation-play-state: paused;
+  }
+}
+@keyframes choices {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dasharray: 0 999;
+  }
+}
+@keyframes grow-in {
+  from {
+    flex-grow: 0;
+  }
+}
+@keyframes rise-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes orbit {
+  to {
+    rotate: 360deg;
+  }
+}

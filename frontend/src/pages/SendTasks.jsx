@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/index.js';
 import { orElse, useLoad } from '../app/hooks.js';
+import { readDue } from '../app/insight.js';
 import { asDate, isoDate, usePrefs } from '../app/prefs.jsx';
 import { Flock } from '../feathers/Feathers.jsx';
 import { Button, Card, Checkbox, Input, Load, Page, Problem, Select, StateCard, Tag, TextArea } from '../ui/index.jsx';
@@ -21,7 +22,9 @@ export default function SendTasks() {
     ]);
     const rows = wanted.flatMap(([mid, tid]) => {
       const m = meetings.find((x) => x.id === mid);
-      const task = m?.summary?.action_items.find((x) => x.id === tid);
+      const found = m?.summary?.action_items.find((x) => x.id === tid);
+      const task = found && { ...found, ...readDue(found.due, m.created_at) };
+      const day = task && asDate(task.due);
       if (!task || m.assignments?.some((a) => a.task_id === tid)) return [];
       return [
         {
@@ -31,8 +34,9 @@ export default function SendTasks() {
           task: task.task,
           who: task.odoo_user_id ? String(task.odoo_user_id) : '',
           owner: task.owner ?? '',
-          due: asDate(task.due) ? isoDate(asDate(task.due)) : '',
-          said: task.due && !asDate(task.due) ? task.due : '',
+          // A date we worked out from the words is filled in only when it is still ahead.
+          due: day && (!task.said || +day >= new Date().setHours(0, 0, 0, 0)) ? isoDate(day) : '',
+          said: task.said,
           on: true,
           text: null,
         },
@@ -122,7 +126,7 @@ function Review({ data }) {
   const incomplete = chosen.filter((r) => !r.who || !r.due).length;
   const send = async (list) => {
     setAsked(true);
-    if (!project) return document.getElementById('odoo-project')?.querySelector('select').focus();
+    if (!project) return document.getElementById('odoo-project')?.querySelector('button').focus();
     setBusy(true);
     const results = [];
     for (const m of new Set(list.map((r) => r.meeting))) {
@@ -275,7 +279,7 @@ function Review({ data }) {
                 value={r.due}
                 onChange={(e) => set(r.id, { due: e.target.value })}
                 inputClass={r.due ? '' : 'border-2! border-amber! text-warning'}
-                help={!r.due && r.said ? t('saidInMeeting', { text: r.said }) : ''}
+                help={r.said ? t('saidInMeeting', { text: r.said }) : ''}
               />
             </div>
             {open === r.id && (

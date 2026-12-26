@@ -1,5 +1,6 @@
 // Every endpoint in openapi.json, once, with the name the pages use.
 import { call, upload } from './client.js';
+import { readTask } from '../app/insight.js';
 import * as shape from './shapes.js';
 
 const get = (path, query) => call('GET', path, { query });
@@ -68,7 +69,7 @@ export const api = {
   sendChat: (odoo_user_id, message) => post('/odoo/send-chat', { odoo_user_id, message }),
 
   // ---- Today, tasks and the week
-  tasks: () => get('/dashboard/tasks').then((r) => r.data),
+  tasks: () => get('/dashboard/tasks').then((r) => r.data.map(readTask)),
   overview: () => get('/dashboard/overview'),
   digest: () => get('/dashboard/digest').then(shape.digest),
 
@@ -91,6 +92,13 @@ export const api = {
   addShare: (m, body) => post(`/meetings/${id(m)}/shares`, body).then(shape.share),
   shares: (m) => get(`/meetings/${id(m)}/shares`).then(list(shape.share)),
   removeShare: (token) => del(`/shares/${id(token)}`),
+
+  // The interest form. The form itself sends with src/interest/send.js, so VITE_INTEREST_URL can point elsewhere.
+  sendInterest: (body) => post('/public/interest', body),
+  // The requests, for the owner of the product only (server_admin). No screen yet.
+  interestRequests: (status) => get('/admin/interest', status ? { status_: status } : undefined),
+  updateInterest: (request, body) => patch(`/admin/interest/${request}`, body),
+  deleteInterest: (request) => del(`/admin/interest/${request}`),
   publicShare: (token) => get(`/public/shares/${id(token)}`).then(shape.publicMeeting),
 
   // ---- Workspaces and people
@@ -119,10 +127,4 @@ export const api = {
   confirmConnect: (p, code, state) => post(`/platforms/${id(p)}/confirm`, { code, state }),
   disconnect: (p) => del(`/platforms/${id(p)}`),
   agenda: (p, start, end, refresh) => get(`/platforms/${id(p)}/agenda`, { start, end, refresh }).then(shape.agenda),
-  platformFiles: (p) => get(`/platforms/${id(p)}/items`).then(list(shape.platformFile)),
-  importFile: (p, body) => post(`/platforms/${id(p)}/import`, body),
-  queueImport: (p, body) => post(`/platforms/${id(p)}/queue`, body),
-  setAutomatic: (p, destination) => put(`/platforms/${id(p)}/automatic`, destination),
-  importHistory: () => get('/platforms/imports/history').then(list(shape.importJob)),
-  retryImport: (job) => post(`/platforms/imports/${id(job)}/retry`),
 };

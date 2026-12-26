@@ -58,7 +58,11 @@ export function Avatar({ name, size = 28, className = 'bg-selected' }) {
 }
 
 export const Dot = ({ color }) => (
-  <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: color || 'var(--mist)' }} />
+  <span
+    aria-hidden="true"
+    className="size-3 shrink-0 rounded-full dark:ring-1 dark:ring-white/40"
+    style={{ background: color || 'var(--mist)' }}
+  />
 );
 
 export function Bar({ value, label, thick }) {
@@ -148,7 +152,7 @@ export const IconButton = ({ icon, label, className, size = 20, ...rest }) => (
 // ---------- Forms
 const FIELD =
   'w-full rounded-md border border-line-strong bg-card px-3 text-ink placeholder:text-muted disabled:opacity-60 aria-invalid:border-danger';
-function Field({ label, optional, help, error, id, hideLabel, className, children }) {
+export function Field({ label, optional, help, error, id, hideLabel, className, children }) {
   const { t } = usePrefs();
   return (
     <div className={cx('flex min-w-0 flex-col gap-1', className)}>
@@ -189,32 +193,7 @@ export function TextArea({ label, optional, help, error, hideLabel, className, r
     </Field>
   );
 }
-// options: [[value, label], ...]
-export function Select({ label, optional, help, error, hideLabel, missing, className, options, ...rest }) {
-  const id = useId();
-  return (
-    <Field {...{ label, optional, help, error, id, hideLabel, className }}>
-      <div className="relative">
-        <select
-          {...about(id, help, error)}
-          className={cx(
-            FIELD,
-            'h-11 cursor-pointer appearance-none pe-10',
-            missing && 'border-2! border-amber! font-semibold text-warning',
-          )}
-          {...rest}
-        >
-          {options.map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </select>
-        <Icon name="down" className="pointer-events-none absolute end-3 top-3 text-muted" />
-      </div>
-    </Field>
-  );
-}
+export { default as Select } from './Select.jsx';
 export const Checkbox = ({ label, hideLabel, className, ...rest }) => (
   <label className={cx('flex min-h-11 w-fit cursor-pointer items-center gap-3', hideLabel && 'min-w-8', className)}>
     <input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-action disabled:cursor-not-allowed" {...rest} />
@@ -265,15 +244,39 @@ export function ColourPicker({ value, onChange }) {
 
 // ---------- Layout
 export const Card = ({ as: As = 'section', className, ...rest }) => (
-  <As className={cx('glow rounded-lg border border-line bg-card p-4 sm:p-6', className)} {...rest} />
+  <As className={cx('glow glass rounded-lg border border-line p-4 sm:p-6', className)} {...rest} />
 );
-export const H1 = ({ className, ...rest }) => (
-  <h1 className={cx('font-display text-2xl/10 font-bold sm:text-[28px]/11', className)} {...rest} />
+// An icon on a small coloured square.
+const TILE = { teal: 'tile', amber: 'tile tile-amber', danger: 'tile tile-danger', blue: 'tile tile-blue', plain: 'bg-selected text-link' };
+export const Tile = ({ icon, tone = 'teal', big, className }) => (
+  <span
+    aria-hidden="true"
+    className={cx('inline-flex shrink-0 items-center justify-center rounded-md', big ? 'size-13' : 'size-10', TILE[tone], className)}
+  >
+    <Icon name={icon} size={big ? 26 : 20} accent={tone === 'plain' ? undefined : 'currentColor'} />
+  </span>
+);
+// A card with a title, a short line and something on the other side.
+export const Panel = ({ title, text, icon, tone, side, className, children }) => (
+  <Card className={cx('flex min-w-0 flex-col gap-4 sm:p-5', className)}>
+    <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
+      {icon && <Tile icon={icon} tone={tone} />}
+      <div className="min-w-0 flex-1 basis-36">
+        <H2>{title}</H2>
+        {text && <p className="text-sm/[22px] text-muted">{text}</p>}
+      </div>
+      {side}
+    </div>
+    {children}
+  </Card>
+);
+export const H1 = ({ as: As = 'h1', className, ...rest }) => (
+  <As className={cx('font-display text-2xl/10 font-bold sm:text-[28px]/11', className)} {...rest} />
 );
 export const H2 = ({ as: As = 'h2', className, ...rest }) => (
   <As className={cx('font-display text-lg/7 font-semibold', className)} {...rest} />
 );
-export function Page({ title, intro, actions, narrow, hero, children }) {
+export function Page({ title, intro, icon, actions, narrow, hero, children }) {
   useEffect(() => {
     if (title) document.title = `${title} | Dawwin`;
   }, [title]);
@@ -286,11 +289,14 @@ export function Page({ title, intro, actions, narrow, hero, children }) {
     >
       {hero ?? (
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <H1>
-              <bdi>{title}</bdi>
-            </H1>
-            {intro && <div className="text-muted">{intro}</div>}
+          <div className="flex min-w-0 items-center gap-4">
+            {icon && <Tile icon={icon} big />}
+            <div className="min-w-0">
+              <H1>
+                <bdi>{title}</bdi>
+              </H1>
+              {intro && <div className="text-muted">{intro}</div>}
+            </div>
           </div>
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>
@@ -326,9 +332,9 @@ export function Tabs({ items, value, onChange, label }) {
       role="tablist"
       aria-label={label}
       onKeyDown={move}
-      className="flex overflow-x-auto border-b border-line [scrollbar-width:none]"
+      className="glass flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-line p-1 [scrollbar-width:none]"
     >
-      {items.map(([id, text]) => (
+      {items.map(([id, text, icon]) => (
         <button
           key={id}
           type="button"
@@ -337,10 +343,11 @@ export function Tabs({ items, value, onChange, label }) {
           tabIndex={id === value ? 0 : -1}
           onClick={() => onChange(id)}
           className={cx(
-            'h-12 cursor-pointer border-b-3 px-3.5 whitespace-nowrap outline-offset-[-2px]',
-            id === value ? 'border-action font-semibold text-ink' : 'border-transparent text-muted hover:text-ink',
+            'flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 whitespace-nowrap outline-offset-[-2px] transition-colors duration-150',
+            id === value ? 'bg-action font-semibold text-on-action' : 'text-muted hover:bg-selected hover:text-ink',
           )}
         >
+          {icon && <Icon name={icon} size={16} accent="currentColor" />}
           {text}
         </button>
       ))}
@@ -349,7 +356,11 @@ export function Tabs({ items, value, onChange, label }) {
 }
 // Two or more choices side by side, for filters and language.
 export const Segmented = ({ items, value, onChange, label }) => (
-  <div role="group" aria-label={label} className="flex w-fit max-w-full overflow-x-auto rounded-md border border-line-strong bg-card">
+  <div
+    role="group"
+    aria-label={label}
+    className="glass flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full border border-line p-1 [scrollbar-width:none]"
+  >
     {items.map(([id, text]) => (
       <button
         key={id}
@@ -357,8 +368,8 @@ export const Segmented = ({ items, value, onChange, label }) => (
         aria-pressed={id === value}
         onClick={() => onChange(id)}
         className={cx(
-          'h-10.5 cursor-pointer px-4 whitespace-nowrap outline-offset-[-2px]',
-          id === value ? 'bg-selected font-semibold' : 'text-muted hover:text-ink',
+          'h-9 cursor-pointer rounded-full px-3.5 max-md:h-11 whitespace-nowrap outline-offset-[-2px] transition-colors duration-150',
+          id === value ? 'bg-selected font-semibold text-link' : 'text-muted hover:text-ink',
         )}
       >
         {text}
@@ -405,7 +416,7 @@ export function Menu({ trigger, items, align = 'end', up }) {
           role="menu"
           onKeyDown={arrows}
           className={cx(
-            'absolute z-(--z-menu) flex max-h-[70vh] w-max max-w-[300px] min-w-52 flex-col overflow-y-auto rounded-lg border border-line bg-raised p-2 text-ink shadow-overlay',
+            'choices absolute z-(--z-menu) flex max-h-[70vh] w-max max-w-[300px] min-w-52 flex-col overflow-y-auto rounded-lg border border-line bg-raised p-2 text-ink shadow-overlay',
             up ? 'bottom-full mb-1' : 'top-full mt-1',
             align === 'end' ? 'end-0' : 'start-0',
           )}

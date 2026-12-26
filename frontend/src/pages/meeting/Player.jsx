@@ -8,7 +8,7 @@ import { clock } from './parts.jsx';
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 
 // The recording is downloaded the first time someone presses play, with the sign in token in the header and not in the link.
-export default function Player({ ref, meeting: m, start, onTime }) {
+export default function Player({ ref, meeting: m, start, onTime, marks = [] }) {
   const { t } = usePrefs();
   const toast = useToast();
   const media = useRef(null);
@@ -51,7 +51,7 @@ export default function Player({ ref, meeting: m, start, onTime }) {
   const Media = m.has_video ? 'video' : 'audio';
 
   return (
-    <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-(--z-sticky) border-t border-line bg-card md:bottom-0">
+    <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-(--z-sticky) border-t border-line bg-raised md:bottom-0">
       {src && (
         <Media
           ref={media}
@@ -101,16 +101,32 @@ export default function Player({ ref, meeting: m, start, onTime }) {
           )}
         </button>
         <span className="min-w-11 text-sm font-semibold tabular-nums">{clock(at)}</span>
-        <input
-          type="range"
-          min="0"
-          max={Math.max(1, Math.floor(length))}
-          value={Math.floor(at)}
-          onChange={(e) => move(+e.target.value)}
-          aria-label={t('position')}
-          aria-valuetext={clock(at)}
-          className="h-11 min-w-0 flex-1 cursor-pointer accent-action"
-        />
+        <div className="relative min-w-0 flex-1">
+          <input
+            type="range"
+            min="0"
+            max={Math.max(1, Math.floor(length))}
+            value={Math.floor(at)}
+            onChange={(e) => move(+e.target.value)}
+            aria-label={t('position')}
+            aria-valuetext={clock(at)}
+            className="block h-11 w-full cursor-pointer accent-action"
+          />
+          {/* Where each task was said. The same moments are also on the tasks, so these are only a shortcut. */}
+          {length > 0 &&
+            marks.map((x, i) => (
+              <button
+                key={i}
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                title={`${clock(x.at)}  ${x.name}`}
+                onClick={() => move(x.at)}
+                style={{ left: `calc(8px + (100% - 16px) * ${Math.min(1, x.at / length)})` }}
+                className="absolute top-1 h-3 w-1.5 -translate-x-1/2 cursor-pointer rounded-full bg-amber hover:h-4 max-sm:hidden"
+              />
+            ))}
+        </div>
         <span className="text-sm text-muted tabular-nums">{clock(length)}</span>
         <button
           type="button"

@@ -42,7 +42,8 @@ If the backend runs somewhere else, copy `.env.example` to `.env.local` and chan
 | Tasks | `/tasks` | `Tasks.jsx` |
 | Projects and one project | `/projects`, `/projects/:id` | `Projects.jsx`, `Project.jsx` |
 | Ask and search | `/ask`, `/search` | `Ask.jsx` |
-| Weekly summary | `/week` | `Week.jsx` |
+| Interest form (demo, plan, question) | `/contact`, and on the landing page | `Contact.jsx`, `../interest` |
+| Reports and insights | `/week` | `Week.jsx` |
 | Team: people, departments, roles | `/team/...` | `team/` |
 | Settings: account, workspace, Odoo, apps, glossary, system | `/settings/...` | `settings/` |
 | Shared meeting, no sign in | `/share/:token` | `SharedMeeting.jsx` |
@@ -57,6 +58,9 @@ If the backend runs somewhere else, copy `.env.example` to `.env.local` and chan
 | `src/app/saved.js` | Names the browser uses to keep the session, language and theme |
 | `tests` | Run with `npm test` |
 | `src/ui` | Buttons, fields, dialogs, tabs and icons |
+| `src/app/insight.js` | What late, ready and "needs you" mean, and how "today" becomes a date |
+| `src/ui/charts.jsx` | Ring, donut, bars and columns |
+| `src/interest` | The interest form and its words |
 | `src/copy/app.js` | Every word inside the app, Arabic and English |
 | `src/styles` | Colours and sizes. `lively.css` holds the glow, wings and movement |
 | `src/feathers` | The feather animations. `Feathers.jsx` has the parts to reuse in a page |
@@ -114,6 +118,24 @@ We need:
 Then connect it in src/pages/Welcome.jsx. If a request fails, throw an Error with a short clear message; the form shows it.
 ```
 
+### Prompt 5: receive the interest form
+
+```text
+The landing page and /contact have a form for people who want a demo or a plan. It sends JSON to POST /public/interest, which does not exist yet.
+First read how the backend saves data, sends email and limits requests, and show me a short plan. Wait for my OK before writing code.
+We need:
+- POST /public/interest without sign in. Fields: kind (demo, plan, question), plan (start, team, company or empty), name, email, company, phone, size, message, consent, lang, source, website.
+- Check every field and its length. Refuse when consent is not true. When "website" is not empty it is a robot: answer 201 and save nothing.
+- Limit requests from one address, and answer 429 when it is too many.
+- Save each request with its date and a status (new, contacted, closed). Never write personal data in the logs.
+- Tell me by email about each new one. If I say yes, also create a lead in our own Odoo CRM, not in a customer's Odoo.
+- GET and PATCH for these requests, only for the owner of the product, not for workspace admins.
+- A way to delete a request when the person asks.
+- Tests for each case, and documented responses in OpenAPI.
+```
+
+Without the backend, `VITE_INTEREST_URL` can point to another address that accepts JSON, for example an n8n webhook. That address must allow requests from your site (CORS).
+
 ## 6. Before you put it online
 
 - If your site blocks inline scripts, nothing changes: `platform-callback.html` loads its script from a file.
@@ -123,4 +145,4 @@ Then connect it in src/pages/Welcome.jsx. If a request fails, throw an Error wit
 - Your web server must send `index.html` for every page address, and pass `/api` to the backend.
 - Change words and prices of the landing page in `src/landing/copy.js`. Plans and payments do not exist in the backend yet.
 - Commit without `.env`, keys or real meeting recordings.
-- Add your privacy policy and terms, and link them from sign up.
+- Add your privacy policy and terms, and link them from sign up and from the interest form, which collects names, emails and phone numbers.

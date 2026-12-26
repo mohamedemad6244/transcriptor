@@ -453,20 +453,16 @@ class TaskSyncDoc(Doc):
     synced_at: str
 
 
-# ---------- connected apps ----------
+# ---------- personal calendars ----------
 
 class ProviderDoc(Doc):
-    configured: bool = Field(description="The server has this app's client id and secret.")
-    connected: bool
-    automatic: bool
+    configured: bool = Field(description="The server has this calendar app's client id and secret.")
+    connected: bool = Field(description="I connected my own calendar account.")
     error: Optional[str]
-    last_check: Optional[float]
 
 
 class PlatformsDoc(Doc):
-    storage: str
-    providers: dict[str, ProviderDoc] = Field(
-        description="Keys: google, microsoft, zoom, google-calendar, microsoft-calendar.")
+    providers: dict[str, ProviderDoc] = Field(description="Keys: google-calendar, microsoft-calendar.")
 
 
 class ConnectDoc(Doc):
@@ -476,10 +472,6 @@ class ConnectDoc(Doc):
 
 class ConnectedDoc(Doc):
     connected: bool
-
-
-class AutomaticDoc(Doc):
-    automatic: bool
 
 
 class AgendaItemDoc(Doc):
@@ -494,42 +486,3 @@ class AgendaDoc(Doc):
     items: list[AgendaItemDoc]
     synced_at: Optional[float]
     stale: bool = Field(description="True when the app could not be reached and these are the last saved items.")
-
-
-class PlatformItemDoc(Doc):
-    """A recording. For a calendar app the items are events: `end` and `links` in place of `imported`."""
-    id: str
-    name: str
-    date: str
-    imported: Optional[bool] = None
-    end: Optional[str] = None
-    links: Optional[list[str]] = None
-
-
-class ImportedDoc(Doc):
-    id: str = Field(description="The id of the new meeting.")
-
-
-ImportState = Literal["queued", "downloading", "transcribing", "analyzing", "retrying", "failed", "imported"]
-
-
-class QueuedDoc(Doc):
-    id: str
-    state: ImportState
-
-
-class ImportJobDoc(Doc):
-    id: str
-    provider: str
-    state: ImportState
-    error: Optional[str]
-    attempts: int
-    created: float = Field(description="Seconds since 1970.")
-    automatic: bool
-    meeting_id: Optional[str]
-    title: Optional[str]
-    transcription: Optional[str] = Field(description="The status of the meeting, once there is one.")
-
-
-class RetryDoc(Doc):
-    state: ImportState

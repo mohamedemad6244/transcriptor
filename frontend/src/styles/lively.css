@@ -125,13 +125,13 @@
 .hero:has(h1) {
   display: flex;
   align-items: center;
-  min-height: 340px;
-  padding: 36px 40px;
+  min-height: 224px;
+  padding: 24px 36px;
 }
 @media (width < 700px) {
   .hero:has(h1) {
     align-items: end;
-    padding: 226px 20px 24px;
+    padding: 164px 20px 22px;
   }
 }
 .hero-bar {

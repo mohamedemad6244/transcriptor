@@ -1,4 +1,4 @@
-"""Delegated platform clients. Only provider-issued file references reach downloads."""
+"""Personal calendars (Google and Microsoft). Read only: events and their join links."""
 import base64
 import hashlib
 import json
@@ -18,10 +18,6 @@ GOOGLE = "https://www.googleapis.com"
 GRAPH = "https://graph.microsoft.com/v1.0/me"
 ENTRA = "https://login.microsoftonline.com/common/oauth2/v2.0"
 PROVIDERS = {
-    "google": ("https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
-               GOOGLE + "/auth/drive.meet.readonly"),
-    "microsoft": (ENTRA + "/authorize", ENTRA + "/token", "offline_access Files.Read"),
-    "zoom": ("https://zoom.us/oauth/authorize", "https://zoom.us/oauth/token", ""),
     "google-calendar": ("https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
                         GOOGLE + "/auth/calendar.events.owned.readonly"),
     "microsoft-calendar": (ENTRA + "/authorize", ENTRA + "/token", "offline_access Calendars.Read"),
@@ -37,13 +33,21 @@ def load_apps(db):
     from cryptography.fernet import InvalidToken
     _apps.clear()
     if settings.INTEGRATION_KEY:
-        for name in ("google", "zoom", "microsoft"):
+        for name in ("google", "microsoft"):
             value = SettingsRepository.get(db, "oauth_app:" + name)
             if value:
                 try:
                     _apps[name] = tuple(open_secret(value))
                 except InvalidToken:
                     _apps[name] = ("", "")
+
+
+def forget_old_connections(db):
+    """Recording imports (Google Meet, Microsoft Teams, Zoom) were removed: drop their saved keys."""
+    stale = db.query(Connection).filter(Connection.provider.notin_(list(PROVIDERS)))
+    if stale.count():
+        stale.delete(synchronize_session=False)
+        db.commit()
 
 
 def config(provider):
@@ -104,12 +108,8 @@ def begin(db, user, provider):
 
 def exchange(provider, data, old=None):
     cid, secret = config(provider)
-    auth = None
-    if provider == "zoom":
-        auth = (cid, secret)
-    else:
-        data.update(client_id=cid, client_secret=secret)
-    response = httpx.post(PROVIDERS[provider][1], data=data, auth=auth, timeout=20)
+    data.update(client_id=cid, client_secret=secret)
+    response = httpx.post(PROVIDERS[provider][1], data=data, timeout=20)
     if response.status_code in (400, 401, 403):
         raise HTTPException(409, "Authorization expired or denied. Reconnect this account.")
     response.raise_for_status()
@@ -164,39 +164,7 @@ def pages(url, access, params, field, cursor="pageToken"):
             params[cursor] = data.get("nextPageToken") or data["next_page_token"]
         else:
             return
-    raise HTTPException(502, "Too many results. Narrow the recording folder.")
-
-
-def recordings(provider, access):
-    if provider == "google":
-        params = {"q": "trashed=false and mimeType='video/mp4'", "orderBy": "createdTime desc",
-                  "fields": "nextPageToken,files(id,name,createdTime,size)", "pageSize": 100}
-        for item in pages(GOOGLE + "/drive/v3/files", access, params, "files"):
-            yield dict(id=item["id"], name=item["name"], date=item["createdTime"],
-                       url=GOOGLE + "/drive/v3/files/" + quote(item["id"], safe="") + "?alt=media",
-                       size=int(item.get("size", 0)))
-    elif provider == "microsoft":
-        for item in pages(GRAPH + "/drive/root:/Recordings:/children", access, {}, "value"):
-            if "file" in item and item["name"].lower().endswith(".mp4"):
-                yield dict(id=item["id"], name=item["name"], date=item["createdDateTime"],
-                           url=GRAPH + "/drive/items/" + quote(item["id"], safe="") + "/content",
-                           size=item.get("size", 0))
-    elif provider == "zoom":
-        today = datetime.now(timezone.utc).date()
-        params = {"from": str(today - timedelta(days=29)), "to": str(today), "page_size": 100}
-        for meeting in pages("https://api.zoom.us/v2/users/me/recordings", access, params,
-                             "meetings", "next_page_token"):
-            files = [f for f in meeting.get("recording_files", [])
-                     if f.get("status") == "completed" and f.get("file_type") in ("M4A", "MP4")
-                     and f.get("download_url")]
-            # Zoom often exposes audio and multiple video layouts for one segment.
-            # Prefer audio so automatic imports don't bill for every camera angle.
-            unique = {}
-            for f in sorted(files, key=lambda f: f["file_type"] != "M4A"):
-                unique.setdefault(f["recording_start"], f)
-            for f in unique.values():
-                yield dict(id=f["id"], name=meeting["topic"] + "." + f["file_type"].lower(),
-                           date=f["recording_start"], url=f["download_url"], size=f.get("file_size", 0))
+    raise HTTPException(502, "Too many results. Choose a shorter period.")
 
 
 def events(provider, access, start=None, end=None):
@@ -237,35 +205,3 @@ def event(uid, name, date, *values, end=None):
                        html.unescape(" ".join(v for v in values if v)), re.I)
     return dict(id=uid, name=name or "Meeting", date=date, end=end,
                 links=list(dict.fromkeys(link.rstrip(".,;)") for link in links))[:10])
-
-
-def download(provider, access, item, output):
-    url = item["url"]
-    host = urlparse(url).hostname or ""
-    allowed = {"google": "www.googleapis.com", "microsoft": "graph.microsoft.com", "zoom": "zoom.us"}[provider]
-    if host != allowed and not (provider == "zoom" and host.endswith(".zoom.us")):
-        raise HTTPException(502, "Unexpected recording host")
-    headers = {"Authorization": "Bearer " + access}
-    with httpx.Client(timeout=90) as session:
-        for _ in range(6):
-            parsed = urlparse(url)
-            if parsed.scheme != "https" or parsed.port not in (443, None) or parsed.username:
-                raise HTTPException(502, "Invalid recording URL")
-            with session.stream("GET", url, headers=headers) as response:
-                if response.is_redirect:
-                    url = str(response.url.join(response.headers["location"]))
-                    headers = {}
-                    continue
-                response.raise_for_status()
-                for chunk in response.iter_bytes(256 * 1024):
-                    if output.tell() + len(chunk) > settings.IMPORT_MAX_BYTES:
-                        raise HTTPException(413, "Recording exceeds import limit")
-                    output.write(chunk)
-                if item["size"] and output.tell() != item["size"]:
-                    raise HTTPException(502, "Incomplete recording")
-                output.seek(0)
-                if output.read(12)[4:8] != b"ftyp":
-                    raise HTTPException(422, "Unsupported recording format")
-                output.seek(0)
-                return
-    raise HTTPException(502, "Too many download redirects")

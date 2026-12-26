@@ -8,7 +8,6 @@ import httpx
 import pytest
 from cryptography.fernet import Fernet
 
-from app.api.routes.v1.platform_routes import poll_one
 from app.core.config import settings
 from app.database.db import SessionLocal
 from app.models.integration_model import Connection
@@ -99,75 +98,6 @@ def test_s3_lifecycle(s3, client, admin_headers, monkeypatch, tmp_path):
     assert not s3
 
 
-def test_oauth_import_and_sync(client, admin_headers, monkeypatch):
-    monkeypatch.setattr(settings, "INTEGRATION_KEY", Fernet.generate_key().decode())
-    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "client")
-    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "secret")
-    other, _ = create_user(client, admin_headers, "cloudmember")
-    base = "/platforms/google"
-    start = client.post(base+"/connect", headers=admin_headers).json()
-    assert "code_challenge=" in start["url"]
-    grant = dict(code="abc", state=start["state"])
-    monkeypatch.setattr(platforms, "exchange", lambda *a: platforms.seal(
-        dict(access="mock-access", refresh="mock-refresh", expires=time.time()+3600)))
-    assert client.post(base+"/confirm", headers=other, json=grant).status_code == 400
-    assert client.post(base+"/confirm", headers=admin_headers, json=grant).status_code == 200
-    assert client.get(base+"/items", headers=other).status_code == 409
-    from app.services.job_queue import get_queue
-    monkeypatch.setattr(get_queue(), "_handlers", {"transcribe": lambda mid: None})
-    files = [dict(id="first", name="demo.mp4", date="2020-01-01T00:00:00Z",
-                  url="https://www.googleapis.com/secret", size=20)]
-    monkeypatch.setattr(platforms, "recordings", lambda *a: iter(files))
-    monkeypatch.setattr(platforms, "download", lambda p,a,i,out: out.write(b"mock recording"))
-    response = client.get(base+"/items", headers=admin_headers)
-    assert "secret" not in response.text
-    def send(**extra):
-        return client.post(base+"/import", headers=admin_headers, json=dict(file_id="first", **extra))
-    assert send(project_id=999999).status_code == 403
-    first = send()
-    assert first.status_code == 200, first.text
-    assert send().json() == first.json()
-    assert client.put(base+"/automatic", headers=admin_headers, json={}).status_code == 200
-    files.append(dict(files[0], id="second", date="2099-01-01T00:00:00Z"))
-    with SessionLocal() as db:
-        conn = db.query(Connection).filter_by(provider="google").one()
-        assert "mock-refresh" not in conn.credentials
-        poll_one(db, conn)
-        poll_one(db, conn)
-        assert db.query(MeetingModel).filter_by(title="demo").count() == 2
-        assert db.query(JobModel).filter_by(meeting_id=first.json()["id"]).count() == 1
-    assert client.delete(base, headers=admin_headers).status_code == 200
-    assert client.post(base+"/confirm", headers=admin_headers, json=grant).status_code == 400
-
-
-def test_provider_lists(monkeypatch):
-    def get(url, **kwargs):
-        if "zoom" in url:
-            data = {"meetings": [{"topic": "Test", "recording_files": [
-                dict(id="z", status="completed", file_type="M4A", download_url="https://zoom.us/test",
-                     recording_start="2026-01-01")]}]}
-        elif "graph" in url:
-            data = {"value": [dict(id="t", file={}, name="Meeting.mp4", createdDateTime="2026-01-01")]}
-        else:
-            data = {"files": [dict(id="g", name="Meet.mp4", createdTime="2026-01-01")]}
-        return httpx.Response(200, json=data, request=httpx.Request("GET", url))
-    monkeypatch.setattr(httpx, "get", get)
-    for provider, expected in zip(("google", "microsoft", "zoom"), "gtz"):
-        assert next(platforms.recordings(provider, "token"))["id"] == expected
+def test_calendar_event_links():
     event = platforms.event("1", "Meet", "today", "private body https://zoom.us/j/123456789")
     assert event["links"] == ["https://zoom.us/j/123456789"] and "private" not in str(event)
-
-
-def test_download_strips_bearer_on_redirect(monkeypatch):
-    data = b"\x00\x00\x00\x18ftypisom"
-    def handler(request):
-        if request.url.host == "graph.microsoft.com":
-            assert request.headers["Authorization"] == "Bearer test"
-            return httpx.Response(302, headers={"Location":"https://example.com/file"})
-        assert "Authorization" not in request.headers
-        return httpx.Response(200, content=data)
-    original = httpx.Client
-    monkeypatch.setattr(httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(handler)))
-    out = io.BytesIO()
-    platforms.download("microsoft", "test", dict(url="https://graph.microsoft.com/item", size=len(data)), out)
-    assert out.read() == data

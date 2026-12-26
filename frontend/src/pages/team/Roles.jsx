@@ -3,17 +3,21 @@ import { api } from '../../api/index.js';
 import { orElse, useLoad } from '../../app/hooks.js';
 import { usePrefs } from '../../app/prefs.jsx';
 import { useAction } from '../../app/toast.jsx';
+import { Ring } from '../../ui/charts.jsx';
 import {
   Button,
+  Card,
   Checkbox,
   ColourPicker,
   Dialog,
   Dot,
   H2,
+  Icon,
   IconButton,
   Input,
   Load,
   Menu,
+  Panel,
   Select,
   StateCard,
   Switch,
@@ -21,11 +25,11 @@ import {
 } from '../../ui/index.jsx';
 
 export default function Roles() {
-  const { t, count } = usePrefs();
+  const { t, count, number } = usePrefs();
   const [open, setOpen] = useState(null);
   const load = useLoad(async () => {
-    const [roles, groups] = await Promise.all([api.roles(), orElse(api.permissions(), [])]);
-    return { roles, groups };
+    const [roles, groups, members] = await Promise.all([api.roles(), orElse(api.permissions(), []), orElse(api.members(), [])]);
+    return { roles, groups, count: (r) => r.members ?? members.filter((m) => m.role_id === r.id).length };
   });
   const done = () => {
     setOpen(null);
@@ -42,36 +46,65 @@ export default function Roles() {
       <Load load={load} isEmpty={(d) => !d.roles.length} empty={<StateCard icon="team" title={t('noRoles')} />}>
         {(d) => (
           <>
-            <ul className="rounded-lg border border-line bg-card px-4 sm:px-6">
-              {d.roles.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 border-t border-line py-3 first:border-0">
-                  <Dot color={r.color} />
-                  <div className="min-w-0 flex-1 basis-52">
-                    <H2>
-                      <bdi>{r.name}</bdi>
-                    </H2>
-                    {r.description && (
-                      <p dir="auto" className="text-sm text-muted">
-                        {r.description}
+            <div className="grid gap-4 sm:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+              {d.roles.map((r) => {
+                const keys = d.groups.flatMap((g) => g.items.map((x) => x.key));
+                const yes = keys.filter((k) => allowed(r, k)).length;
+                return (
+                  <Card
+                    as="article"
+                    key={r.id}
+                    className="flex flex-col gap-3 overflow-clip p-0!"
+                    style={{ '--tint': r.color || undefined }}
+                  >
+                    <span aria-hidden="true" className="tint h-2" />
+                    <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <H2 className="truncate">
+                            <bdi>{r.name}</bdi>
+                          </H2>
+                          <p className="text-sm text-muted">{count('person', d.count(r))}</p>
+                        </div>
+                        {!r.locked && (
+                          <Menu
+                            items={[
+                              { label: t('edit'), icon: 'edit', onClick: () => setOpen({ edit: r }) },
+                              { label: t('delete'), icon: 'bin', danger: true, onClick: () => setOpen({ remove: r }) },
+                            ]}
+                            trigger={(p) => <IconButton icon="dots" label={t('moreFor', { name: r.name })} className="-me-2" {...p} />}
+                          />
+                        )}
+                      </div>
+                      <p className="line-clamp-3 text-sm text-muted">
+                        <bdi>{r.description || t('noDescription')}</bdi>
                       </p>
-                    )}
-                  </div>
-                  {r.is_manager && <Tag>{t('manager')}</Tag>}
-                  {r.members !== undefined && <span className="text-sm text-muted">{count('person', r.members)}</span>}
-                  {r.locked ? (
-                    <Tag>{t('fixedRole')}</Tag>
-                  ) : (
-                    <Menu
-                      items={[
-                        { label: t('edit'), icon: 'edit', onClick: () => setOpen({ edit: r }) },
-                        { label: t('delete'), icon: 'bin', danger: true, onClick: () => setOpen({ remove: r }) },
-                      ]}
-                      trigger={(p) => <IconButton icon="dots" label={t('moreFor', { name: r.name })} {...p} />}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
+                      <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-2">
+                        {keys.length > 0 && (
+                          <>
+                            <Ring
+                              size={46}
+                              width={5}
+                              colour={r.color || undefined}
+                              value={(yes / keys.length) * 100}
+                              label={t('canDo', { n: yes, total: keys.length })}
+                            >
+                              {number(yes)}
+                            </Ring>
+                            <span className="flex-1 text-sm/5 text-muted">
+                              {t('canDo', { n: number(yes), total: number(keys.length) })}
+                            </span>
+                          </>
+                        )}
+                        {r.is_manager && <Tag>{t('manager')}</Tag>}
+                        {r.locked && <Tag>{t('fixedRole')}</Tag>}
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+            {d.groups.some((g) => g.items.length) && <Matrix roles={d.roles} groups={d.groups} />}
             {open?.edit && <RoleDialog role={open.edit} groups={d.groups} onClose={() => setOpen(null)} onSaved={done} />}
             {open?.remove && (
               <DeleteRole
@@ -90,6 +123,82 @@ export default function Roles() {
 
 // How far an action goes: the values of `reaches` in GET /permissions.
 const REACH = { own: 'reachOwn', department: 'reachDepartment', heads: 'reachHeads', all: 'reachAll' };
+// Permissions can be true or a level such as "own" or "all".
+const allowed = (role, key) => {
+  const v = role.permissions[key];
+  return !!v && v !== 'none' && v !== 'false';
+};
+// Who can do what, for all roles next to each other.
+function Matrix({ roles, groups }) {
+  const { t } = usePrefs();
+  return (
+    <Panel icon="settings" title={t('whoCan')} text={t('whoCanText')}>
+      <div className="relative -mx-1 overflow-x-auto px-1">
+        <table className="w-full min-w-[560px] border-collapse">
+          <thead>
+            <tr>
+              <th className="sticky start-0 z-1 bg-card py-2 pe-4 text-start text-sm font-semibold text-muted">{t('permissions')}</th>
+              {roles.map((r) => (
+                <th key={r.id} className="px-2 py-2 text-center text-sm font-semibold">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Dot color={r.color} />
+                    <bdi>{r.name}</bdi>
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {groups.map((g, i) => (
+            <tbody key={i}>
+              {g.title && (
+                <tr>
+                  <th colSpan={roles.length + 1} className="border-t border-line pt-4 pb-1 text-start font-display text-[15px]">
+                    <bdi>{g.title}</bdi>
+                  </th>
+                </tr>
+              )}
+              {g.items.map((x) => (
+                <tr key={x.key} className="hover:bg-selected">
+                  <th
+                    className="sticky start-0 z-1 border-t border-line bg-card py-2.5 pe-4 text-start font-normal"
+                    title={x.help || undefined}
+                  >
+                    <bdi>{x.label}</bdi>
+                  </th>
+                  {roles.map((r) => {
+                    const v = r.permissions[x.key];
+                    return (
+                      <td key={r.id} className="border-t border-line px-2 text-center">
+                        {allowed(r, x.key) ? (
+                          typeof v === 'string' && v !== 'true' ? (
+                            <Tag kind="success">{REACH[v] ? t(REACH[v]) : v}</Tag>
+                          ) : (
+                            <span
+                              className="inline-flex size-7 items-center justify-center rounded-full bg-success-bg text-success"
+                              title={t('allowed')}
+                            >
+                              <Icon name="check" size={14} accent="currentColor" />
+                              <span className="sr-only">{t('allowed')}</span>
+                            </span>
+                          )
+                        ) : (
+                          <span className="text-muted" title={t('notAllowed')}>
+                            <span aria-hidden="true">·</span>
+                            <span className="sr-only">{t('notAllowed')}</span>
+                          </span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    </Panel>
+  );
+}
 
 function RoleDialog({ role: r, groups, onClose, onSaved }) {
   const { t } = usePrefs();

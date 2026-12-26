@@ -16,14 +16,20 @@ export function MeetingStatus({ meeting: m }) {
 }
 export const minutes = (s) => (s ? Math.max(1, Math.round(s / 60)) : 0);
 
-const Fact = ({ icon, warn, children }) => (
-  <span className={cx('inline-flex items-center gap-1', warn && 'font-semibold text-warning')}>
-    <Icon name={icon} size={16} accent="currentColor" />
-    {children}
-  </span>
-);
+const Fact = ({ icon, n, name, warn }) => {
+  const { number } = usePrefs();
+  return (
+    <li className={cx('flex flex-col rounded-md px-2.5 py-1.5', warn ? 'bg-warning-bg text-warning' : 'bg-selected')}>
+      <span className="flex items-center gap-1.5 font-display text-base/6 font-bold">
+        <Icon name={icon} size={14} accent="currentColor" className={warn ? '' : 'text-link'} />
+        {number(n)}
+      </span>
+      <span className={cx('truncate text-xs/4', !warn && 'text-muted')}>{name}</span>
+    </li>
+  );
+};
 
-export default function MeetingCard({ meeting: m, onChange, onEdit, onDelete }) {
+export default function MeetingCard({ meeting: m, project, onChange, onEdit, onDelete }) {
   const { t, date, count } = usePrefs();
   const [run, busy] = useAction();
   const { mayOn } = useSession();
@@ -56,7 +62,7 @@ export default function MeetingCard({ meeting: m, onChange, onEdit, onDelete }) 
             <bdi>{m.title}</bdi>
           </Link>
         </H2>
-        <Meta parts={[m.duration && count('minute', minutes(m.duration)), m.speakers > 0 && count('speaker', m.speakers)]} />
+        <Meta parts={[project?.name, m.duration && count('minute', minutes(m.duration)), m.speakers > 0 && count('speaker', m.speakers)]} />
       </div>
       {isWorking(m) && (
         <div className="flex flex-col gap-2">
@@ -89,15 +95,11 @@ export default function MeetingCard({ meeting: m, onChange, onEdit, onDelete }) 
             {m.summary_excerpt || t('noSummaryYet')}
           </p>
           {m.has_summary && (
-            <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-sm/[22px] text-muted">
-              <Fact icon="tasks">{count('openTask', m.open_action_items)}</Fact>
-              <Fact icon="check">{count('decision', m.decisions)}</Fact>
-              {m.unclear > 0 && (
-                <Fact icon="warn" warn>
-                  {t('toClarify', { n: m.unclear })}
-                </Fact>
-              )}
-            </div>
+            <ul className="mt-auto grid grid-cols-3 gap-2 pt-1">
+              <Fact icon="tasks" n={m.open_action_items} name={t('openWord')} />
+              <Fact icon="check" n={m.decisions} name={t('decisions')} />
+              <Fact icon="ask" n={m.unclear} name={t('toClarifyWord')} warn={m.unclear > 0} />
+            </ul>
           )}
         </>
       )}

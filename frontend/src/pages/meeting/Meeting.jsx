@@ -5,10 +5,11 @@ import { orElse, saveFile, useLoad, useNarrow } from '../../app/hooks.js';
 import { usePrefs } from '../../app/prefs.jsx';
 import { useSession } from '../../app/session.jsx';
 import { useAction } from '../../app/toast.jsx';
-import { Button, Card, cx, H1, IconButton, Load, Menu, Meta, Tabs, Tag } from '../../ui/index.jsx';
+import { Button, Card, Dot, H1, IconButton, Load, Menu, Meta, Segmented, Tabs, Tag } from '../../ui/index.jsx';
 import { isWorking, minutes } from '../MeetingCard.jsx';
 import { DeleteMeeting, EditMeeting } from '../MeetingDialogs.jsx';
 import Analysis from './Analysis.jsx';
+import Glance from './Glance.jsx';
 import MeetingAsk from './MeetingAsk.jsx';
 import MeetingTasks from './MeetingTasks.jsx';
 import Notes from './Notes.jsx';
@@ -58,23 +59,24 @@ function Results({ meeting: m, setMeeting }) {
   const player = useRef(null);
   const [at, setAt] = useState(+(params.get('at') ?? 0));
   const projects = useLoad(() => orElse(api.projects(), []));
-  const project = projects.data?.find((p) => p.id === m.project_id)?.name;
+  const project = projects.data?.find((p) => p.id === m.project_id);
 
   useEffect(() => {
     document.title = `${m.title} | Dawwin`;
   }, [m.title]);
 
+  const [side, setSide] = useState(params.has('at') ? 'transcript' : 'glance');
   const tasks = m.summary?.action_items ?? [];
   const names = [
-    ['summary', t('tabSummary')],
-    ['tasks', tasks.length ? `${t('tabTasks')} ${tasks.length}` : t('tabTasks')],
-    ...(narrow ? [['transcript', t('tabTranscript')]] : []),
-    ['analysis', m.analysis?.requirements?.length ? `${t('tabAnalysis')} ${m.analysis.requirements.length}` : t('tabAnalysis')],
-    ['ask', t('tabAsk')],
-    ['notes', t('tabNotes')],
+    ['summary', t('tabSummary'), 'meetings'],
+    ['tasks', tasks.length ? `${t('tabTasks')} ${tasks.length}` : t('tabTasks'), 'tasks'],
+    ...(narrow ? [['transcript', t('tabTranscript'), 'language']] : []),
+    ['analysis', m.analysis?.requirements?.length ? `${t('tabAnalysis')} ${m.analysis.requirements.length}` : t('tabAnalysis'), 'check'],
+    ['ask', t('tabAsk'), 'ask'],
+    ['notes', t('tabNotes'), 'edit'],
   ];
   // A link to a moment in the recording opens on the transcript.
-  const wanted = params.get('tab') ?? (params.has('at') && narrow ? 'transcript' : m.summary ? 'tasks' : 'summary');
+  const wanted = params.get('tab') ?? (params.has('at') && narrow ? 'transcript' : 'summary');
   const tab = names.some(([x]) => x === wanted) ? wanted : 'summary';
   const setTab = (x) =>
     setParams(
@@ -85,7 +87,12 @@ function Results({ meeting: m, setMeeting }) {
       { replace: true },
     );
 
-  const play = useCallback((time) => player.current?.playAt(typeof time === 'number' ? time : seconds(time)), []);
+  // Listening to a moment also shows what was said.
+  const play = useCallback((time) => {
+    setSide('transcript');
+    player.current?.playAt(typeof time === 'number' ? time : seconds(time));
+  }, []);
+  const marks = useMemo(() => tasks.filter((x) => x.time).map((x) => ({ at: seconds(x.time), name: x.task })), [tasks]);
   const speakers = useMemo(() => [...new Set(m.segments.map((s) => s.speaker).filter(Boolean))], [m.segments]);
   const { mayOn } = useSession();
   const may = (action) => mayOn(action, m);
@@ -96,7 +103,8 @@ function Results({ meeting: m, setMeeting }) {
     <>
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 pt-5 pb-4 lg:px-8">
         <div className="min-w-0">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
+            {project && <Dot color={project.color} />}
             <H1>
               <bdi>{m.title}</bdi>
             </H1>
@@ -104,7 +112,7 @@ function Results({ meeting: m, setMeeting }) {
           </div>
           <Meta
             parts={[
-              project,
+              project?.name,
               longDate(m.created_at),
               m.duration && count('minute', minutes(m.duration)),
               speakers.length > 0 && count('speaker', speakers.length),
@@ -155,8 +163,8 @@ function Results({ meeting: m, setMeeting }) {
         </div>
       </header>
 
-      <div className="grid flex-1 content-start gap-6 px-4 pb-6 lg:grid-cols-[7fr_5fr] lg:px-8">
-        <Card className="flex min-w-0 flex-col gap-4 self-start pt-2! lg:min-h-[calc(100dvh-240px)]">
+      <div className="grid flex-1 content-start gap-5 px-4 pb-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-8">
+        <div className="flex min-w-0 flex-col gap-5">
           <Tabs label={t('meetingParts')} items={names} value={tab} onChange={setTab} />
           <div role="tabpanel" aria-label={names.find(([x]) => x === tab)[1]} className="flex flex-1 flex-col">
             {tab === 'summary' && <Summary {...shared} />}
@@ -164,16 +172,35 @@ function Results({ meeting: m, setMeeting }) {
             {tab === 'analysis' && <Analysis {...shared} />}
             {tab === 'ask' && <MeetingAsk {...shared} />}
             {tab === 'notes' && <Notes {...shared} />}
-            {tab === 'transcript' && <Transcript {...shared} at={at} />}
+            {tab === 'transcript' && (
+              <Card className="flex flex-col p-3!">
+                <Transcript {...shared} at={at} />
+              </Card>
+            )}
           </div>
-        </Card>
+        </div>
         {!narrow && (
-          <Card className={cx('sticky top-6 flex max-h-[calc(100dvh-240px)] flex-col self-start p-4!')}>
-            <Transcript {...shared} at={at} title />
+          <Card className="sticky top-5 flex max-h-[calc(100dvh-110px)] flex-col gap-3 self-start p-4!">
+            <Segmented
+              label={t('sideView')}
+              value={side}
+              onChange={setSide}
+              items={[
+                ['glance', t('atAGlance')],
+                ['transcript', t('tabTranscript')],
+              ]}
+            />
+            {side === 'glance' ? (
+              <div className="min-h-0 overflow-y-auto">
+                <Glance meeting={m} onTab={setTab} />
+              </div>
+            ) : (
+              <Transcript {...shared} at={at} />
+            )}
           </Card>
         )}
       </div>
-      <Player ref={player} meeting={m} start={at} onTime={setAt} />
+      <Player ref={player} meeting={m} start={at} onTime={setAt} marks={marks} />
 
       {open === 'edit' && (
         <EditMeeting

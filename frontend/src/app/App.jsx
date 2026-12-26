@@ -10,6 +10,7 @@ const Welcome = lazy(() => import('../pages/Welcome.jsx'));
 const SignIn = lazy(() => import('../pages/SignIn.jsx'));
 const ForgotPassword = lazy(() => import('../pages/ForgotPassword.jsx'));
 const NewPassword = lazy(() => import('../pages/NewPassword.jsx'));
+const Contact = lazy(() => import('../pages/Contact.jsx'));
 const SharedMeeting = lazy(() => import('../pages/SharedMeeting.jsx'));
 const Today = lazy(() => import('../pages/Today.jsx'));
 const Meetings = lazy(() => import('../pages/Meetings.jsx'));
@@ -50,6 +51,7 @@ export default function App() {
                 <Route path="/signup" element={<Welcome start="account" />} />
                 <Route path="/login" element={<SignIn />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/contact" element={<Contact />} />
                 <Route path="/share/:token" element={<SharedMeeting />} />
                 <Route element={<SignedIn />}>
                   <Route path="/new-password" element={<NewPassword />} />

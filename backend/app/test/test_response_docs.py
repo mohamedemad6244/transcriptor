@@ -20,7 +20,7 @@ from app.schemas import response_docs as d
 from app.services import platforms
 from app.test.conftest import create_user
 
-NOT_JSON = {("get", "/"), ("get", "/meetings/{meeting_id}/export"), ("get", "/meetings/{meeting_id}/media")}
+NOT_JSON = {("get", "/"), ("delete", "/admin/interest/{request_id}"), ("get", "/meetings/{meeting_id}/export"), ("get", "/meetings/{meeting_id}/media")}
 
 
 def fits(model, response, code=200):
@@ -176,57 +176,33 @@ def test_odoo_answers(client, admin_headers, monkeypatch):
     client.put("/workspaces/current", headers=h, json={"odoo_enabled": before})
 
 
-def test_connected_app_answers(client, admin_headers, monkeypatch):
+def test_calendar_answers(client, admin_headers, monkeypatch):
     h = admin_headers
     monkeypatch.setattr(settings, "INTEGRATION_KEY", Fernet.generate_key().decode())
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "client")
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "secret")
     monkeypatch.setattr(platforms, "exchange", lambda *a: platforms.seal(
         dict(access="mock-access", refresh="mock-refresh", expires=time.time() + 3600)))
-    from app.services.job_queue import get_queue
-    monkeypatch.setattr(get_queue(), "_handlers", {"transcribe": lambda mid: None})
-    files = [dict(id=i, name=f"{i}.mp4", date="2020-01-01T00:00:00Z", url="https://example.com/x", size=20)
-             for i in ("docs-a", "docs-b")]
-    monkeypatch.setattr(platforms, "recordings", lambda *a: iter(files))
-    monkeypatch.setattr(platforms, "download", lambda p, a, i, out: out.write(b"mock recording"))
     event = dict(id="e1", name="Standup", date="2026-01-05T09:00:00+00:00", end="2026-01-05T09:30:00+00:00",
                  links=["https://meet.example.com/x"])
     monkeypatch.setattr(platforms, "events", lambda *a: iter([event]))
 
-    for provider in ("google", "google-calendar"):
-        base = f"/platforms/{provider}"
-        start = fits(d.ConnectDoc, client.post(base + "/connect", headers=h))
-        fits(d.ConnectedDoc, client.post(base + "/confirm", headers=h, json=dict(code="abc", state=start["state"])))
-    state = fits(d.PlatformsDoc, client.get("/platforms", headers=h))
-    assert set(state["providers"]) == {"google", "microsoft", "zoom", "google-calendar", "microsoft-calendar"}
-    assert state["providers"]["google"]["connected"] and not state["providers"]["zoom"]["connected"]
-
-    base = "/platforms/google"
-    listed = fits(list[d.PlatformItemDoc], client.get(base + "/items", headers=h))
-    assert set(listed[0]) == {"id", "name", "date", "imported"}
-    fits(d.ImportedDoc, client.post(base + "/import", headers=h, json={"file_id": "docs-a"}))
-    job = fits(d.QueuedDoc, client.post(base + "/queue", headers=h, json={"file_id": "docs-b"}), 202)
-    fits(list[d.ImportJobDoc], client.get("/platforms/imports/history", headers=h))
-    with SessionLocal() as db:
-        from app.api.routes.v1.platform_routes import ImportRequest
-        db.query(ImportRequest).filter_by(id=job["id"]).update({"state": "failed", "error": "x"})
-        db.commit()
-    history = fits(list[d.ImportJobDoc], client.get("/platforms/imports/history", headers=h))
-    assert history[0]["state"] == "failed"
-    fits(d.RetryDoc, client.post(f"/platforms/imports/{job['id']}/retry", headers=h))
-    assert fits(d.AutomaticDoc, client.put(base + "/automatic", headers=h, json={}))["automatic"] is True
-    # null turns automatic import off
-    off = client.put(base + "/automatic", headers={**h, "Content-Type": "application/json"}, content="null")
-    assert fits(d.AutomaticDoc, off)["automatic"] is False
-
     calendar = "/platforms/google-calendar"
+    start = fits(d.ConnectDoc, client.post(calendar + "/connect", headers=h))
+    fits(d.ConnectedDoc, client.post(calendar + "/confirm", headers=h, json=dict(code="abc", state=start["state"])))
+    state = fits(d.PlatformsDoc, client.get("/platforms", headers=h))
+    assert set(state["providers"]) == {"google-calendar", "microsoft-calendar"}
+    assert state["providers"]["google-calendar"]["connected"]
+    assert not state["providers"]["microsoft-calendar"]["connected"]
+
     now = datetime(2026, 1, 5, tzinfo=timezone.utc)
     period = {"start": now.isoformat(), "end": (now + timedelta(days=7)).isoformat()}
     agenda = fits(d.AgendaDoc, client.get(calendar + "/agenda", headers=h, params=period))
     assert agenda["items"] == [event]
-    assert client.get(base + "/agenda", headers=h, params=period).status_code == 404
-    fits(list[d.PlatformItemDoc], client.get(calendar + "/items", headers=h))
-    for provider in ("google", "google-calendar"):
-        assert fits(d.ConnectedDoc, client.delete(f"/platforms/{provider}", headers=h)) == {"connected": False}
+    # Recording apps are gone.
+    for gone in ("/platforms/google/connect", "/platforms/zoom/connect"):
+        assert client.post(gone, headers=h).status_code == 404
+    assert client.get(calendar + "/items", headers=h).status_code in (404, 405)
+    assert fits(d.ConnectedDoc, client.delete(calendar, headers=h)) == {"connected": False}
     with SessionLocal() as db:
         assert db.query(Connection).count() == 0

@@ -4,7 +4,7 @@ import { useLoad } from '../../app/hooks.js';
 import { useSession } from '../../app/session.jsx';
 import { usePrefs } from '../../app/prefs.jsx';
 import { useAction } from '../../app/toast.jsx';
-import { Button, Card, H2, Icon, Input, Load } from '../../ui/index.jsx';
+import { Button, Card, Icon, Input, Load } from '../../ui/index.jsx';
 
 export default function Glossary() {
   const { t, count } = usePrefs();
@@ -23,10 +23,7 @@ export default function Glossary() {
     );
   return (
     <Card className="flex flex-col gap-4">
-      <div>
-        <H2>{t('glossary')}</H2>
-        <p className="text-muted">{t('glossaryText')}</p>
-      </div>
+      <p className="text-muted">{t('glossaryText')}</p>
       <form
         className="flex items-end gap-2"
         onSubmit={async (e) => {

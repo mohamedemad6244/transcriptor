@@ -57,10 +57,7 @@ function Form({ fields, onSaved }) {
         if (await run(() => api.saveAppSettings(body), t('saved'))) onSaved();
       }}
     >
-      <div>
-        <H2>{t('system')}</H2>
-        <p className="text-muted">{t('systemText')}</p>
-      </div>
+      <p className="text-muted">{t('systemText')}</p>
       {!fields.length && <p className="text-muted">{t('noSettings')}</p>}
       {fields.map((x) =>
         x.choices ? (

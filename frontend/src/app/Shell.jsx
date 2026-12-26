@@ -10,6 +10,7 @@ import { Avatar, Button, ColourPicker, cx, Dialog, Icon, Input, Loading, Menu, S
 const NAV = [
   ['/today', 'today', 'navToday'],
   ['/meetings', 'meetings', 'navMeetings'],
+  ['/calendar', 'today', 'navCalendar'],
   ['/tasks', 'tasks', 'navTasks'],
   ['/projects', 'projects', 'navProjects'],
   ['/ask', 'ask', 'navAsk'],
@@ -17,7 +18,7 @@ const NAV = [
   ['/team', 'team', 'navTeam'],
   ['/settings', 'settings', 'navSettings'],
 ];
-const PHONE = [NAV[0], NAV[1], ['/meetings/new', 'plus', 'navNew'], NAV[2], ['/ask', 'ask', 'navAskShort']];
+const PHONE = [NAV[0], NAV[1], ['/meetings/new', 'plus', 'navNew'], NAV[3], ['/ask', 'ask', 'navAskShort']];
 const isOn = (path, to) =>
   to === '/meetings'
     ? path.startsWith(to) && path !== '/meetings/new'
@@ -68,7 +69,7 @@ export default function Shell() {
   const wide = slim ? 'hidden' : 'hidden xl:block';
 
   return (
-    <div data-app className="flex min-h-dvh">
+    <div data-app className="aurora flex min-h-dvh">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-(--z-toast) focus:rounded-md focus:bg-card focus:px-4 focus:py-2"

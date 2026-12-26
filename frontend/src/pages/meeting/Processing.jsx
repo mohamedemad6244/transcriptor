@@ -84,9 +84,7 @@ export default function Processing({ meeting: m, setMeeting }) {
         )}
         <p className="text-sm text-muted">{t('canClose')}</p>
       </Card>
-      <Card>
-        <Notes meeting={m} setMeeting={setMeeting} rows={4} help={t('notesWhileWaiting')} />
-      </Card>
+      <Notes meeting={m} setMeeting={setMeeting} rows={4} help={t('notesWhileWaiting')} />
       <Button to="/meetings" className="self-start">
         {t('allMeetings')}
       </Button>

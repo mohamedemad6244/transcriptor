@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import FeatherCanvas from '../feathers/FeatherCanvas.jsx';
 import { FEATHER } from '../feathers/feathers.js';
 import { DEMO, PRICE, TXT } from './copy.js';
+import InterestForm from '../interest/InterestForm.jsx';
+import { PLAN_KEYS } from '../interest/plans.js';
+import { FORM } from '../interest/words.js';
 import { LOGO, lessMotion } from './shared.js';
 
 // Splits a sentence into words that appear one by one. *stars* mark the highlighted words, _ keeps words together.
@@ -23,6 +26,13 @@ export default function LandingPage({ lang, theme, still, links, onLang, onTheme
   const [ask, setAsk] = useState(0);
   const [playing, setPlaying] = useState(false);
   const t = TXT[lang];
+  const at = lang === 'ar' ? 0 : 1;
+  const [wanted, setWanted] = useState(null);
+  // Opens the form with the right choice already made.
+  const askFor = (kind, plan = '') => {
+    setWanted({ kind, plan });
+    document.getElementById('dw-talk').scrollIntoView({ behavior: still || lessMotion() ? 'auto' : 'smooth' });
+  };
 
   // The spoken sentence and the active feather move on by themselves.
   useEffect(() => {
@@ -123,6 +133,9 @@ export default function LandingPage({ lang, theme, still, links, onLang, onTheme
               <a className="ghost" href="#dw-faq">
                 {t.nav3}
               </a>
+              <a className="ghost" href="#dw-talk">
+                {t.navT}
+              </a>
             </nav>
             <button type="button" className="ghost" onClick={flipLang} lang={otherLang}>
               {t.other}
@@ -165,9 +178,9 @@ export default function LandingPage({ lang, theme, still, links, onLang, onTheme
                   <path d={FEATHER} fill="var(--accentOn, #F2B84B)" style={{ fill: ctaFeather }} />
                 </svg>
               </button>
-              <a className="btn" href="#dw-how">
-                {t.see}
-              </a>
+              <button type="button" className="btn" onClick={() => askFor('demo')}>
+                {FORM.book[at]}
+              </button>
             </div>
             <p className="note in" style={{ animationDelay: '.62s' }}>
               {t.langs}
@@ -696,6 +709,9 @@ export default function LandingPage({ lang, theme, still, links, onLang, onTheme
                 <button type="button" className="btn" onClick={goAccount}>
                   {t.cta}
                 </button>
+                <button type="button" className="ghost planask" onClick={() => askFor('plan', PLAN_KEYS[i13])}>
+                  {FORM.planAsk[at]}
+                </button>
               </article>
             ))}
           </div>
@@ -724,6 +740,24 @@ export default function LandingPage({ lang, theme, still, links, onLang, onTheme
               </details>
             ))}
           </div>
+        </div>
+      </section>
+      <section className="sec" id="dw-talk" style={{ paddingTop: '0' }}>
+        <div className="wrap talk-in">
+          <div>
+            <h2 className="h2 rise">{FORM.title[at]}</h2>
+            <p className="lead rise" style={{ marginTop: '12px' }}>
+              {FORM.text[at]}
+            </p>
+            <div className="talk-fe" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <svg key={i} viewBox="-52 -20 104 40" style={{ '--i': i }}>
+                  <path d={FEATHER} style={{ fill: ['var(--f1)', '#1fa592', 'var(--accent)', 'var(--f3)', 'var(--f1)'][i] }} />
+                </svg>
+              ))}
+            </div>
+          </div>
+          <InterestForm lang={lang} plans={t.plans.map((p, i) => [PLAN_KEYS[i], p[0]])} wanted={wanted} source="landing" />
         </div>
       </section>
       <section className="last">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { DEMO } from '../api/client.js';
 import { usePrefs } from '../app/prefs.jsx';
 import { useSession } from '../app/session.jsx';
@@ -68,6 +68,9 @@ export default function SignIn() {
       <Button kind="quiet" to="/forgot-password" className="self-center">
         {t('forgot')}
       </Button>
+      <p className="border-t border-line pt-4 text-center text-muted">
+        {t('noAccount')} <Link to="/contact?for=demo">{t('askDemo')}</Link>
+      </p>
     </PublicFrame>
   );
 }

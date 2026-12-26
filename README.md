@@ -1,6 +1,6 @@
 # Arabic Meeting Transcriptor (v3)
 
-For personal calendar connections, Google Meet, Zoom and Teams recording imports, and private MinIO storage, see the [no-bot setup guide](docs/NO_BOT_SETUP.md).
+For personal Google and Outlook calendar connections and private MinIO storage, see the [no-bot setup guide](docs/NO_BOT_SETUP.md). Recording imports from Google Meet, Teams and Zoom were removed: meetings are added by uploading a file.
 
 تفريغ اجتماعات المتطلبات وتخطيط المشاريع بالعربي (لهجة مصرية + مصطلحات إنجليزي) لمدير المشروع.
 

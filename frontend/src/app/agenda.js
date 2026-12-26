@@ -3,7 +3,6 @@ import { orElse } from './hooks.js';
 
 // The person's own calendar between two moments, from every app they connected.
 export async function readAgenda(start, end, refresh = false) {
-  // Only the two calendar apps have an agenda; the others hold recordings.
   const apps = (await api.platforms()).filter((p) => p.connected && p.calendar);
   const all = await Promise.all(apps.map((p) => orElse(api.agenda(p.provider, start.toISOString(), end.toISOString(), refresh), null)));
   return {

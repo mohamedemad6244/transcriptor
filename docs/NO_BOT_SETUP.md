@@ -1,5 +1,7 @@
 # MeetScribe | Recording imports without a bot
 
+> **Update (December 2026):** recording imports from Google Meet, Microsoft Teams and Zoom were removed. Only the personal Google and Outlook calendar connections remain. The recording and Zoom parts below are kept for history only.
+
 Open **New meeting → Cloud import**. Select Google Meet, Zoom Cloud, Teams, Google Calendar or Outlook Calendar. Each connection belongs to the signed-in user in the current workspace. Calendar connections are separate and optional. No feature in this release joins a call or starts a platform recording.
 
 ## What the connectors read

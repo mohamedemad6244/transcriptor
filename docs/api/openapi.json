@@ -4090,9 +4090,10 @@
     "/platforms": {
       "get": {
         "tags": [
-          "Personal integrations"
+          "Personal calendars"
         ],
         "summary": "Status",
+        "description": "My calendars: whether the server has the app set up, and whether I connected mine.",
         "operationId": "status_platforms_get",
         "responses": {
           "200": {
@@ -4126,7 +4127,7 @@
     "/platforms/{provider}/connect": {
       "post": {
         "tags": [
-          "Personal integrations"
+          "Personal calendars"
         ],
         "summary": "Connect",
         "operationId": "connect_platforms__provider__connect_post",
@@ -4173,7 +4174,7 @@
     "/platforms/{provider}/confirm": {
       "post": {
         "tags": [
-          "Personal integrations"
+          "Personal calendars"
         ],
         "summary": "Confirm",
         "operationId": "confirm_platforms__provider__confirm_post",
@@ -4230,7 +4231,7 @@
     "/platforms/{provider}": {
       "delete": {
         "tags": [
-          "Personal integrations"
+          "Personal calendars"
         ],
         "summary": "Disconnect",
         "operationId": "disconnect_platforms__provider__delete",
@@ -4277,9 +4278,10 @@
     "/platforms/{provider}/agenda": {
       "get": {
         "tags": [
-          "Personal integrations"
+          "Personal calendars"
         ],
         "summary": "Agenda",
+        "description": "My meetings between start and end (up to a month), each with its join links.",
         "operationId": "agenda_platforms__provider__agenda_get",
         "parameters": [
           {
@@ -4351,21 +4353,92 @@
         ]
       }
     },
-    "/platforms/{provider}/items": {
+    "/public/interest": {
+      "post": {
+        "tags": [
+          "Interest form"
+        ],
+        "summary": "Receive Interest",
+        "description": "No sign in. Saves the request with status \"new\". Personal data is never logged.",
+        "operationId": "receive_interest_public_interest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Received"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A field is missing, too long, or consent is not true"
+          },
+          "429": {
+            "description": "Too many requests from this address. Try again later."
+          }
+        }
+      }
+    },
+    "/admin/interest": {
       "get": {
         "tags": [
-          "Personal integrations"
+          "Interest form"
         ],
-        "summary": "Items",
-        "operationId": "items_platforms__provider__items_get",
+        "summary": "List Interest",
+        "description": "Newest first. `status_` is sent as ?status_=new.",
+        "operationId": "list_interest_admin_interest_get",
         "parameters": [
           {
-            "name": "provider",
-            "in": "path",
-            "required": true,
+            "name": "status_",
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": "string",
-              "title": "Provider"
+              "anyOf": [
+                {
+                  "enum": [
+                    "new",
+                    "contacted",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status "
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Offset"
             }
           }
         ],
@@ -4375,11 +4448,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PlatformItemDoc"
-                  },
-                  "title": "Response 200 Items Platforms  Provider  Items Get"
+                  "$ref": "#/components/schemas/InterestList"
                 }
               }
             }
@@ -4402,21 +4471,21 @@
         ]
       }
     },
-    "/platforms/{provider}/import": {
-      "post": {
+    "/admin/interest/{request_id}": {
+      "patch": {
         "tags": [
-          "Personal integrations"
+          "Interest form"
         ],
-        "summary": "Import File",
-        "operationId": "import_file_platforms__provider__import_post",
+        "summary": "Update Interest",
+        "operationId": "update_interest_admin_interest__request_id__patch",
         "parameters": [
           {
-            "name": "provider",
+            "name": "request_id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "title": "Provider"
+              "type": "integer",
+              "title": "Request Id"
             }
           }
         ],
@@ -4425,7 +4494,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Selection"
+                "$ref": "#/components/schemas/InterestUpdate"
               }
             }
           }
@@ -4436,7 +4505,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportedDoc"
+                  "$ref": "#/components/schemas/InterestDoc"
                 }
               }
             }
@@ -4457,197 +4526,28 @@
             "bearerAuth": []
           }
         ]
-      }
-    },
-    "/platforms/{provider}/automatic": {
-      "put": {
+      },
+      "delete": {
         "tags": [
-          "Personal integrations"
+          "Interest form"
         ],
-        "summary": "Automatic",
-        "operationId": "automatic_platforms__provider__automatic_put",
+        "summary": "Delete Interest",
+        "description": "When the person asks to be forgotten.",
+        "operationId": "delete_interest_admin_interest__request_id__delete",
         "parameters": [
           {
-            "name": "provider",
+            "name": "request_id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "title": "Provider"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/Destination"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AutomaticDoc"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
-    "/platforms/{provider}/queue": {
-      "post": {
-        "tags": [
-          "Personal integrations"
-        ],
-        "summary": "Enqueue Import",
-        "operationId": "enqueue_import_platforms__provider__queue_post",
-        "parameters": [
-          {
-            "name": "provider",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Provider"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Selection"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/QueuedDoc"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
-    "/platforms/imports/history": {
-      "get": {
-        "tags": [
-          "Personal integrations"
-        ],
-        "summary": "History",
-        "operationId": "history_platforms_imports_history_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ImportJobDoc"
-                  },
-                  "title": "Response 200 History Platforms Imports History Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
-    "/platforms/imports/{job_id}/retry": {
-      "post": {
-        "tags": [
-          "Personal integrations"
-        ],
-        "summary": "Retry Import",
-        "operationId": "retry_import_platforms_imports__job_id__retry_post",
-        "parameters": [
-          {
-            "name": "job_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Job Id"
+              "type": "integer",
+              "title": "Request Id"
             }
           }
         ],
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RetryDoc"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -5710,20 +5610,6 @@
         ],
         "title": "AssignmentSchema"
       },
-      "AutomaticDoc": {
-        "properties": {
-          "automatic": {
-            "type": "boolean",
-            "title": "Automatic"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "automatic"
-        ],
-        "title": "AutomaticDoc"
-      },
       "Body_create_meeting_meetings_post": {
         "properties": {
           "file": {
@@ -6306,44 +6192,6 @@
         ],
         "title": "DepartmentRefDoc"
       },
-      "Destination": {
-        "properties": {
-          "project_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project Id"
-          },
-          "department_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Department Id"
-          },
-          "diarize": {
-            "type": "boolean",
-            "title": "Diarize",
-            "default": false
-          },
-          "insights": {
-            "type": "boolean",
-            "title": "Insights",
-            "default": false
-          }
-        },
-        "type": "object",
-        "title": "Destination"
-      },
       "DigestDoc": {
         "properties": {
           "start": {
@@ -6649,119 +6497,6 @@
         ],
         "title": "HistoryTaskDoc"
       },
-      "ImportJobDoc": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "provider": {
-            "type": "string",
-            "title": "Provider"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "downloading",
-              "transcribing",
-              "analyzing",
-              "retrying",
-              "failed",
-              "imported"
-            ],
-            "title": "State"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "attempts": {
-            "type": "integer",
-            "title": "Attempts"
-          },
-          "created": {
-            "type": "number",
-            "title": "Created",
-            "description": "Seconds since 1970."
-          },
-          "automatic": {
-            "type": "boolean",
-            "title": "Automatic"
-          },
-          "meeting_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Meeting Id"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          },
-          "transcription": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Transcription",
-            "description": "The status of the meeting, once there is one."
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "provider",
-          "state",
-          "error",
-          "attempts",
-          "created",
-          "automatic",
-          "meeting_id",
-          "title",
-          "transcription"
-        ],
-        "title": "ImportJobDoc"
-      },
-      "ImportedDoc": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "The id of the new meeting."
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id"
-        ],
-        "title": "ImportedDoc"
-      },
       "InsightsDoc": {
         "properties": {
           "avg_minutes": {
@@ -6849,6 +6584,254 @@
           "top_project"
         ],
         "title": "InsightsDoc"
+      },
+      "InterestBody": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "demo",
+              "plan",
+              "question"
+            ],
+            "title": "Kind"
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "start",
+              "team",
+              "company",
+              ""
+            ],
+            "title": "Plan",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$",
+            "title": "Email"
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Company",
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Phone",
+            "default": ""
+          },
+          "size": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Size",
+            "default": ""
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Message",
+            "default": ""
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent",
+            "default": false
+          },
+          "lang": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Lang",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Source",
+            "default": ""
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Website",
+            "description": "Must stay empty. Filled in only by robots.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "email"
+        ],
+        "title": "InterestBody"
+      },
+      "InterestDoc": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "closed"
+            ],
+            "title": "Status"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent"
+          },
+          "lang": {
+            "type": "string",
+            "title": "Lang"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "updated_at",
+          "status",
+          "kind",
+          "plan",
+          "name",
+          "email",
+          "company",
+          "phone",
+          "size",
+          "message",
+          "consent",
+          "lang",
+          "source",
+          "note"
+        ],
+        "title": "InterestDoc"
+      },
+      "InterestList": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/InterestDoc"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "data"
+        ],
+        "title": "InterestList"
+      },
+      "InterestUpdate": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "contacted",
+                  "closed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "InterestUpdate"
       },
       "LoginRequestSchema": {
         "properties": {
@@ -8297,86 +8280,20 @@
         ],
         "title": "PersonRefDoc"
       },
-      "PlatformItemDoc": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "date": {
-            "type": "string",
-            "title": "Date"
-          },
-          "imported": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Imported"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End"
-          },
-          "links": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Links"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "date"
-        ],
-        "title": "PlatformItemDoc",
-        "description": "A recording. For a calendar app the items are events: `end` and `links` in place of `imported`."
-      },
       "PlatformsDoc": {
         "properties": {
-          "storage": {
-            "type": "string",
-            "title": "Storage"
-          },
           "providers": {
             "additionalProperties": {
               "$ref": "#/components/schemas/ProviderDoc"
             },
             "type": "object",
             "title": "Providers",
-            "description": "Keys: google, microsoft, zoom, google-calendar, microsoft-calendar."
+            "description": "Keys: google-calendar, microsoft-calendar."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "storage",
           "providers"
         ],
         "title": "PlatformsDoc"
@@ -8598,15 +8515,12 @@
           "configured": {
             "type": "boolean",
             "title": "Configured",
-            "description": "The server has this app's client id and secret."
+            "description": "The server has this calendar app's client id and secret."
           },
           "connected": {
             "type": "boolean",
-            "title": "Connected"
-          },
-          "automatic": {
-            "type": "boolean",
-            "title": "Automatic"
+            "title": "Connected",
+            "description": "I connected my own calendar account."
           },
           "error": {
             "anyOf": [
@@ -8618,17 +8532,6 @@
               }
             ],
             "title": "Error"
-          },
-          "last_check": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Check"
           }
         },
         "additionalProperties": false,
@@ -8636,9 +8539,7 @@
         "required": [
           "configured",
           "connected",
-          "automatic",
-          "error",
-          "last_check"
+          "error"
         ],
         "title": "ProviderDoc"
       },
@@ -8834,33 +8735,18 @@
         ],
         "title": "PublicTaskDoc"
       },
-      "QueuedDoc": {
+      "Received": {
         "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "downloading",
-              "transcribing",
-              "analyzing",
-              "retrying",
-              "failed",
-              "imported"
-            ],
-            "title": "State"
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
-          "id",
-          "state"
+          "ok"
         ],
-        "title": "QueuedDoc"
+        "title": "Received"
       },
       "RemovedDoc": {
         "properties": {
@@ -8965,29 +8851,6 @@
           "username"
         ],
         "title": "ResetRequestSchema"
-      },
-      "RetryDoc": {
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "downloading",
-              "transcribing",
-              "analyzing",
-              "retrying",
-              "failed",
-              "imported"
-            ],
-            "title": "State"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "state"
-        ],
-        "title": "RetryDoc"
       },
       "RevokedDoc": {
         "properties": {
@@ -9249,56 +9112,6 @@
           "text"
         ],
         "title": "SegmentUpdateSchema"
-      },
-      "Selection": {
-        "properties": {
-          "project_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project Id"
-          },
-          "department_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Department Id"
-          },
-          "diarize": {
-            "type": "boolean",
-            "title": "Diarize",
-            "default": false
-          },
-          "insights": {
-            "type": "boolean",
-            "title": "Insights",
-            "default": false
-          },
-          "file_id": {
-            "type": "string",
-            "title": "File Id"
-          },
-          "context": {
-            "type": "string",
-            "title": "Context",
-            "default": ""
-          }
-        },
-        "type": "object",
-        "required": [
-          "file_id"
-        ],
-        "title": "Selection"
       },
       "SendResultSchema": {
         "properties": {

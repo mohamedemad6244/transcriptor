@@ -2,17 +2,16 @@ import { useState } from 'react';
 import { api } from '../../api/index.js';
 import { usePrefs } from '../../app/prefs.jsx';
 import { useAction } from '../../app/toast.jsx';
-import { Button, Input } from '../../ui/index.jsx';
-import { Source } from './parts.jsx';
+import { Button, Card } from '../../ui/index.jsx';
+import { Composer, Idea, Messages } from '../Chat.jsx';
 
 export default function MeetingAsk({ meeting: m, setMeeting, play }) {
   const { t } = usePrefs();
   const [run, busy] = useAction();
   const [q, setQ] = useState('');
   const [asked, setAsked] = useState('');
-  const ask = async (e) => {
-    e.preventDefault();
-    const question = q.trim();
+  const ask = async (text) => {
+    const question = text.trim();
     if (!question || busy) return;
     setAsked(question);
     setQ('');
@@ -24,63 +23,41 @@ export default function MeetingAsk({ meeting: m, setMeeting, play }) {
     if (!ok) setQ(question);
   };
   const chat = m.chat ?? [];
+  const ideas = [
+    ['check', t('qDecided')],
+    ['warn', t('qOpen')],
+    ['team', t('qWho')],
+    ...(m.summary?.topics ?? []).slice(0, 3).map((x) => ['ask', t('qTopic', { name: x })]),
+  ];
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <div className="flex flex-1 flex-col gap-4" aria-live="polite">
-        {!chat.length && !asked && <p className="text-muted">{t('askMeetingText')}</p>}
-        {chat.map((c, i) =>
-          c.role === 'user' ? (
-            <p key={i} dir="auto" className="max-w-[85%] self-start rounded-lg bg-selected px-4 py-3 font-semibold">
-              {c.text}
-            </p>
-          ) : (
-            <div key={i} className="flex flex-col gap-3">
-              <p dir="auto" className="text-[17px]/[30px] whitespace-pre-line">
-                {c.text}
-              </p>
-              {c.sources?.length > 0 && <h3 className="text-sm font-semibold text-muted">{t('sources')}</h3>}
-              {c.sources?.map((s, k) => (
-                <Source key={k} source={s} onPlay={play} />
-              ))}
-            </div>
-          ),
-        )}
-        {asked && (
-          <>
-            <p dir="auto" className="max-w-[85%] self-start rounded-lg bg-selected px-4 py-3 font-semibold">
-              {asked}
-            </p>
-            <p role="status" className="text-muted">
-              {t('looking')}
-            </p>
-          </>
+    <Card className="flex flex-1 flex-col gap-5">
+      {!chat.length && !asked && (
+        <div className="flex flex-col gap-4">
+          <p className="text-muted">{t('askMeetingText')}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ideas.map(([icon, text]) => (
+              <Idea key={text} icon={icon} onClick={() => ask(text)}>
+                {text}
+              </Idea>
+            ))}
+          </div>
+        </div>
+      )}
+      <Messages messages={chat} waiting={asked} onPlay={play} />
+      <div className="mt-auto flex flex-col gap-2">
+        <Composer value={q} onChange={setQ} onSend={ask} busy={!!busy} placeholder={t('askMeeting')} />
+        {chat.length > 0 && (
+          <Button
+            kind="quiet"
+            icon="bin"
+            className="self-start"
+            busy={busy === 'clear'}
+            onClick={() => run(async () => setMeeting(await api.clearChat(m.id)), t('chatCleared'), 'clear')}
+          >
+            {t('clearChat')}
+          </Button>
         )}
       </div>
-      <form onSubmit={ask} className="flex gap-2">
-        <Input
-          size="lg"
-          hideLabel
-          label={t('question')}
-          placeholder={t('askMeeting')}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          dir="auto"
-          className="flex-1"
-        />
-        <Button type="submit" kind="main" size="lg" busy={busy === 'on'} disabled={!q.trim()}>
-          {t('askGo')}
-        </Button>
-      </form>
-      {chat.length > 0 && (
-        <Button
-          kind="quiet"
-          className="self-start"
-          busy={busy === 'clear'}
-          onClick={() => run(async () => setMeeting(await api.clearChat(m.id)), t('chatCleared'), 'clear')}
-        >
-          {t('clearChat')}
-        </Button>
-      )}
-    </div>
+    </Card>
   );
 }

@@ -1811,3 +1811,43 @@
 .dw .note a {
   text-decoration: underline;
 }
+
+.dw .talk-in {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
+  align-items: start;
+}
+.dw .talk-fe {
+  position: relative;
+  height: 230px;
+  margin-top: 36px;
+}
+.dw .talk-fe svg {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 20px;
+  width: 210px;
+  overflow: visible;
+  transform-origin: 8% 50%;
+  transform: rotate(calc(-4deg - var(--i) * 15deg));
+}
+.dw.ar .talk-fe svg {
+  transform-origin: 92% 50%;
+  transform: rotate(calc(4deg + var(--i) * 15deg)) scaleY(-1);
+}
+.dw .plan .planask {
+  align-self: center;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@container (max-width: 900px) {
+  .dw .talk-in {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .dw .talk-fe {
+    display: none;
+  }
+}

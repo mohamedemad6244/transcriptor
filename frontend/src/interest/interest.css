@@ -1,0 +1,216 @@
+/* The interest form. It stands alone, because the landing page and the app have different parts. */
+.itr {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 26px;
+  box-shadow: 0 30px 60px -34px rgb(12 46 51 / 0.45);
+}
+.itr fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.itr legend,
+.itr-field label {
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 24px;
+}
+.itr-field label span {
+  font-weight: 400;
+  opacity: 0.75;
+}
+.itr-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.itr-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.itr-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.itr-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.itr-pick.big {
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+.itr-pick b {
+  font-weight: 600;
+}
+.itr-pick span {
+  font-size: 14px;
+  line-height: 22px;
+  opacity: 0.8;
+}
+.itr-pick:hover {
+  border-color: var(--action);
+}
+.itr-pick.on {
+  border-color: var(--action);
+  background: color-mix(in srgb, var(--action) 12%, transparent);
+}
+.itr-pick input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.itr-pick:has(:focus-visible) {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+.itr-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.itr-field input,
+.itr-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #788886;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.itr-field textarea {
+  resize: vertical;
+}
+.itr-field ::placeholder {
+  color: inherit;
+  opacity: 0.62;
+}
+.itr-field [aria-invalid] {
+  border: 2px solid #c2483b;
+}
+.itr-bad {
+  display: block;
+  margin-top: 4px;
+  color: #b23a2e;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-theme='dark'] .itr-bad {
+  color: #f2a399;
+}
+.itr-hide {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.itr-agree {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.itr-agree input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--action);
+}
+.itr-error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #fbeae7;
+  color: #b23a2e;
+}
+[data-theme='dark'] .itr-error {
+  background: #43211d;
+  color: #f2a399;
+}
+.itr-send {
+  align-self: flex-start;
+  min-height: 52px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2b84b;
+  color: #0c2e33;
+  font:
+    600 16px/24px Alexandria,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  box-shadow: 0 12px 26px -12px rgb(217 142 4 / 0.8);
+}
+.itr-send:hover {
+  background: #ffcb6b;
+}
+.itr-send:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.itr-done {
+  align-items: flex-start;
+}
+.itr-done svg {
+  color: #0f8c7c;
+}
+.itr-done h3 {
+  margin: 0;
+  font:
+    700 26px/40px Alexandria,
+    system-ui,
+    sans-serif;
+}
+.itr-done p {
+  margin: 0;
+}
+.itr-quiet {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (width < 700px) {
+  .itr {
+    padding: 18px;
+  }
+  .itr-kinds,
+  .itr-two {
+    grid-template-columns: 1fr;
+  }
+}

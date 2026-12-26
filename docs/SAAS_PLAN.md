@@ -138,7 +138,13 @@ each screen". Round 4 (the SaaS screens) is still not designed or built. See sec
 Two old addresses have no place in the new map and need a decision: `/gaps` (project review)
 and `/analytics` (same page as the overview today).
 
-**3a. State of the new app (`frontend/`, version 3)**
+**3a. State of the new app (`frontend/`, version 4)**
+
+Version 4 (2026-12-26) redesigned every page inside the app, renamed Weekly summary to Reports and
+insights, and added the interest form (`/contact` and the landing page). The backend now has
+`POST /public/interest` (public, checked fields, consent required, robots ignored, 5 per address in
+10 minutes) and `GET/PATCH/DELETE /admin/interest` for the owner of the product only. Not done yet:
+an email for each new request, a lead in our own Odoo CRM, and a screen for the list.
 
 The old app is removed; the new app now lives in `frontend/`.
 
@@ -148,8 +154,8 @@ and a meeting of their own, and pressed share, export, edit details, add a task 
 where the button showed. No script errors, and the server refused nothing for missing
 permission (no 403). What did fail is expected on the test server: the Odoo lists answered 502
 because no Odoo is connected, and a meeting the person may not see answered 404. The manager
-saw Team with People only; the member saw no Team and no Share button. The app has 12 tests
-and the backend 183; all pass.
+saw Team with People only; the member saw no Team and no Share button. The app has 16 tests
+and the backend 187; all pass.
 
 Done:
 
@@ -160,7 +166,7 @@ Done:
 | 55 answers read by guesses | Every answer was read in the FastAPI code. `src/api/shapes.js` reads the real fields only. The backend documents all 55 in `app/schemas/response_docs.py`, and `app/test/test_response_docs.py` fails when an answer changes. `docs/api/openapi.json` has them. |
 | Saved names | A person signed in to the old app stays signed in and keeps the language and theme (`tr_token`, `ms-lang`, `tr-theme`). Tried in the browser. |
 | Return address of connected apps | The backend sends `code` and `state` to `/platform-callback.html`, and the app remembers the provider. Tried with a made-up code only. |
-| The new look (version 3) | Added without changing any endpoint, address or package. |
+| The new look (versions 3 and 4) | Added without changing any package. The permission rules above were carried into the new pages. |
 
 Still open:
 

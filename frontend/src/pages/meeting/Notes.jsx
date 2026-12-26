@@ -3,7 +3,7 @@ import { api } from '../../api/index.js';
 import { usePrefs } from '../../app/prefs.jsx';
 import { useSession } from '../../app/session.jsx';
 import { useAction } from '../../app/toast.jsx';
-import { Button, TextArea } from '../../ui/index.jsx';
+import { Button, Card, TextArea } from '../../ui/index.jsx';
 
 export default function Notes({ meeting: m, setMeeting, rows = 8, help }) {
   const { t } = usePrefs();
@@ -12,7 +12,7 @@ export default function Notes({ meeting: m, setMeeting, rows = 8, help }) {
   const changed = text !== (m.notes ?? '');
   const may = useSession().mayOn('notes.use', m);
   return (
-    <div className="flex flex-col gap-3">
+    <Card className="flex flex-col gap-3">
       <TextArea label={t('myNotes')} rows={rows} help={help} dir="auto" value={text} onChange={(e) => setText(e.target.value)} />
       <Button
         kind="main"
@@ -28,6 +28,6 @@ export default function Notes({ meeting: m, setMeeting, rows = 8, help }) {
       >
         {t('save')}
       </Button>
-    </div>
+    </Card>
   );
 }

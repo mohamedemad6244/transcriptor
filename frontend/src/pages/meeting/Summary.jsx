@@ -3,11 +3,11 @@ import { api } from '../../api/index.js';
 import { usePrefs } from '../../app/prefs.jsx';
 import { useSession } from '../../app/session.jsx';
 import { useAction } from '../../app/toast.jsx';
-import { Button, Confirm, H2, StateCard, Tag } from '../../ui/index.jsx';
+import { Button, Confirm, Panel, StateCard } from '../../ui/index.jsx';
 import { List } from './parts.jsx';
 
 export default function Summary({ meeting: m, setMeeting }) {
-  const { t } = usePrefs();
+  const { t, number } = usePrefs();
   const [run, busy] = useAction();
   const may = useSession().mayOn('summary.generate', m);
   const [ask, setAsk] = useState(false);
@@ -29,35 +29,30 @@ export default function Summary({ meeting: m, setMeeting }) {
       />
     );
   const parts = [
-    ['decisions', 'decisions', 'check'],
-    ['open_questions', 'openQuestions', 'warn'],
-    ['risks', 'risks', 'warn'],
-    ['next_steps', 'nextSteps', 'send'],
-  ];
+    ['decisions', 'decisions', 'check', 'teal'],
+    ['open_questions', 'openQuestions', 'ask', 'amber'],
+    ['risks', 'risks', 'warn', 'danger'],
+    ['next_steps', 'nextSteps', 'send', 'blue'],
+  ].filter(([k]) => s[k]?.length);
   return (
-    <div className="flex flex-col gap-6">
-      <p dir="auto" className="text-[17px]/[30px]">
-        {s.summary}
-      </p>
-      {s.topics?.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {s.topics.map((x) => (
-            <Tag key={x}>
-              <bdi>{x}</bdi>
-            </Tag>
-          ))}
-        </div>
-      )}
-      <div className="grid gap-6 sm:grid-cols-2">
-        {parts.map(
-          ([k, key, icon]) =>
-            s[k]?.length > 0 && (
-              <section key={k} className="flex flex-col gap-2">
-                <H2 as="h3">{t(key)}</H2>
-                <List items={s[k]} icon={icon} />
-              </section>
-            ),
-        )}
+    <div className="flex flex-col gap-5">
+      <Panel icon="meetings" title={t('inShort')}>
+        <p dir="auto" className="text-[17px]/[30px] text-pretty">
+          {s.summary}
+        </p>
+      </Panel>
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        {parts.map(([k, key, icon, tone]) => (
+          <Panel
+            key={k}
+            icon={icon}
+            tone={tone}
+            title={t(key)}
+            side={<span className="rounded-full bg-selected px-2.5 text-sm/6 font-semibold">{number(s[k].length)}</span>}
+          >
+            <List items={s[k]} icon={k === 'risks' || k === 'open_questions' ? 'warn' : 'check'} />
+          </Panel>
+        ))}
       </div>
       {may && (
         <Button className="self-start" busy={!!busy} onClick={() => setAsk(true)}>

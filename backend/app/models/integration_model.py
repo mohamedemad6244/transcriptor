@@ -9,6 +9,7 @@ class Connection(Base):
     workspace_id = Column(Integer, nullable=False)
     provider = Column(String, nullable=False)
     credentials = Column(Text, nullable=False)
+    # Left from recording imports, which were removed. Kept so old databases still load.
     auto_since = Column(Integer)
     destination = Column(Text)
     last_check = Column(Integer)
@@ -24,25 +25,3 @@ class OAuthAttempt(Base):
     owner = Column(String, nullable=False)
     expires = Column(Integer, nullable=False)
     verifier = Column(Text, nullable=False)
-
-
-class ImportedFile(Base):
-    __tablename__ = "platform_imports"
-    fingerprint = Column(String, primary_key=True)
-    meeting_id = Column(String, nullable=False)
-
-
-class ImportRequest(Base):
-    """One active request per source file. The payload never contains a download URL."""
-    __tablename__ = "platform_requests"
-    id = Column(String, primary_key=True)
-    fingerprint = Column(String, nullable=False, unique=True)
-    connection_id = Column(String, index=True, nullable=False)
-    payload = Column(Text, nullable=False)
-    created = Column(Integer, nullable=False)
-    due = Column(Integer, nullable=False, index=True)
-    attempts = Column(Integer, nullable=False, default=0)
-    state = Column(String, nullable=False, default="queued")
-    error = Column(String)
-    meeting_id = Column(String)
-    automatic = Column(Integer, nullable=False, default=0)

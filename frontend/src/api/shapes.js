@@ -111,36 +111,20 @@ export const userHistory = (r) => ({
   })),
 });
 
-// GET /platforms: { storage, providers: { google: { configured, connected, automatic, error, last_check }, ... } }
-const NAMES = {
-  google: 'Google Meet',
-  microsoft: 'Microsoft Teams',
-  zoom: 'Zoom',
-  'google-calendar': 'Google Calendar',
-  'microsoft-calendar': 'Outlook Calendar',
-};
+// GET /platforms: { providers: { 'google-calendar': { configured, connected, error }, ... } }
+// Only personal calendars are left: each person connects their own.
+const NAMES = { 'google-calendar': 'Google Calendar', 'microsoft-calendar': 'Outlook Calendar' };
 export const platforms = (r) =>
-  Object.entries(r?.providers ?? {}).map(([provider, p]) => ({
-    provider,
-    name: NAMES[provider] ?? provider,
-    calendar: provider.endsWith('-calendar'),
-    connected: !!p.connected,
-    available: !!p.configured,
-    automatic: !!p.automatic,
-    error: p.error ?? '',
-  }));
-// GET /platforms/{provider}/items, for recordings: [{ id, name, date, imported }]
-export const platformFile = (x) => ({ id: String(x.id), name: x.name ?? '', at: x.date ?? null, imported: !!x.imported });
-// GET /platforms/imports/history. `state` is queued, downloading, transcribing, analyzing, retrying, failed or imported.
-export const importJob = (j) => ({
-  id: j.id,
-  name: j.title ?? '',
-  provider: j.provider ?? '',
-  status: j.state ?? '',
-  error: j.error ?? '',
-  at: j.created ? new Date(j.created * 1000).toISOString() : null, // the API gives seconds
-  meeting_id: j.meeting_id ?? null,
-});
+  Object.entries(r?.providers ?? {})
+    .filter(([provider]) => provider in NAMES)
+    .map(([provider, p]) => ({
+      provider,
+      name: NAMES[provider],
+      calendar: true,
+      connected: !!p.connected,
+      available: !!p.configured,
+      error: p.error ?? '',
+    }));
 // GET /platforms/{provider}/agenda: { items: [{ id, name, date, end, links }], synced_at, stale }
 export const agenda = (r) =>
   (r?.items ?? []).map((e) => ({

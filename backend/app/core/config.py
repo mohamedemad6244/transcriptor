@@ -25,8 +25,6 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = ""
     MICROSOFT_CLIENT_ID: str = ""
     MICROSOFT_CLIENT_SECRET: str = ""
-    ZOOM_CLIENT_ID: str = ""
-    ZOOM_CLIENT_SECRET: str = ""
     IMPORT_MAX_BYTES: int = 2 * 1024**3
     DATABASE_URL: str = DEFAULT_DB_URL
     UPLOAD_DIR: str = DEFAULT_UPLOAD_DIR

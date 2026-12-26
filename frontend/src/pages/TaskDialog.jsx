@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../api/index.js';
 import { orElse, useLoad } from '../app/hooks.js';
 import { asDate, isoDate, usePrefs } from '../app/prefs.jsx';
@@ -20,13 +20,14 @@ export default function TaskDialog({ meetingId, task, sent, onClose, onSaved }) 
     name: task?.owner ?? '',
     due: asDate(task?.due) ? isoDate(asDate(task.due)) : '',
   });
-  const said = task?.due && !asDate(task.due) ? task.due : '';
+  const said = task?.said || (task?.due && !asDate(task.due) ? task.due : '');
+  const guess = useRef(task?.said ? f.due : '').current; // worked out from the words, so it is not saved unless changed
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
     if (!f.task.trim()) return;
     const person = (people.data ?? []).find((p) => String(p.id) === f.who);
     const owner = person ? person.name : f.who === OTHER ? f.name.trim() : f.who ? task.owner : '';
-    const body = { task: f.task.trim(), owner, due: f.due || said || '' };
+    const body = { task: f.task.trim(), owner, due: (f.due === guess ? said : '') || f.due || '' };
     if (f.who && f.who !== OTHER) body.odoo_user_id = +f.who;
     let next;
     const ok = await run(

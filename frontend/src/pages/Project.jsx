@@ -2,16 +2,20 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/index.js';
 import { orElse, useLoad } from '../app/hooks.js';
+import { columns, health, insights, isOpen } from '../app/insight.js';
 import { useSession } from '../app/session.jsx';
 import { usePrefs } from '../app/prefs.jsx';
 import { useAction } from '../app/toast.jsx';
-import { Button, Confirm, Dialog, IconButton, Load, Menu, Meta, Page, StateCard, Tabs } from '../ui/index.jsx';
+import { Columns, Donut, PeopleBars, useStateParts } from '../ui/charts.jsx';
+import { Button, Confirm, Dialog, IconButton, Load, Menu, Meta, Page, Panel, StateCard, Tabs } from '../ui/index.jsx';
+import Insights from './Insights.jsx';
 import MeetingCard from './MeetingCard.jsx';
 import ProjectDialog, { DepartmentChoice } from './ProjectDialog.jsx';
-import Stat from './Stat.jsx';
+import Stat, { Stats } from './Stat.jsx';
 import TaskDialog from './TaskDialog.jsx';
-import { isLate } from './TaskParts.jsx';
-import { TaskTable } from './Tasks.jsx';
+import TaskList, { ChosenBar } from './TaskList.jsx';
+import { editable } from './Tasks.jsx';
+import { peopleRows, useColumns } from './Today.jsx';
 
 export default function Project() {
   const { id } = useParams();
@@ -19,8 +23,9 @@ export default function Project() {
   const go = useNavigate();
   const { can } = useSession();
   const [run, busy] = useAction();
-  const [tab, setTab] = useState('meetings');
+  const [tab, setTab] = useState('overview');
   const [open, setOpen] = useState(null);
+  const [chosen, setChosen] = useState([]);
   const load = useLoad(async () => {
     const [projects, meetings, tasks, progress, departments] = await Promise.all([
       api.projects(),
@@ -47,6 +52,7 @@ export default function Project() {
   };
   return (
     <Page
+      icon="projects"
       title={p?.name ?? t('project')}
       intro={
         p && (
@@ -83,29 +89,28 @@ export default function Project() {
       <Load load={load}>
         {(d) => (
           <>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <Stat label={t('navMeetings')} value={d.total} />
-              <Stat label={t('fOpen')} value={d.tasks.filter((x) => !x.odoo_closed).length} />
-              <Stat
-                label={t('lateTasks')}
-                value={d.tasks.filter((x) => !x.odoo_closed && isLate(x.due)).length}
-                tone={d.tasks.some((x) => !x.odoo_closed && isLate(x.due)) ? 'danger' : ''}
-              />
+            <div className="tint -mb-2 h-2 rounded-full" style={{ '--tint': d.project.color || undefined }} />
+            <Stats>
+              <Stat icon="meetings" label={t('navMeetings')} value={d.total} />
+              <Stat icon="tasks" label={t('fOpen')} value={d.tasks.filter(isOpen).length} />
+              <Stat icon="warn" label={t('lateTasks')} value={health(d.tasks).late} tone={health(d.tasks).late ? 'danger' : ''} />
               {d.odoo?.total > 0 ? (
-                <Stat label={t('doneInOdoo')} value={`${number(d.odoo.done ?? 0)} / ${number(d.odoo.total)}`} />
+                <Stat icon="check" label={t('doneInOdoo')} value={`${number(d.odoo.done ?? 0)} / ${number(d.odoo.total)}`} />
               ) : (
-                <Stat label={t('doneTasks')} value={d.tasks.filter((x) => x.odoo_closed).length} />
+                <Stat icon="check" label={t('doneTasks')} value={d.tasks.filter((x) => !isOpen(x)).length} />
               )}
-            </div>
+            </Stats>
             <Tabs
               label={t('project')}
               value={tab}
               onChange={setTab}
               items={[
-                ['meetings', t('navMeetings')],
-                ['tasks', t('navTasks')],
+                ['overview', t('vOverview'), 'week'],
+                ['tasks', t('navTasks'), 'tasks'],
+                ['meetings', t('navMeetings'), 'meetings'],
               ]}
             />
+            {tab === 'overview' && <Overview {...d} />}
             {tab === 'meetings' &&
               (d.meetings.length ? (
                 <>
@@ -125,7 +130,10 @@ export default function Project() {
               ))}
             {tab === 'tasks' &&
               (d.tasks.length ? (
-                <TaskTable rows={d.tasks} chosen={null} onEdit={(task) => setOpen({ task })} />
+                <>
+                  <TaskList rows={d.tasks} chosen={chosen} setChosen={setChosen} onEdit={(task) => setOpen({ task })} />
+                  <ChosenBar rows={d.tasks} chosen={chosen} setChosen={setChosen} onChanged={() => load.reload(true)} />
+                </>
               ) : (
                 <StateCard icon="tasks" title={t('noTasksYet')} text={t('noTasksYetText')} />
               ))}
@@ -161,13 +169,7 @@ export default function Project() {
         <TaskDialog
           meetingId={open.task.meeting_id}
           sent={open.task.assigned}
-          task={{
-            id: open.task.task_id,
-            task: open.task.task,
-            owner: open.task.owner,
-            odoo_user_id: open.task.owner_odoo_user_id,
-            due: open.task.due,
-          }}
+          task={editable(open.task)}
           onClose={() => setOpen(null)}
           onSaved={again}
         />
@@ -200,5 +202,29 @@ function Teams({ project, all, busy, onClose, onSave }) {
         <p className="text-muted">{t('noDepartmentsYet')}</p>
       )}
     </Dialog>
+  );
+}
+
+function Overview({ tasks, meetings }) {
+  const { t, number } = usePrefs();
+  const parts = useStateParts();
+  const named = useColumns();
+  if (!tasks.length && !meetings.length)
+    return <StateCard icon="meetings" title={t('noProjectMeetings')} text={t('noProjectMeetingsText')} />;
+  const people = peopleRows(tasks).slice(0, 6);
+  const first = Math.min(...meetings.map((m) => +new Date(m.created_at)), Date.now() - 55 * 864e5);
+  return (
+    <div className="grid items-stretch gap-4 lg:grid-cols-2">
+      <Insights items={insights({ tasks, meetings })} />
+      <Panel icon="tasks" title={t('taskState')}>
+        {tasks.length ? <Donut name={t('navTasks')} parts={parts(health(tasks))} /> : <p className="text-muted">{t('noTasksYet')}</p>}
+      </Panel>
+      <Panel icon="team" title={t('whoCarries')}>
+        {people.length ? <PeopleBars rows={people} /> : <p className="text-muted">{t('nobodyYet')}</p>}
+      </Panel>
+      <Panel icon="week" title={t('meetingsOverTime')}>
+        <Columns label={t('meetingsOverTime')} data={named(columns(meetings, first, new Date(), (m) => m.created_at))} show={number} />
+      </Panel>
+    </div>
   );
 }

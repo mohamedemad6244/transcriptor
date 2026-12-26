@@ -2622,7 +2622,7 @@
       ]
     },
     {
-      "name": "Personal integrations",
+      "name": "Personal calendars",
       "item": [
         {
           "name": "Status",
@@ -2638,7 +2638,7 @@
                 "platforms"
               ]
             },
-            "description": ""
+            "description": "My calendars: whether the server has the app set up, and whether I connected mine."
           },
           "response": []
         },
@@ -2779,41 +2779,94 @@
                 }
               ]
             },
-            "description": ""
+            "description": "My meetings between start and end (up to a month), each with its join links."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Interest form",
+      "item": [
+        {
+          "name": "Receive Interest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/public/interest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "interest"
+              ]
+            },
+            "description": "No sign in. Saves the request with status \"new\". Personal data is never logged.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"demo\",\n  \"plan\": \"\",\n  \"name\": \"\",\n  \"email\": \"\",\n  \"company\": \"\",\n  \"phone\": \"\",\n  \"size\": \"\",\n  \"message\": \"\",\n  \"consent\": false,\n  \"lang\": \"\",\n  \"source\": \"\",\n  \"website\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         },
         {
-          "name": "Items",
+          "name": "List Interest",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/platforms/:provider/items",
+              "raw": "{{baseUrl}}/admin/interest",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "platforms",
-                ":provider",
-                "items"
+                "admin",
+                "interest"
               ],
-              "variable": [
+              "query": [
                 {
-                  "key": "provider",
-                  "value": "",
-                  "description": ""
+                  "key": "status_",
+                  "value": "new",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": "",
+                  "disabled": true
                 }
               ]
             },
-            "description": ""
+            "description": "Newest first. `status_` is sent as ?status_=new."
           },
           "response": []
         },
         {
-          "name": "Import File",
+          "name": "Update Interest",
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
@@ -2821,18 +2874,18 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/platforms/:provider/import",
+              "raw": "{{baseUrl}}/admin/interest/:request_id",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "platforms",
-                ":provider",
-                "import"
+                "admin",
+                "interest",
+                ":request_id"
               ],
               "variable": [
                 {
-                  "key": "provider",
+                  "key": "request_id",
                   "value": "",
                   "description": ""
                 }
@@ -2841,7 +2894,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"project_id\": 0,\n  \"department_id\": 0,\n  \"diarize\": false,\n  \"insights\": false,\n  \"file_id\": \"\",\n  \"context\": \"\"\n}",
+              "raw": "{\n  \"status\": \"new\",\n  \"note\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2852,132 +2905,29 @@
           "response": []
         },
         {
-          "name": "Automatic",
+          "name": "Delete Interest",
           "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/platforms/:provider/automatic",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "platforms",
-                ":provider",
-                "automatic"
-              ],
-              "variable": [
-                {
-                  "key": "provider",
-                  "value": "",
-                  "description": ""
-                }
-              ]
-            },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"project_id\": 0,\n  \"department_id\": 0,\n  \"diarize\": false,\n  \"insights\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Enqueue Import",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/platforms/:provider/queue",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "platforms",
-                ":provider",
-                "queue"
-              ],
-              "variable": [
-                {
-                  "key": "provider",
-                  "value": "",
-                  "description": ""
-                }
-              ]
-            },
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"project_id\": 0,\n  \"department_id\": 0,\n  \"diarize\": false,\n  \"insights\": false,\n  \"file_id\": \"\",\n  \"context\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "History",
-          "request": {
-            "method": "GET",
+            "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/platforms/imports/history",
+              "raw": "{{baseUrl}}/admin/interest/:request_id",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "platforms",
-                "imports",
-                "history"
-              ]
-            },
-            "description": ""
-          },
-          "response": []
-        },
-        {
-          "name": "Retry Import",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/platforms/imports/:job_id/retry",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "platforms",
-                "imports",
-                ":job_id",
-                "retry"
+                "admin",
+                "interest",
+                ":request_id"
               ],
               "variable": [
                 {
-                  "key": "job_id",
+                  "key": "request_id",
                   "value": "",
                   "description": ""
                 }
               ]
             },
-            "description": ""
+            "description": "When the person asks to be forgotten."
           },
           "response": []
         }

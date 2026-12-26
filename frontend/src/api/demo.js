@@ -170,6 +170,7 @@ const meetings = [
       decisions: ['توحيد الأزرار.', 'مسافات ثابتة.', 'البدء بالموبايل.'],
       action_items: [
         T('d1', 'مراجعة شاشة الدخول على الموبايل', 'منى', 14, day(0), '03:10'),
+        T('d3', 'تجربة الألوان الجديدة على شاشة المهام', 'سارة', 12, 'بكرة', '05:20'),
         T('d2', 'تجهيز ملف الألوان', 'سارة', 12, day(-2), '08:42'),
       ],
       risks: [],
@@ -245,6 +246,79 @@ const meetings = [
       next_steps: [],
     },
   }),
+  ...[
+    [
+      'w1',
+      'تسليم المرحلة الأولى',
+      16,
+      2700,
+      1,
+      [
+        ['تجهيز ملف التسليم', 'أحمد', 11, true],
+        ['مراجعة العقد', 'منى', 14, true],
+      ],
+    ],
+    [
+      'w2',
+      'اختيار شركة الاستضافة',
+      24,
+      1500,
+      2,
+      [
+        ['مقارنة عروض الاستضافة', 'كريم', 13, true],
+        ['حساب تكلفة السنة', 'سارة', 12, false],
+      ],
+    ],
+    [
+      'w3',
+      'خطة فرع الإسكندرية',
+      33,
+      3300,
+      3,
+      [
+        ['زيارة المقر الجديد', 'أحمد', 11, true],
+        ['كتابة وصف الوظائف', null, null, false],
+      ],
+    ],
+    ['w4', 'مراجعة شكاوى العملاء', 47, 1980, null, [['تصنيف الشكاوى', 'سارة', 12, true]]],
+  ].map(([id, title, days, duration, project_id, tasks]) =>
+    base({
+      id,
+      title,
+      created_at: ago(days),
+      duration,
+      project_id,
+      segments: LINES.slice(0, 6).map(seg),
+      summary: {
+        summary: `راجع الفريق ${title}، واتفق على الخطوات القادمة.`,
+        topics: ['المواعيد', title],
+        decisions: ['تثبيت موعد التسليم.', 'مراجعة أسبوعية يوم الأحد.'],
+        action_items: tasks.map(([task, owner, odoo], i) => T(`${id}${i}`, task, owner, odoo, owner ? day(7 - days) : null, '04:10')),
+        risks: [],
+        open_questions: [],
+        next_steps: [],
+      },
+      assignments: tasks.flatMap(([task, owner, , closed], i) =>
+        closed
+          ? [
+              {
+                task_id: `${id}${i}`,
+                task,
+                odoo_task_id: 700 + days + i,
+                odoo_task_url: `https://odoo.example.com/task/${700 + days + i}`,
+                assignee_name: owner,
+                assigned_by: 'منى عادل',
+                assigned_at: ago(days - 1),
+                deadline: day(7 - days),
+                odoo_stage: 'منتهية',
+                odoo_closed: true,
+                synced_at: ago(0, 9),
+              },
+            ]
+          : [],
+      ),
+    }),
+  ),
   base({ id: 'raw', title: 'اجتماع بدون ملخص', created_at: ago(11), duration: 900, segments: LINES.slice(5).map(seg) }),
 ];
 
@@ -450,46 +524,13 @@ const app = {
   LLM_MODEL: { value: 'default', is_set: null, source: 'settings', kind: 'str' },
   OPENAI_API_KEY: { value: null, is_set: true, source: '.env', kind: 'str' },
 };
-const apps = ['google', 'microsoft', 'zoom', 'google-calendar', 'microsoft-calendar'].map((provider) => ({
+const apps = ['google-calendar', 'microsoft-calendar'].map((provider) => ({
   provider,
   configured: true,
-  connected: provider.startsWith('google'),
-  automatic: provider === 'google',
+  connected: provider === 'google-calendar',
   error: null,
-  last_check: null,
 }));
-const files = [
-  { id: 'f1', name: 'Weekly sync.mp4', date: ago(1), imported: false },
-  { id: 'f2', name: 'اتصال مع العميل.m4a', date: ago(2), imported: false },
-  { id: 'f3', name: 'Retro.mp4', date: ago(8), imported: true },
-];
 const seconds = (days) => Math.round(new Date(ago(days)).getTime() / 1000);
-const imports = [
-  {
-    id: 'j1',
-    provider: 'google',
-    title: 'Retro',
-    state: 'imported',
-    error: null,
-    attempts: 0,
-    created: seconds(8),
-    automatic: false,
-    meeting_id: 'design',
-    transcription: 'transcribed',
-  },
-  {
-    id: 'j2',
-    provider: 'google',
-    title: null,
-    state: 'failed',
-    error: 'Recording unavailable',
-    attempts: 1,
-    created: seconds(5),
-    automatic: true,
-    meeting_id: null,
-    transcription: null,
-  },
-];
 let shares = [];
 const ODOO_USERS = [
   [11, 'أحمد فؤاد', 'ahmed'],
@@ -1077,14 +1118,10 @@ on('DELETE', '/members/:id', ({ p }) => {
 });
 
 const provider = ({ provider: _, ...rest }) => rest;
-on('GET', '/platforms', () => ({ storage: 'filesystem', providers: Object.fromEntries(apps.map((a) => [a.provider, provider(a)])) }));
+on('GET', '/platforms', () => ({ providers: Object.fromEntries(apps.map((a) => [a.provider, provider(a)])) }));
 on('POST', '/platforms/:p/connect', () => ({ url: '/platform-callback.html?code=demo&state=demo', state: 'demo' }));
 on('POST', '/platforms/:p/confirm', ({ p }) => (Object.assign(find(apps, p[0], 'provider'), { connected: true }), { connected: true }));
-on(
-  'DELETE',
-  '/platforms/:p',
-  ({ p }) => (Object.assign(find(apps, p[0], 'provider'), { connected: false, automatic: false }), { connected: false }),
-);
+on('DELETE', '/platforms/:p', ({ p }) => (Object.assign(find(apps, p[0], 'provider'), { connected: false }), { connected: false }));
 on('GET', '/platforms/:p/agenda', ({ p }) => ({
   items:
     p[0] !== 'google-calendar'
@@ -1096,40 +1133,6 @@ on('GET', '/platforms/:p/agenda', ({ p }) => ({
   synced_at: seconds(0),
   stale: false,
 }));
-on('GET', '/platforms/:p/items', () => files);
-on('POST', '/platforms/:p/import', ({ body }) => ({
-  id: newMeeting(find(files, body.file_id).name.replace(/\.\w+$/, ''), { ...body, name: 'import' }).id,
-}));
-on('POST', '/platforms/:p/queue', ({ p, body }) => {
-  const f = find(files, body.file_id),
-    m = newMeeting(f.name.replace(/\.\w+$/, ''), body);
-  const job = {
-    id: uid(),
-    provider: p[0],
-    title: m.title,
-    state: 'imported',
-    error: null,
-    attempts: 0,
-    created: seconds(0),
-    automatic: false,
-    meeting_id: m.id,
-    transcription: m.status,
-  };
-  imports.unshift(job);
-  return { id: job.id, state: 'queued' };
-});
-on(
-  'PUT',
-  '/platforms/:p/automatic',
-  ({ p, body }) => (Object.assign(find(apps, p[0], 'provider'), { automatic: !!body }), { automatic: !!body }),
-);
-on('GET', '/platforms/imports/history', () => imports);
-on(
-  'POST',
-  '/platforms/imports/:id/retry',
-  ({ p }) => (Object.assign(find(imports, p[0]), { state: 'queued', error: null }), { state: 'queued' }),
-);
-
 export async function answer(method, path, { body, query, as } = {}) {
   await wait(180);
   if (me !== users[0] && ADMIN_ONLY.test(`${method} ${path}`)) throw new ApiError(403, 'Not allowed');

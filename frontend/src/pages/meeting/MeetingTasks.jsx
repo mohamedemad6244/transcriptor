@@ -1,122 +1,148 @@
 import { useState } from 'react';
 import { api } from '../../api/index.js';
+import { readDue, stateOf } from '../../app/insight.js';
 import { usePrefs } from '../../app/prefs.jsx';
 import { useSession } from '../../app/session.jsx';
 import { useAction } from '../../app/toast.jsx';
-import { Button, Confirm, IconButton, Menu } from '../../ui/index.jsx';
+import { Button, Confirm, Segmented, Select } from '../../ui/index.jsx';
 import TaskDialog from '../TaskDialog.jsx';
-import { Fill, isLate, sendLink, SentState } from '../TaskParts.jsx';
-import { Moment } from './parts.jsx';
+import TaskList, { ChosenBar, groupOptions } from '../TaskList.jsx';
+import { sendLink } from '../TaskParts.jsx';
+import { editable } from '../Tasks.jsx';
+
+// The tasks of one meeting, in the same shape as the list of all tasks.
+export const tasksOf = (m) =>
+  (m.summary?.action_items ?? []).map((x) => {
+    const sent = m.assignments?.find((a) => (a.task_id ? a.task_id === x.id : a.task === x.task));
+    return {
+      ...readDue(x.due, m.created_at),
+      meeting_id: m.id,
+      meeting_title: m.title,
+      task_id: x.id,
+      task: x.task,
+      owner: x.owner,
+      owner_odoo_user_id: x.odoo_user_id,
+      time: x.time,
+      assigned: !!sent,
+      odoo_task_url: sent?.odoo_task_url,
+      odoo_stage: sent?.odoo_stage,
+      odoo_closed: sent?.odoo_closed,
+    };
+  });
 
 export default function MeetingTasks({ meeting: m, setMeeting, play }) {
-  const { t, due, count } = usePrefs();
+  const { t, number } = usePrefs();
   const { can, mayOn } = useSession();
   const edit = mayOn('tasks.edit', m);
+  const pick = edit || can('sendToOdoo');
   const [run] = useAction();
   const [open, setOpen] = useState(null);
-  const tasks = m.summary?.action_items ?? [];
-  const sentOf = (x) => m.assignments?.find((a) => (a.task_id ? a.task_id === x.id : a.task === x.task));
-  const [off, setOff] = useState([]); // everything not sent starts selected
-  const waiting = tasks.filter((x) => !sentOf(x));
-  const chosen = waiting.filter((x) => !off.includes(x.id));
-  const incomplete = chosen.filter((x) => !x.owner || !x.due).length;
+  const [chosen, setChosen] = useState([]);
+  const [show, setShow] = useState('all');
+  const [by, setBy] = useState('state');
+  const tasks = tasksOf(m);
+  const waiting = tasks.filter((x) => !x.assigned);
+  const tests = {
+    all: () => true,
+    fix: (x) => !x.odoo_closed && (!x.owner || !x.due),
+    ready: (x) => !x.assigned && stateOf(x) === 'ready',
+    odoo: (x) => x.assigned,
+  };
+  const rows = tasks.filter(tests[show]);
   const done = (x) => {
     setMeeting(x);
     setOpen(null);
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      {!tasks.length && <p className="py-4 text-muted">{t('noTasks')}</p>}
-      <ul className="flex flex-col">
-        {tasks.map((x) => {
-          const sent = sentOf(x);
-          return (
-            <li
-              key={x.id}
-              className="grid grid-cols-[32px_minmax(0,1fr)_44px] items-center gap-x-2 gap-y-2 border-t border-line py-2.5 first:border-0 sm:grid-cols-[32px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.1fr)_44px]"
-            >
-              <input
-                type="checkbox"
-                aria-label={t('chooseTask', { name: x.task })}
-                checked={!sent && !off.includes(x.id)}
-                disabled={!!sent || !can('sendToOdoo')}
-                onChange={(e) => setOff(e.target.checked ? off.filter((i) => i !== x.id) : [...off, x.id])}
-                className="size-5 cursor-pointer accent-action disabled:cursor-not-allowed"
-              />
-              <div className="min-w-0">
-                <b dir="auto" className="block">
-                  {x.task}
-                </b>
-                <span className="flex flex-wrap items-center gap-x-3">
-                  <Moment time={x.time} onPlay={play} />
-                  {x.manual && <span className="text-sm text-muted">{t('addedByHand')}</span>}
-                  <SentState sent={sent} />
-                </span>
-              </div>
-              <div className="max-sm:col-span-3 max-sm:row-start-2 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 sm:contents">
-                <Fill
-                  person
-                  label={t('owner')}
-                  value={x.owner}
-                  missing={t('ownerMissing')}
-                  disabled={!edit}
-                  onClick={() => setOpen({ edit: x, sent })}
-                />
-                <Fill
-                  label={t('dueDate')}
-                  value={due(x.due)}
-                  missing={t('dueMissing')}
-                  late={isLate(x.due) && !sent?.odoo_closed}
-                  disabled={!edit}
-                  onClick={() => setOpen({ edit: x, sent })}
-                />
-              </div>
-              {edit && (
-                <Menu
-                  items={[
-                    { label: t('editTask'), icon: 'edit', onClick: () => setOpen({ edit: x, sent }) },
-                    sent && { label: t('forgetSent'), icon: 'sync', onClick: () => setOpen({ forget: x }) },
-                    { label: t('deleteTask'), icon: 'bin', danger: true, onClick: () => setOpen({ remove: x, sent }) },
-                  ]}
-                  trigger={(p) => <IconButton icon="dots" label={t('moreFor', { name: x.task })} {...p} />}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    <div className="flex flex-1 flex-col gap-4">
+      {tasks.length ? (
+        <>
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              label={t('show')}
+              value={show}
+              onChange={(x) => {
+                setShow(x);
+                setChosen([]);
+              }}
+              items={[
+                ['all', 'all'],
+                ['fix', 'mFix'],
+                ['ready', 'mReady'],
+                ['odoo', 'inOdoo'],
+              ].map(([k, key]) => [k, `${t(key)} ${number(tasks.filter(tests[k]).length)}`])}
+            />
+            <Select
+              pill
+              icon="week"
+              label={t('groupBy')}
+              value={by}
+              onChange={(e) => setBy(e.target.value)}
+              options={groupOptions(t, ['meeting'])}
+              className="w-44 max-sm:flex-1"
+            />
+            <span className="flex-1" />
+            {can('sendToOdoo') && waiting.length > 0 && !chosen.length && (
+              <Button kind="main" icon="send" to={sendLink(waiting)}>
+                {t('sendAll', { n: number(waiting.length) })}
+              </Button>
+            )}
+          </div>
+          {rows.length ? (
+            <TaskList
+              key={by}
+              rows={rows}
+              by={by}
+              hideMeeting
+              play={play}
+              chosen={pick ? chosen : null}
+              setChosen={setChosen}
+              onEdit={edit ? (task) => setOpen({ edit: task }) : undefined}
+              menu={(x) =>
+                edit && [
+                  { label: t('editTask'), icon: 'edit', onClick: () => setOpen({ edit: x }) },
+                  x.assigned && { label: t('forgetSent'), icon: 'sync', onClick: () => setOpen({ forget: x }) },
+                  { label: t('deleteTask'), icon: 'bin', danger: true, onClick: () => setOpen({ remove: x }) },
+                ]
+              }
+            />
+          ) : (
+            <p className="py-4 text-muted">{t('nothingHere')}</p>
+          )}
+        </>
+      ) : (
+        <p className="py-4 text-muted">{t('noTasks')}</p>
+      )}
       {edit && (
         <Button kind="quiet" icon="plus" className="self-start" onClick={() => setOpen({ add: true })}>
           {t('addTask')}
         </Button>
       )}
-      {can('sendToOdoo') && waiting.length > 0 && (
-        <div className="mt-auto flex flex-wrap items-center gap-3 rounded-md bg-selected px-4 py-3">
-          <span className="flex-1 basis-48">
-            <b>{count('taskChosen', chosen.length)}</b> {incomplete > 0 && count('incomplete', incomplete)}
-          </span>
-          <Button
-            kind="main"
-            icon="send"
-            disabled={!chosen.length}
-            to={chosen.length ? sendLink(chosen.map((x) => ({ meeting_id: m.id, task_id: x.id }))) : undefined}
-          >
-            {t('reviewAndSend')}
-          </Button>
-        </div>
-      )}
+      <ChosenBar
+        edit={edit}
+        rows={tasks}
+        chosen={chosen}
+        setChosen={setChosen}
+        onChanged={async () => setMeeting(await api.meeting(m.id))}
+      />
       {(open?.edit || open?.add) && (
-        <TaskDialog meetingId={m.id} task={open.edit} sent={open.sent} onClose={() => setOpen(null)} onSaved={done} />
+        <TaskDialog
+          meetingId={m.id}
+          task={open.edit && editable(open.edit)}
+          sent={open.edit?.assigned}
+          onClose={() => setOpen(null)}
+          onSaved={done}
+        />
       )}
       {open?.remove && (
         <Confirm
           danger
           title={t('deleteTaskAsk')}
-          text={t(open.sent ? 'deleteSentTaskText' : 'deleteTaskText', { name: open.remove.task })}
+          text={t(open.remove.assigned ? 'deleteSentTaskText' : 'deleteTaskText', { name: open.remove.task })}
           action={t('deleteTask')}
           onClose={() => setOpen(null)}
-          onYes={() => run(async () => done(await api.deleteTask(m.id, open.remove.id)), t('taskDeleted'))}
+          onYes={() => run(async () => done(await api.deleteTask(m.id, open.remove.task_id)), t('taskDeleted'))}
         />
       )}
       {open?.forget && (
@@ -125,7 +151,7 @@ export default function MeetingTasks({ meeting: m, setMeeting, play }) {
           text={t('forgetSentText')}
           action={t('forgetSent')}
           onClose={() => setOpen(null)}
-          onYes={() => run(async () => done(await api.forgetSent(m.id, open.forget.id)), t('saved'))}
+          onYes={() => run(async () => done(await api.forgetSent(m.id, open.forget.task_id)), t('saved'))}
         />
       )}
     </div>

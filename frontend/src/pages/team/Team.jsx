@@ -8,6 +8,8 @@ import Roles from './Roles.jsx';
 
 const PARTS = { people: People, departments: Departments, roles: Roles };
 
+const ICONS = { people: 'team', departments: 'projects', roles: 'settings' };
+
 export default function Team() {
   const { t } = usePrefs();
   const { can } = useSession();
@@ -17,10 +19,15 @@ export default function Team() {
   const now = mine.includes(tab) ? tab : mine[0];
   const Part = PARTS[now];
   return (
-    <Page title={t('navTeam')}>
+    <Page icon="team" title={t('navTeam')} intro={t('teamIntro')}>
       {Part ? (
         <>
-          <Tabs label={t('navTeam')} value={now} onChange={(x) => go(`/team/${x}`, { replace: true })} items={mine.map((x) => [x, t(x)])} />
+          <Tabs
+            label={t('navTeam')}
+            value={now}
+            onChange={(x) => go(`/team/${x}`, { replace: true })}
+            items={mine.map((x) => [x, t(x), ICONS[x]])}
+          />
           <Part />
         </>
       ) : (

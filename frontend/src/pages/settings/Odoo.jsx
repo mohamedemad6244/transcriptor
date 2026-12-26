@@ -3,7 +3,7 @@ import { api } from '../../api/index.js';
 import { useLoad } from '../../app/hooks.js';
 import { usePrefs } from '../../app/prefs.jsx';
 import { useAction } from '../../app/toast.jsx';
-import { Button, Card, H2, Input, Load, Notice } from '../../ui/index.jsx';
+import { Button, Card, Input, Load, Notice } from '../../ui/index.jsx';
 
 export default function Odoo() {
   const load = useLoad(api.odooSettings);
@@ -44,10 +44,7 @@ function Form({ settings: s, onSaved }) {
           setF({ ...f, api_key: '' });
       }}
     >
-      <div>
-        <H2>{t('odooConnection')}</H2>
-        <p className="text-muted">{t('odooConnectionText')}</p>
-      </div>
+      <p className="text-muted">{t('odooConnectionText')}</p>
       <Input label={t('odooUrl')} type="url" placeholder="https://your-company.odoo.com" value={f.url} onChange={set('url')} dir="ltr" />
       <Input label={t('database')} value={f.db} onChange={set('db')} dir="ltr" autoComplete="off" />
       <Input label={t('odooLogin')} value={f.username} onChange={set('username')} dir="ltr" autoComplete="off" />
